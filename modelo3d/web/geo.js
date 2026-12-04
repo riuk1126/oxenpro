@@ -142,8 +142,12 @@
 
   // ---------------- modelo ----------------
   const H = 1e-4;
-  const claveH = (p, g) => Math.round(p[0] / H) + ',' + Math.round(p[1] / H) + ',' + Math.round(p[2] / H) + '|' + g;
-  const claveE = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+  // Claves numéricas (antes eran textos: armar un texto por cada búsqueda llenaba la memoria y hacía lento
+  // abrir modelos grandes e insertar componentes). La del espacio es un hash: se confirma con la distancia y el grupo.
+  const hashH = (x, y, z, g) => (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(z | 0, 83492791) ^ Math.imul(g | 0, 668265263)) >>> 0;
+  const claveH = (p, g) => hashH(Math.round(p[0] / H), Math.round(p[1] / H), Math.round(p[2] / H), g);
+  const KE = 67108864; // 2^26: alcanza para más de 60 millones de elementos
+  const claveE = (a, b) => a < b ? a * KE + b : b * KE + a;
 
   class Modelo {
     constructor() { this.limpiar(); }
@@ -162,8 +166,8 @@
     buscarVert(p, g) {
       const x = Math.round(p[0] / H), y = Math.round(p[1] / H), z = Math.round(p[2] / H);
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-        const s = this.vh.get((x + dx) + ',' + (y + dy) + ',' + (z + dz) + '|' + g);
-        if (s) for (const id of s) if (V.dist(this.v.get(id).p, p) < EPS) return id;
+        const s = this.vh.get(hashH(x + dx, y + dy, z + dz, g));
+        if (s) for (const id of s) { const w = this.v.get(id); if (w.g === g && V.dist(w.p, p) < EPS) return id; }
       }
       return 0;
     }
@@ -954,7 +958,7 @@
         if (!this.v.has(v)) continue;
         const V0 = this.v.get(v);
         const otros = (this.vh.get(V0.k) || []).filter(x => x !== v);
-        for (const o of otros) { if (this.v.has(o) && V.dist(this.P(o), V0.p) < EPS) this._reemplazarVert(v, o); break; }
+        for (const o of otros) { if (this.v.has(o) && this.v.get(o).g === V0.g && V.dist(this.P(o), V0.p) < EPS) this._reemplazarVert(v, o); break; }
       }
     }
     _reemplazarVert(viejo, nuevo) {
