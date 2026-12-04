@@ -241,8 +241,11 @@
     }
     barrido(M, est, false, TEL);
     // asiento: base tapizada y cojín
-    cajaRedonda(M, [0.28, 0.3, 0.04], 0.03, [0, 0, 0], TEL, p => add(p, [0, -0.02, 0.37]));
-    cajaRedonda(M, [0.275, 0.3, 0.055], 0.045, [0, 0, 0.016], C.ocre2, p => add(p, [0, -0.04, 0.4655]));
+    // siguen la curva interior del casco atrás y salen rectos hacia adelante (así no lo atraviesan)
+    const borde = est.map(s => s.I).filter(([, y]) => y > -0.16);
+    const asiento = encoger([[-0.275, -0.335], ...borde.map(([x, y]) => [Math.max(-0.275, Math.min(0.275, x)), y]), [0.275, -0.335]], 0.006);
+    prisma(M, asiento, 0.33, 0.41, TEL);
+    cojinContorno(M, encoger(asiento, 0.004), 0.411, 0.52, 0.045, 0.016, C.ocre2);
     // estructura de madera: patas en "A" a cada lado, travesaños del asiento
     for (const s of [-1, 1]) {
       liston(M, [s * 0.35, -0.37, 0], [s * 0.312, -0.235, 0.575], 0.035, 0.045, 0.05, 0.05, [1, 0, 0], MAD);   // pata delantera hasta el brazo
