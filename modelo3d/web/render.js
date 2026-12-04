@@ -264,31 +264,49 @@
       this._borrarLin(this.bufEjes);
       this.bufEjes = this._lineas(s);
     }
-    // construye los búferes a partir del modelo. est: {selCaras:Set, selAristas:Set, contexto, ocultos}
+    // Construye los búferes a partir del modelo (solo cuando cambia la geometría).
+    // La selección, el resaltado, el grupo abierto y el corte NO pasan por aquí: van en estado(), que solo
+    // reescribe el color de las caras que cambiaron y las líneas. Así seleccionar o pasar el lápiz por
+    // encima no vuelve a armar todo el modelo (en modelos pesados eso tomaba medio segundo o más).
+    // est: {selCaras:Set, selAristas:Set, selGrupos:Set, contexto, verSuaves, corte}
     construir(m, est) {
       const gl = this.gl;
       // un mismo búfer puede servir a las dos caras (frente y reverso): se borra una sola vez
       for (const b of new Set(this.bufCaras.map(x => x.b))) gl.deleteBuffer(b);
-      this._borrarLin(this.bufLin);
-      this.bufCaras = []; this.bufLin = null;
+      for (const b of new Set(this.bufCaras.map(x => x.t))) if (b) gl.deleteBuffer(b);
+      this.bufCaras = []; this._bloques = []; this._claveCorte = null;
       // Memoria: los datos se escriben directo en Float32Array (sin listas intermedias) y,
       // cuando el frente y el reverso usan la misma escala de textura, comparten el mismo búfer.
       const matDe = id => MAT.get(id) || MAT.get(0);
       const grupos = new Map();
+      // claves numéricas (más rápidas que armar textos por cada cara)
       const grupo = (k, lados) => { let g = grupos.get(k); if (!g) grupos.set(k, g = { lados, caras: [], n: 0, tam: 1 }); return g; };
-      const sel = est.selCaras, ctx = est.contexto;
       for (const f of m.f.values()) {
-        const tri = m.triangulos(f); if (!tri.length) continue;
-        const A = matDe(f.mat), B = matDe(f.matB);
-        if ((A.tam || 1) === (B.tam || 1)) { const g = grupo(A.id + '|' + B.id, [[1, A], [-1, B]]); g.tam = A.tam || 1; g.caras.push(f); g.n += tri.length; }
+        const tri = m.triangulos(f), nt = tri.length; if (!nt) continue;
+        const A = matDe(f.mat), B = matDe(f.matB), ta = A.tam || 1, tb = B.tam || 1;
+        if (ta === tb) { const g = grupo(A.id * 100003 + B.id, null); if (!g.lados) g.lados = [[1, A], [-1, B]]; g.tam = ta; g.caras.push(f); g.n += nt; }
         else {
-          const g1 = grupo(A.id + '|f', [[1, A]]); g1.tam = A.tam || 1; g1.caras.push(f); g1.n += tri.length;
-          const g2 = grupo(B.id + '|b', [[-1, B]]); g2.tam = B.tam || 1; g2.caras.push(f); g2.n += tri.length;
+          const g1 = grupo(-(A.id * 2 + 1), null); if (!g1.lados) g1.lados = [[1, A]]; g1.tam = ta; g1.caras.push(f); g1.n += nt;
+          const g2 = grupo(-(B.id * 2 + 2), null); if (!g2.lados) g2.lados = [[-1, B]]; g2.tam = tb; g2.caras.push(f); g2.n += nt;
         }
       }
-      // normales suaves por grupo de suavizado
-      const suave = new Map();
-      for (const f of m.f.values()) if (f.sg) for (const L of f.loops) for (const v of L) { const k = v + '|' + f.sg; const s = suave.get(k); if (s) { s[0] += f.n[0]; s[1] += f.n[1]; s[2] += f.n[2]; } else suave.set(k, f.n.slice()); }
+      // normales suaves por grupo de suavizado: en arreglos por número de vértice (casi siempre un solo grupo
+      // por vértice); los vértices compartidos por dos grupos distintos van aparte.
+      const S = m.sig + 1, sgV = new Int32Array(S), nS = new Float32Array(S * 3); let extra = null;
+      for (const f of m.f.values()) {
+        const sg = f.sg; if (!sg) continue; const n = f.n;
+        for (const L of f.loops) for (const v of L) {
+          if (v >= S) continue;
+          const s0 = sgV[v];
+          if (s0 === 0 || s0 === sg) { sgV[v] = sg; const i = v * 3; nS[i] += n[0]; nS[i + 1] += n[1]; nS[i + 2] += n[2]; }
+          else {
+            if (!extra) extra = new Map(); let mm = extra.get(sg); if (!mm) extra.set(sg, mm = new Map());
+            const a = mm.get(v); if (a) { a[0] += n[0]; a[1] += n[1]; a[2] += n[2]; } else mm.set(v, [n[0], n[1], n[2]]);
+          }
+        }
+      }
+      for (let v = 0; v < S; v++) if (sgV[v]) { const i = v * 3, l = Math.hypot(nS[i], nS[i + 1], nS[i + 2]) || 1; nS[i] /= l; nS[i + 1] /= l; nS[i + 2] /= l; }
+      if (extra) for (const mm of extra.values()) for (const a of mm.values()) { const l = Math.hypot(a[0], a[1], a[2]) || 1; a[0] /= l; a[1] /= l; a[2] /= l; }
       // en bloques de hasta ~60 mil vértices: las tarjetas gráficas de tabletas sencillas
       // fallan o se quedan sin memoria con un búfer gigante
       const LIM = 60000, bloques = [];
@@ -297,23 +315,59 @@
         for (const f of g.caras) { const t = m.triangulos(f).length; if (!b || b.n + t > LIM) bloques.push(b = { lados: g.lados, tam: g.tam, caras: [], n: 0 }); b.caras.push(f); b.n += t; }
       }
       for (const g of bloques) {
-        const d = new Float32Array(g.n * 12); let o = 0; const tam = g.tam;
-        for (const f of g.caras) {
-          const tri = m.triangulos(f);
-          const enCtx = ctx ? f.g === ctx : true;
-          const tint = sel.has(f.id) || (est.selGrupos && est.selGrupos.has(f.g)) ? [0.25, 0.45, 0.95, 0.38] : (!enCtx ? [1, 1, 1, 0.55] : null);
-          const [u, v] = ejesPlano(f.n);
+        // geometría (posición, normal, coordenadas de textura): 8 números por vértice
+        const d = new Float32Array(g.n * 8); let o = 0; const tam = g.tam;
+        const ini = new Int32Array(g.caras.length + 1); let vi = 0;
+        for (let k = 0; k < g.caras.length; k++) {
+          const f = g.caras[k], tri = m.triangulos(f), sg = f.sg, fn = f.n;
+          ini[k] = vi; vi += tri.length;
+          const [u, v] = ejesPlano(fn), mm = sg && extra ? extra.get(sg) : null;
           for (let i = 0; i < tri.length; i++) {
-            const p = m.P(tri[i]);
-            let n = f.n; if (f.sg) { const s = suave.get(tri[i] + '|' + f.sg); if (s) n = V.norm(s); }
-            d[o++] = p[0]; d[o++] = p[1]; d[o++] = p[2]; d[o++] = n[0]; d[o++] = n[1]; d[o++] = n[2];
+            const id = tri[i], p = m.P(id);
+            let nx = fn[0], ny = fn[1], nz = fn[2];
+            if (sg) { if (id < S && sgV[id] === sg) { const j = id * 3; nx = nS[j]; ny = nS[j + 1]; nz = nS[j + 2]; } else if (mm) { const a = mm.get(id); if (a) { nx = a[0]; ny = a[1]; nz = a[2]; } } }
+            d[o++] = p[0]; d[o++] = p[1]; d[o++] = p[2]; d[o++] = nx; d[o++] = ny; d[o++] = nz;
             d[o++] = (p[0] * u[0] + p[1] * u[1] + p[2] * u[2]) / tam; d[o++] = (p[0] * v[0] + p[1] * v[1] + p[2] * v[2]) / tam;
-            if (tint) { d[o++] = tint[0]; d[o++] = tint[1]; d[o++] = tint[2]; d[o++] = tint[3]; } else o += 4;
           }
         }
+        ini[g.caras.length] = vi;
         const buf = this._buf(d);
-        for (const [lado, mat] of g.lados) this.bufCaras.push({ b: buf, n: g.n, mat, lado });
+        // color de resaltado (selección, fuera del grupo abierto): búfer aparte, se actualiza sin tocar la geometría
+        const B = { caras: g.caras, ini, tinte: new Uint8Array(g.caras.length), t: null };
+        B.t = this._buf(new Float32Array(g.n * 4)); gl.bindBuffer(gl.ARRAY_BUFFER, B.t);
+        this._bloques.push(B);
+        for (const [lado, mat] of g.lados) this.bufCaras.push({ b: buf, t: B.t, n: g.n, mat, lado });
       }
+      this._tintes(m, est, true);
+      this._lineasDe(m, est);
+    }
+    // Solo cambió la selección, el resaltado, el grupo abierto, el corte o cómo se ven las aristas.
+    estado(m, est) { this._tintes(m, est, false); this._lineasDe(m, est); }
+    _tintes(m, est, todo) {
+      const gl = this.gl, sel = est.selCaras, sg = est.selGrupos, ctx = est.contexto;
+      const COL = [null, new Float32Array([0.25, 0.45, 0.95, 0.38]), new Float32Array([1, 1, 1, 0.55])];
+      for (const B of this._bloques || []) {
+        const C = B.caras, T = B.tinte; let a = -1;
+        gl.bindBuffer(gl.ARRAY_BUFFER, B.t);
+        // escribe juntas las caras seguidas que cambiaron
+        const volcar = hasta => {
+          if (a < 0) return;
+          const v0 = B.ini[a], v1 = B.ini[hasta], arr = new Float32Array((v1 - v0) * 4);
+          for (let k = a; k < hasta; k++) { const c = COL[T[k]]; if (!c) continue; for (let v = B.ini[k] - v0, e = B.ini[k + 1] - v0; v < e; v++) arr.set(c, v * 4); }
+          gl.bufferSubData(gl.ARRAY_BUFFER, v0 * 16, arr); a = -1;
+        };
+        for (let k = 0; k < C.length; k++) {
+          const f = C[k];
+          const t = sel.has(f.id) || (sg && sg.has(f.g)) ? 1 : (ctx && f.g !== ctx ? 2 : 0);
+          if (t !== T[k] || (todo && t)) { T[k] = t; if (a < 0) a = k; }
+          else volcar(k);
+        }
+        volcar(C.length);
+      }
+    }
+    _lineasDe(m, est) {
+      this._borrarLin(this.bufLin); this.bufLin = null;
+      const ctx = est.contexto;
       // aristas
       const selE = est.selAristas;
       // modo liviano (modelos muy pesados): solo las aristas elegidas
@@ -333,10 +387,14 @@
         s[o++] = a[0]; s[o++] = a[1]; s[o++] = a[2]; s[o++] = b[0]; s[o++] = b[1]; s[o++] = b[2]; s[o++] = c0; s[o++] = c1; s[o++] = c2; s[o++] = w;
       }
       this.bufLin = ne ? this._lineas(s) : null;
-      // contorno grueso donde el plano de sección corta las caras
-      if (this.bufCorte) { this._borrarLin(this.bufCorte); this.bufCorte = null; }
-      this.corte = est.corte || null;
-      if (this.corte) { const sc = segmentosCorte(m, this.corte); if (sc.length) this.bufCorte = this._lineas(sc); }
+      // contorno grueso donde el plano de sección corta las caras (solo si el corte cambió o la geometría)
+      const ct = est.corte || null, clave = ct ? ct.n.join(',') + '|' + ct.d + '|' + m.cambio : '';
+      if (clave !== this._claveCorte || !ct) {
+        if (this.bufCorte) { this._borrarLin(this.bufCorte); this.bufCorte = null; }
+        if (ct) { const sc = segmentosCorte(m, ct); if (sc.length) this.bufCorte = this._lineas(sc); }
+        this._claveCorte = clave;
+      }
+      this.corte = ct;
     }
     _borrarLin(b) { if (!b) return; if (b.partes) b.partes.forEach(x => this._borrarLin(x)); else if (b.b) this.gl.deleteBuffer(b.b); }
     tamano(w, h, dpr) {
@@ -358,7 +416,7 @@
       gl.uniform3f(p.u.uColPoche, 0.24, 0.24, 0.27);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
       gl.enable(gl.CULL_FACE);
-      const stride = 48;
+      const stride = 32;
       const dib = (b) => {
         const mat = b.mat, lado = b.lado;
         gl.cullFace(lado > 0 ? gl.BACK : gl.FRONT);
@@ -371,7 +429,8 @@
         gl.enableVertexAttribArray(p.a.aP); gl.vertexAttribPointer(p.a.aP, 3, gl.FLOAT, false, stride, 0);
         gl.enableVertexAttribArray(p.a.aN); gl.vertexAttribPointer(p.a.aN, 3, gl.FLOAT, false, stride, 12);
         gl.enableVertexAttribArray(p.a.aUV); gl.vertexAttribPointer(p.a.aUV, 2, gl.FLOAT, false, stride, 24);
-        gl.enableVertexAttribArray(p.a.aT); gl.vertexAttribPointer(p.a.aT, 4, gl.FLOAT, false, stride, 32);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.t);
+        gl.enableVertexAttribArray(p.a.aT); gl.vertexAttribPointer(p.a.aT, 4, gl.FLOAT, false, 16, 0);
         gl.drawArrays(gl.TRIANGLES, 0, b.n);
       };
       const transp = b => this.rayos || (b.mat.alfa && b.mat.alfa < 1);

@@ -28,6 +28,13 @@ Seleccionar · Borrador · Pintar (colores y texturas: ladrillo, concreto, mader
 - **Tus propios componentes:** selecciona algo que modelaste → *A la biblioteca* (nombre y categoría). Los de Puertas y Ventanas abren su vano y se estiran al ancho y alto que les des; los demás (inodoros, muebles…) se colocan en el piso o contra un muro con el ancho, fondo y alto que quieras.
 - **Importar varios a la vez:** botón *Importar modelos* de la barra derecha: eliges muchos `.skp`, `.dae`, `.obj` o `.stl` y cada uno queda como componente (la categoría se adivina por el nombre del archivo). La biblioteca se guarda en el equipo.
 
+## Mobiliario (biblioteca → Muebles)
+- **Sillón Nube** (1.04 × 0.96 × 0.88): casco tapizado crema con costuras verticales, base y patas de nogal, cojín y tres almohadas.
+- **Butaca Ocre** (0.74 × 0.80 × 0.77): casco curvo de cuero mostaza, cojín y estructura de roble con patas en «A».
+- **Sillón Huevo** (1.01 × 0.76 × 0.74): casco envolvente gris, cojín y patas cónicas de teca.
+- Se eligen en la barra derecha (**Muebles**), se tocan en el piso o contra un muro (el frente queda mirando hacia afuera) y se pueden girar 90°. En el panel se cambia ancho, fondo, alto y altura sobre el piso; *Tamaño original* vuelve a sus medidas.
+- Son sólidos cerrados: en **planta** se ven desde arriba, y en los **cortes** lo cortado sale relleno en gris con contorno grueso, como el resto del modelo. Pesan poco (2 000 a 3 300 caras cada uno) y se generan en el equipo, sin internet.
+
 ## Cortes y elevaciones
 - Botón **Cortes y elevaciones** (arriba, junto a Vistas) o *Vistas → Cortes y elevaciones…*.
 - **Nuevo corte:** *Planta* (pide la altura, lo usual 1.20 m) · *Longitudinal*, *Transversal* o *Libre*: la vista pasa a planta (cortada a la altura de tu corte de planta, si lo hay) y **tocas por dónde pasa el corte**; puedes poner varios seguidos (abajo eliges el tipo, *Mirar al otro lado* y *Listo*). *Libre* se marca con dos puntos, en cualquier dirección · *En una cara* (herramienta **Plano de sección**, tecla K): tocas un muro, piso o techo.
@@ -69,3 +76,10 @@ Entra cualquier cuenta RAIKI con plan activo (OXEN PRO, Kivo o combo) o miembro 
 
 ## Sacar un APK nuevo
 Cambia `"version"` en `modelo3d/movil/package.json` y sube el cambio con `[apk3d]` en el mensaje, o en **Actions → Construir Flexio → Run workflow**.
+
+## Rendimiento
+- Seleccionar, pasar el lápiz sobre una cara, abrir un grupo o activar un corte ya no vuelve a armar todo el modelo en la tarjeta gráfica: solo se repinta el color de lo que cambió (unas 18 veces más rápido en un modelo de 80 mil caras).
+- Cuando el modelo sí cambia, se arma unas 2–3 veces más rápido (normales suaves sin textos intermedios).
+- La inferencia (extremos, puntos medios, aristas) calcula la posición en pantalla de los puntos una sola vez mientras no se mueva la cámara: cada movimiento del lápiz es unas 5 veces más liviano.
+- Abrir modelos e insertar componentes usa claves numéricas en vez de textos (menos memoria y menos pausas).
+

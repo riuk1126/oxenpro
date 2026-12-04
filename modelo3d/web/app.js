@@ -80,10 +80,14 @@
     if ($('editor').classList.contains('oculto')) return;
     const bb = m.caja(); cam.distRef = bb ? Math.max(5, V.dist(bb[0], bb[1]) + V.dist(cam.eye, V.mul(V.add(bb[0], bb[1]), 0.5))) : 30;
     if (vis) {
-      if (construido !== m.cambio || estVerHecho !== estVer || m.todoSucio) {
+      // La geometría se vuelve a armar solo si cambió el modelo; si solo cambió la selección, el resaltado,
+      // el grupo abierto o el corte, se actualizan los colores y las líneas (mucho más rápido en modelos pesados).
+      const geo = construido !== m.cambio || m.todoSucio;
+      if (geo || estVerHecho !== estVer) {
         const hov = new Set(est.selCaras); if (est.hoverCara) hov.add(est.hoverCara);
         vis.verEjes = AJ.ejes;
-        vis.construir(m, { selCaras: hov, selAristas: est.selAristas, selGrupos: est.selGrupos, contexto: est.contexto, verSuaves: AJ.aristasSuaves, corte: corteVis() });
+        const e = { selCaras: hov, selAristas: est.selAristas, selGrupos: est.selGrupos, contexto: est.contexto, verSuaves: AJ.aristasSuaves, corte: corteVis() };
+        if (geo) vis.construir(m, e); else vis.estado(m, e);
         construido = m.cambio; estVerHecho = estVer; m.todoSucio = false;
       }
       vis.dibujar(cam);
@@ -168,6 +172,23 @@
     }
     return best;
   }
+  // Posición en pantalla de cada vértice: se calcula una sola vez mientras no cambien la cámara ni el modelo.
+  // La inferencia y la selección corren en cada movimiento del lápiz y antes proyectaban todo el modelo cada vez.
+  const PV = { k: '', c: -1, x: null, y: null };
+  function pantallaVerts() {
+    const vp = cam.vp || cam.matrices();
+    let k = cam.w + ',' + cam.h; for (let i = 0; i < 16; i++) k += ',' + vp[i];
+    if (PV.c === m.cambio && PV.k === k && PV.x && PV.x.length > m.sig) return PV;
+    const n = m.sig + 1; if (!PV.x || PV.x.length < n) { PV.x = new Float32Array(n + 1024); PV.y = new Float32Array(n + 1024); }
+    const X = PV.x, Y = PV.y, W = cam.w, Hh = cam.h;
+    for (const v of m.v.values()) {
+      const p = v.p, w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+      if (w <= 1e-6) { X[v.id] = NaN; continue; }
+      X[v.id] = ((vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w + 1) / 2 * W;
+      Y[v.id] = (1 - (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w) / 2 * Hh;
+    }
+    PV.k = k; PV.c = m.cambio; return PV;
+  }
   function tolerancia(tipo) { return tipo === 'pen' ? 11 : tipo === 'touch' ? 22 : 9; }
   // punto más cercano de una recta (o, d) a un rayo
   function cercanoRecta(o, d, ray) {
@@ -184,13 +205,13 @@
     const tFace = golpe ? golpe.t : Infinity;
     const vis_ = t => t <= tFace * 1.002 + 0.002;
     let mejor = null, bd = tol;
-    const exV = o.excluirVerts;
+    const exV = o.excluirVerts, PS = pantallaVerts(), PX = PS.x, PY = PS.y;
     // extremos
     for (const v of m.v.values()) {
+      const vx = PX[v.id]; if (vx !== vx) continue; // detrás de la cámara
+      const d = Math.hypot(vx - sx, PY[v.id] - sy); if (d >= bd) continue;
       if (exV && exV.has(v.id)) continue;
       if (ocultoPorCorte(v.p)) continue;
-      const S = pr(v.p); if (!S) continue;
-      const d = Math.hypot(S[0] - sx, S[1] - sy); if (d >= bd) continue;
       const t = V.dot(V.sub(v.p, ray.o), ray.d); if (!vis_(t)) continue;
       bd = d; mejor = { p: v.p.slice(), tipo: 'extremo', color: COL.extremo, texto: 'Extremo', vert: v.id };
     }
@@ -198,12 +219,18 @@
     let enArista = null, bdA = tol;
     if (!mejor || bd > tol * 0.5) for (const e of m.e.values()) {
       if (exV && (exV.has(e.a) || exV.has(e.b))) continue;
+      const ax = PX[e.a], ay = PY[e.a], bx = PX[e.b], by = PY[e.b];
+      if (ax !== ax || bx !== bx) continue;
+      // descarte rápido: el puntero no está cerca del segmento en pantalla
+      if (sx < Math.min(ax, bx) - bdA - 1 && sx < Math.min(ax, bx) - bd - 1) continue;
+      if (sx > Math.max(ax, bx) + bdA + 1 && sx > Math.max(ax, bx) + bd + 1) continue;
+      if (sy < Math.min(ay, by) - bdA - 1 && sy < Math.min(ay, by) - bd - 1) continue;
+      if (sy > Math.max(ay, by) + bdA + 1 && sy > Math.max(ay, by) + bd + 1) continue;
       const A = m.P(e.a), B = m.P(e.b);
       if (ocultoPorCorte(A) && ocultoPorCorte(B)) continue;
-      const SA = pr(A), SB = pr(B); if (!SA || !SB) continue;
-      const mid = V.lerp(A, B, 0.5), SM = [(SA[0] + SB[0]) / 2, (SA[1] + SB[1]) / 2];
-      const dm = Math.hypot(SM[0] - sx, SM[1] - sy);
-      if (dm < bd && !e.s) { const t = V.dot(V.sub(mid, ray.o), ray.d); if (vis_(t)) { bd = dm; mejor = { p: mid, tipo: 'medio', color: COL.medio, texto: 'Punto medio', arista: e.id }; } }
+      const SA = [ax, ay], SB = [bx, by];
+      const dm = Math.hypot((ax + bx) / 2 - sx, (ay + by) / 2 - sy);
+      if (dm < bd && !e.s) { const mid = V.lerp(A, B, 0.5), t = V.dot(V.sub(mid, ray.o), ray.d); if (vis_(t)) { bd = dm; mejor = { p: mid, tipo: 'medio', color: COL.medio, texto: 'Punto medio', arista: e.id }; } }
       const dx = SB[0] - SA[0], dy = SB[1] - SA[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue;
       let u = ((sx - SA[0]) * dx + (sy - SA[1]) * dy) / L2; u = Math.max(0, Math.min(1, u));
       const ds = Math.hypot(SA[0] + u * dx - sx, SA[1] + u * dy - sy); if (ds >= bdA) continue;
@@ -267,10 +294,13 @@
     const golpe = golpeCara(ray), tF = golpe ? golpe.t : Infinity;
     // cotas
     for (let i = 0; i < m.cotas.length; i++) { const s = m.cotas[i]._s; if (s && Math.hypot(s[0] - sx, s[1] - sy) < tol + 6) return { tipo: 'cota', id: i }; }
-    let best = null, bd = tol;
+    let best = null, bd = tol; const PS = pantallaVerts(), PX = PS.x, PY = PS.y;
     for (const e of m.e.values()) {
       if (e.s && !AJ.aristasSuaves) continue;
-      const A = m.P(e.a), B = m.P(e.b), SA = pr(A), SB = pr(B); if (!SA || !SB) continue;
+      const ax = PX[e.a], bx = PX[e.b]; if (ax !== ax || bx !== bx) continue;
+      const ay = PY[e.a], by = PY[e.b];
+      if ((sx < ax - bd && sx < bx - bd) || (sx > ax + bd && sx > bx + bd) || (sy < ay - bd && sy < by - bd) || (sy > ay + bd && sy > by + bd)) continue;
+      const A = m.P(e.a), B = m.P(e.b), SA = [ax, ay], SB = [bx, by];
       const dx = SB[0] - SA[0], dy = SB[1] - SA[1], L2 = dx * dx + dy * dy || 1;
       let u = ((sx - SA[0]) * dx + (sy - SA[1]) * dy) / L2; u = Math.max(0, Math.min(1, u));
       const d = Math.hypot(SA[0] + u * dx - sx, SA[1] + u * dy - sy); if (d >= bd) continue;
@@ -1142,7 +1172,7 @@
     const el = $('bibPar'), it = bib.item, p = bib.par;
     if (!it || !p || it.cat !== bib.cat) { el.innerHTML = ''; return; }
     const campos = it.vano ? [['w', 'Ancho'], ['h', 'Alto'], ['alf', 'Alféizar (desde el piso)']] : [['w', 'Ancho'], ['d', 'Fondo'], ['h', 'Alto'], ['alt', 'Altura sobre el piso']];
-    el.innerHTML = `<div class="bib-par-tit">${esc(it.nombre)}<small>medidas en metros</small></div>` + campos.map(([k, t]) => `<label>${t}<input type="text" inputmode="decimal" enterkeyhint="done" data-k="${k}" value="${+p[k].toFixed(3)}"></label>`).join('') + (it.fabrica ? '' : `<button class="chip bib-orig" id="bibOrig">Tamaño original</button>`);
+    el.innerHTML = `<div class="bib-par-tit">${esc(it.nombre)}<small>medidas en metros</small></div>` + campos.map(([k, t]) => `<label>${t}<input type="text" inputmode="decimal" enterkeyhint="done" data-k="${k}" value="${+p[k].toFixed(3)}"></label>`).join('') + (it.fabrica && it.vano ? '' : `<button class="chip bib-orig" id="bibOrig">Tamaño original</button>`);
     el.querySelectorAll('[data-k]').forEach(i => {
       i.onfocus = () => i.select();
       i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
@@ -1540,7 +1570,7 @@
   if (AJ.verPlanos === undefined) AJ.verPlanos = true;
   const corteDe = id => (m.cortes || []).find(c => c.id === id);
   function corteVis() { const c = corteDe(m.corteActivo); return c ? { n: c.n, d: V.dot(c.n, c.p) } : null; }
-  function ocultoPorCorte(p) { const c = corteDe(m.corteActivo); return !!c && V.dot(c.n, p) < V.dot(c.n, c.p) - 5e-4; }
+  function ocultoPorCorte(p) { if (!m.corteActivo) return false; const c = corteDe(m.corteActivo); return !!c && V.dot(c.n, p) < V.dot(c.n, c.p) - 5e-4; }
   function nombreCorte(c) {
     if (c.n[2] < -0.99) return `Corte ${c.num} · Planta a ${fmt(c.p[2])}`;
     if (c.n[2] > 0.99) return `Corte ${c.num} · Cielo raso a ${fmt(c.p[2])}`;
