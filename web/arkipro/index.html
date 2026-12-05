@@ -1174,8 +1174,26 @@ async function entrar(){
 $('eEntrar').onclick = entrar;
 $('eMail').onkeydown = e => { if (e.key === 'Enter') $('eClave').focus(); };
 $('eClave').onkeydown = e => { if (e.key === 'Enter') entrar(); };
-function abrirApp(){
+// acceso a ArkiPro: cuando el servidor ya maneja ArkiPro como app propia, se exige ese acceso
+// (si no hay internet se usa lo último comprobado, hasta 7 días)
+async function revisarAcceso(){
+  let r = null; try { r = await A.rpc('mis_apps'); } catch (e) {}
+  if (r && r.acceso) {
+    const nueva = 'arkipro' in r.acceso, ok = !nueva || !!r.acceso.arkipro;
+    try { localStorage.setItem('arkipro-acceso', JSON.stringify({ nueva, ok, t: Date.now() })); } catch (e) {}
+    return { nueva, ok };
+  }
+  try { const c = JSON.parse(localStorage.getItem('arkipro-acceso') || 'null'); if (c && Date.now() - c.t < 7 * 864e5) return c; } catch (e) {}
+  return { nueva: false, ok: true };
+}
+async function abrirApp(){
   const s = A.sesion(); if (!s) return verEntrar();
+  const ac = await revisarAcceso(); window.ArkiPro.licNueva = ac.nueva;
+  if (!ac.ok) {
+    const msg = encodeURIComponent('Hola, quiero activar ArkiPro. Mi correo es ' + s.email);
+    verEntrar(''); $('eErr').innerHTML = `Tu cuenta <b>${esc(s.email)}</b> todavía no tiene ArkiPro activo. <a href="https://wa.me/51927907173?text=${msg}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Escríbenos por WhatsApp</a> y te lo activamos.`;
+    return;
+  }
   $('vEntrar').classList.add('oculto'); $('vApp').classList.remove('oculto');
   $('bYo').textContent = (s.email || '?')[0].toUpperCase(); $('mCorreo').textContent = s.email;
   let m = 'oxen'; try { m = localStorage.getItem('arkipro-modo') || 'oxen'; } catch (e) {}

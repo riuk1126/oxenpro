@@ -88,7 +88,8 @@
   }
   async function comprobar(visible) {
     let r;
-    try { r = await A.rpc('acceso_raiki', { p_app: 'flexio' }); }
+    const enArki = (() => { try { return !!(window.parent !== window && window.parent.ArkiPro && window.parent.ArkiPro.licNueva); } catch (e) { return false; } })();
+    try { r = await A.rpc('acceso_raiki', { p_app: enArki ? 'arkipro' : 'flexio' }); }
     catch (e) {
       if (e.red) { if (guardadaValida()) return ocultar(); return mostrar(`<h2>Necesitas internet</h2><p class="acc-txt">Conéctate una vez para comprobar tu cuenta. Después Flexio funciona hasta ${DIAS_SIN_INTERNET} días sin conexión.</p><button class="acc-btn" id="accRe">Reintentar</button>`, () => $('accRe').onclick = () => comprobar(true)); }
       if (e.sinSesion || e.status === 401) { localStorage.removeItem(K_LIC); return pasoCorreo(visible ? 'Tu sesión se cerró. Vuelve a entrar.' : ''); }

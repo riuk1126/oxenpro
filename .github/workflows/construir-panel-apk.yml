@@ -1,0 +1,57 @@
+# Panel RAIKI para Android (tablet o celular): el mismo panel de administración de la computadora.
+# • La app carga web/panel.html desde GitHub Pages: cada mejora del panel llega sola, sin reinstalar.
+# • El APK se arma a mano desde Actions → "Construir Panel RAIKI (Android)" → Run workflow.
+# • Se publica en Releases con la etiqueta panel-apk-vX.Y.Z sin marcarla como "latest".
+name: Construir Panel RAIKI (Android)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Preparar la app
+        working-directory: panel-movil
+        run: |
+          npm install
+          rm -rf www android && mkdir www
+          cp sin-conexion.html www/ && cp sin-conexion.html www/index.html
+          V=$(node -p "require('./package.json').version")
+          npx cap add android
+          cp native/*.java android/app/src/main/java/com/raiki/panel/
+          cp -r res/* android/app/src/main/res/
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          for f in $(find android/app/src/main/res -name 'splash.png'); do
+            W=$(identify -format '%w' "$f" || echo 0); H=$(identify -format '%h' "$f" || echo 0); [ "$W" = 0 ] && continue; M=$(( W<H ? W : H )); L=$(( M*34/100 ))
+            convert -size ${W}x${H} xc:'#0B0B0C' \( splash-logo.png -resize ${L}x${L} \) -gravity center -composite "$f" || echo "splash sin cambiar: $f"
+          done
+          CODE=$(node -p "const [a,b,c]=require('./package.json').version.split('.').map(Number);a*10000+b*100+c")
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" android/app/build.gradle
+          npx cap sync android
+      - name: Compilar
+        working-directory: panel-movil/android
+        run: ./gradlew assembleRelease --no-daemon -q
+      - name: Firmar y publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          $BT/zipalign -p -f 4 panel-movil/android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks panel-movil/panel.jks --ks-key-alias panel --ks-pass pass:panel-raiki-2026 --key-pass pass:panel-raiki-2026 --out Panel-RAIKI.apk aligned.apk
+          $BT/apksigner verify Panel-RAIKI.apk && ls -la Panel-RAIKI.apk
+          V=$(node -p "require('./panel-movil/package.json').version")
+          gh release view "panel-apk-v$V" >/dev/null 2>&1 || gh release create "panel-apk-v$V" --target "${{ github.sha }}" --latest=false --title "Panel RAIKI $V (Android)" --notes "Panel de administración de RAIKI para tablet o celular Android. Entra con tu cuenta de administrador."
+          gh release upload "panel-apk-v$V" Panel-RAIKI.apk --clobber

@@ -46,6 +46,7 @@ h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.15}
 .ap{width:26px;height:26px;border-radius:7px;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0}
 .ap svg{width:100%;height:100%;display:block}
 .ap-k{background:#000;color:#fff;font-weight:800;font-size:12px}
+.ap-a{background:linear-gradient(135deg,#6666ff,#8ACF00);color:#fff;font-weight:800;font-size:13px}
 .ap.off{opacity:.18;filter:grayscale(1)}
 .apps{display:inline-flex;gap:4px}
 
@@ -142,7 +143,7 @@ button.kpi:hover{border-color:var(--ink)}
 .precios .in{text-align:right;padding:9px 10px}
 
 /* cuentas */
-.ct{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(92px,1fr)) 150px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ct{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(84px,1fr)) 150px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .ct:last-child{border-bottom:0}
 .ct.th{border-bottom:1.5px solid var(--line)}
 .celda{font-size:13px;line-height:1.3}
@@ -206,7 +207,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
 @media (max-width:1100px){
   .th,.fila{grid-template-columns:minmax(0,2fr) 96px minmax(0,1.2fr) 112px}
   .th>:last-child,.fila .f-acc{display:none}
-  .ct{grid-template-columns:minmax(0,2fr) repeat(3,minmax(80px,1fr))}
+  .ct{grid-template-columns:minmax(0,2fr) repeat(4,minmax(70px,1fr))}
   .ct>:last-child{grid-column:1/-1;justify-content:flex-start}
 }
 @media (max-width:860px){
@@ -301,7 +302,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
       <div class="kpis" id="kpis"></div>
       <div class="tools">
         <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="buscar" placeholder="Buscar por nombre, correo o teléfono  ( / )"></label>
-        <select class="sel" id="fApp" aria-label="Filtrar por app"><option value="todas">Todas las apps</option><option value="oxen">Con OXEN PRO</option><option value="flexio">Con Flexio</option><option value="kivo">Con Kivo</option><option value="todo">Combo 3 en 1</option></select>
+        <select class="sel" id="fApp" aria-label="Filtrar por app"><option value="todas">Todas las apps</option><option value="arkipro">Con ArkiPro</option><option value="oxen">Con OXEN PRO</option><option value="flexio">Con Flexio</option><option value="kivo">Con Kivo</option><option value="todo">Combo 3 en 1</option></select>
       </div>
       <div class="tools"><div class="seg" id="seg"></div></div>
       <div class="tabla" id="tabla"></div>
@@ -362,22 +363,24 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   const DESCARGA_PANEL = 'https://github.com/riuk1126/oxenpro/releases/download/panel-v2.0.0/Panel-RAIKI-Setup.exe';
   const APK = 'https://github.com/riuk1126/oxenpro/releases/latest/download/OXEN-PRO.apk';
   const FLEXIO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/flexio-v1.0.0/Flexio.apk';
+  const ARKIPRO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.1.0/ArkiPro.apk';
   const KIVO = { win: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo-Setup.exe', apk: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo.apk', web: 'https://riuk1126.github.io/kivo/' };
 
   // ---------- Productos: lo que vende RAIKI ----------
-  const APPS = ['oxen', 'flexio', 'kivo'];
-  const NOM = { oxen: 'OXEN PRO', flexio: 'Flexio', kivo: 'Kivo' };
-  const DESC = { oxen: 'Bocetos en tablet', flexio: 'Modelado 3D', kivo: 'Pendientes' };
-  const APPS_DE = { oxen: ['oxen'], kivo: ['kivo'], flexio: ['flexio'], combo: ['oxen', 'kivo'], oxen_flexio: ['oxen', 'flexio'], kivo_flexio: ['kivo', 'flexio'], todo: ['oxen', 'kivo', 'flexio'] };
+  const APPS = ['arkipro', 'oxen', 'flexio', 'kivo'];
+  const NOM = { arkipro: 'ArkiPro', oxen: 'OXEN PRO', flexio: 'Flexio', kivo: 'Kivo' };
+  const DESC = { arkipro: 'Boceto + 3D + láminas', oxen: 'Bocetos en tablet', flexio: 'Modelado 3D', kivo: 'Pendientes' };
+  const APPS_DE = { arkipro: ['arkipro'], oxen: ['oxen'], kivo: ['kivo'], flexio: ['flexio'], combo: ['oxen', 'kivo'], oxen_flexio: ['oxen', 'flexio'], kivo_flexio: ['kivo', 'flexio'], todo: ['oxen', 'kivo', 'flexio'] };
   const PRODUCTOS = {
-    oxen: { n: 'OXEN PRO' }, flexio: { n: 'Flexio' }, kivo: { n: 'Kivo' },
+    arkipro: { n: 'ArkiPro' }, oxen: { n: 'OXEN PRO' }, flexio: { n: 'Flexio' }, kivo: { n: 'Kivo' },
     combo: { n: 'OXEN PRO + Kivo' }, oxen_flexio: { n: 'OXEN PRO + Flexio' }, kivo_flexio: { n: 'Kivo + Flexio' },
     todo: { n: 'Combo 3 en 1 (OXEN PRO + Flexio + Kivo)' }
   };
-  const VENTA = ['oxen', 'flexio', 'kivo', 'combo', 'todo'];   // filas de la lista de precios
-  const productoDe = set => Object.keys(APPS_DE).find(k => APPS_DE[k].length === set.size && APPS_DE[k].every(x => set.has(x))) || null;
-  const appsDe = l => APPS_DE[(l && l.producto) || 'oxen'] || ['oxen'];
-  const nomProd = k => (PRODUCTOS[k] || PRODUCTOS.oxen).n;
+  const VENTA = ['arkipro', 'oxen', 'flexio', 'kivo', 'combo', 'todo'];   // filas de la lista de precios
+  // con ArkiPro el plan se escribe como lista: 'arkipro', 'arkipro+kivo', 'arkipro+flexio+kivo+oxen'…
+  const productoDe = set => set.has('arkipro') ? [...set].filter(a => APPS.includes(a)).sort().join('+') : (Object.keys(APPS_DE).find(k => APPS_DE[k].length === set.size && APPS_DE[k].every(x => set.has(x))) || null);
+  const appsDe = l => { const p = (l && l.producto) || 'oxen'; return APPS_DE[p] || (p.includes('+') ? p.split('+') : ['oxen']); };
+  const nomProd = k => PRODUCTOS[k] ? PRODUCTOS[k].n : String(k || '').includes('+') ? k.split('+').sort((a, b) => APPS.indexOf(a) - APPS.indexOf(b)).map(a => NOM[a] || a).join(' + ') : PRODUCTOS.oxen.n;
   const PLANES = [
     { id: 'prueba', nombre: 'Prueba 7 días', meses: 0, dias: 7 },
     { id: '1m', nombre: '1 mes', meses: 1, dias: 0 },
@@ -410,6 +413,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   function marca(app, on = true) {
     const cls = 'ap' + (on ? '' : ' off');
     if (app === 'kivo') return `<span class="${cls} ap-k" title="Kivo">K.</span>`;
+    if (app === 'arkipro') return `<span class="${cls} ap-a" title="ArkiPro">A</span>`;
     if (app === 'oxen') return `<span class="${cls}" title="OXEN PRO"><svg viewBox="0 0 4541.92 4541.92"><use href="#oxen-logo"/></svg></span>`;
     return `<span class="${cls}" title="Flexio"><svg viewBox="0 0 512 512"><use href="#flexio-logo"/></svg></span>`;
   }
@@ -432,6 +436,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   }
   function msgAcceso(l, clave) {
     const ap = appsDe(l), desc = [];
+    if (ap.includes('arkipro')) desc.push(`• ArkiPro: boceto, modelo 3D y láminas (tablet Android): ${ARKIPRO_APK}`);
     if (ap.includes('oxen')) desc.push(`• OXEN PRO (tablet Android): ${APK}`);
     if (ap.includes('flexio')) desc.push(`• Flexio, modelado 3D (Android): ${FLEXIO_APK}`);
     if (ap.includes('kivo')) desc.push(`• Kivo para Windows: ${KIVO.win}\n• Kivo para Android: ${KIVO.apk}\n• Kivo en el navegador: ${KIVO.web}`);
@@ -736,7 +741,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
             <div class="campo ancho"><label for="dNotas">Notas</label><input class="in" id="dNotas" value="${esc(l.notas || '')}" placeholder="Algo que quieras recordar"></div>
           </div>
           <details class="mas" style="margin-top:12px"><summary>Ajustes avanzados</summary><div class="campos">
-            <div class="campo ancho"><label for="dProd">Apps del plan (corrección manual)</label><select class="in" id="dProd">${Object.keys(PRODUCTOS).map(k => `<option value="${k}"${k === (l.producto || 'oxen') ? ' selected' : ''}>${PRODUCTOS[k].n}</option>`).join('')}</select></div>
+            <div class="campo ancho"><label for="dProd">Apps del plan (corrección manual)</label><select class="in" id="dProd">${[...new Set(Object.keys(PRODUCTOS).concat(l.producto || []))].map(k => `<option value="${k}"${k === (l.producto || 'oxen') ? ' selected' : ''}>${esc(nomProd(k))}</option>`).join('')}</select></div>
             <div class="campo"><label for="dVence">Vence (corrección manual)</label><input class="in" id="dVence" type="date" value="${vLocal}"></div>
             <div class="campo"><label for="dMax">Equipos permitidos</label><select class="in" id="dMax">${[1, 2, 3, 4, 5].map(n => `<option${n === l.max_dispositivos ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
             <div class="campo ancho"><label for="dEq">Personas en su equipo</label><select class="in" id="dEq">${[...new Set([0, 1, 2, 3, 4, 5, 8, 10, 15, 20, l.max_equipo || 0])].sort((a, b) => a - b).map(n => `<option value="${n}"${n === (l.max_equipo || 0) ? ' selected' : ''}>${n ? n + ' persona' + (n > 1 ? 's' : '') : 'Sin equipo'}</option>`).join('')}</select></div>
@@ -892,12 +897,12 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
       const est = act ? `<b class="ok">Activo</b>` : (L && !L.activo && (L.apps || []).includes(k)) ? '<b class="mal">Vencido</b>' : k === 'kivo' && c.cuenta ? '<b class="no">Gratis</b>' : '<b class="no">—</b>';
       return `<div class="celda">${est}<small>${inst ? 'Instalado' : 'Sin instalar'}</small></div>`;
     };
-    $('ctCuerpo').innerHTML = `<div class="tabla"><div class="ct th"><span>Cuenta</span><span>OXEN PRO</span><span>Flexio</span><span>Kivo</span><span></span></div>
+    $('ctCuerpo').innerHTML = `<div class="tabla"><div class="ct th"><span>Cuenta</span><span>ArkiPro</span><span>OXEN PRO</span><span>Flexio</span><span>Kivo</span><span></span></div>
       ${CUENTAS.map(c => {
         const L = c.licencia, faltan = APPS.filter(k => !(c.apps || {})[k] && !(k === 'kivo' && c.kivo));
         const pend = (L && L.debe_cambiar) || (c.equipo && c.equipo.debe_cambiar);
         return `<div class="ct"><div class="quien"><span class="av">${esc(iniciales((L && L.nombre) || c.email))}</span><div style="min-width:0"><b>${esc((L && L.nombre) || c.email)}</b><small>${L && L.nombre ? esc(c.email) + ' · ' : ''}${c.cuenta ? (c.ultimo_ingreso ? 'entró ' + fechaHora(c.ultimo_ingreso) : 'nunca entró') + (pend ? ' · usa la temporal' : '') : 'cuenta sin crear'}</small></div></div>
-          ${celda(c, 'oxen')}${celda(c, 'flexio')}${celda(c, 'kivo')}
+          ${celda(c, 'arkipro')}${celda(c, 'oxen')}${celda(c, 'flexio')}${celda(c, 'kivo')}
           <div class="f-acc">${faltan.length && c.cuenta ? `<button class="btn btn-l btn-s" data-inv="${esc(c.email)}" data-faltan="${faltan.join(',')}">Invitar</button>` : ''}<button class="btn btn-l btn-s" data-ver="${esc(c.email)}">${c.cuenta ? 'Ver' : 'Crear'}</button></div></div>`;
       }).join('') || '<div class="vacio">Sin cuentas.</div>'}</div>`;
     document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const c = CUENTAS.find(x => x.email === b.dataset.ver); c.cuenta ? fichaCuenta(c) : darClave(c.email); });
@@ -908,8 +913,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   $('cNueva').onkeydown = e => { if (e.key === 'Enter') $('cCrear').click(); };
 
   function invitar(email, faltan) {
-    const N = { kivo: 'Kivo (pendientes del equipo)', oxen: 'OXEN PRO (bocetos con lápiz)', flexio: 'Flexio (modelado 3D)' };
-    const L = { kivo: KIVO.apk, oxen: APK, flexio: FLEXIO_APK };
+    const N = { arkipro: 'ArkiPro (boceto, 3D y láminas)', kivo: 'Kivo (pendientes del equipo)', oxen: 'OXEN PRO (bocetos con lápiz)', flexio: 'Flexio (modelado 3D)' };
+    const L = { arkipro: ARKIPRO_APK, kivo: KIVO.apk, oxen: APK, flexio: FLEXIO_APK };
     const msg = 'Hola, te invito a probar ' + faltan.map(k => N[k]).join(' y ') + '. Entras con tu misma cuenta RAIKI (' + email + ').\n\nDescarga para tu tablet o celular Android:\n' + faltan.map(k => '• ' + NOM[k] + ': ' + L[k]).join('\n') + '\n\nTambién te aparecerá la invitación dentro de la app que ya usas.';
     abrir({ titulo: '<h2>Invitar a otras apps</h2>', sub: esc(email), cuerpo: `<div class="paso"><label for="ivMsg">Mensaje</label><textarea class="in" id="ivMsg" rows="9">${esc(msg)}</textarea></div>`,
       pie: `<button class="btn btn-l" id="ivCopiar">Copiar</button><a class="btn btn-v" target="_blank" rel="noopener" href="https://wa.me/?text=${q(msg)}" id="ivWa">Enviar por WhatsApp</a>` }, () => {
@@ -949,7 +954,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   }
 
   // ---------- Programa de escritorio ----------
-  if (!ESCRITORIO) { $('bDescargar').href = DESCARGA_PANEL; $('bDescargar').classList.remove('oculto'); }
+  const EN_APK = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+  if (!ESCRITORIO && !EN_APK) { $('bDescargar').href = DESCARGA_PANEL; $('bDescargar').classList.remove('oculto'); }
   else if (window.raikiEscritorio && window.raikiEscritorio.version) $('verTxt').textContent = 'Programa ' + window.raikiEscritorio.version;
 
   // atajos: N = nuevo cliente, / = buscar, Esc = cerrar

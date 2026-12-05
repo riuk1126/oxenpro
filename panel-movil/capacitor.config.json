@@ -1,0 +1,11 @@
+{
+  "appId": "com.raiki.panel",
+  "appName": "Panel RAIKI",
+  "webDir": "www",
+  "server": {
+    "url": "https://riuk1126.github.io/oxenpro/panel.html",
+    "androidScheme": "https",
+    "errorPath": "sin-conexion.html"
+  },
+  "android": { "backgroundColor": "#0B0B0C" }
+}

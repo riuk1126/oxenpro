@@ -182,7 +182,9 @@
   async function comprobar(visible) {
     ultimaComprobacion = Date.now();
     let r;
-    try { r = await A.rpc('verificar_licencia', { p_device: dispositivo(), p_nombre: nombreDispositivo() }); }
+    // dentro de ArkiPro (con licencias de ArkiPro activas en el servidor) se pide el acceso de ArkiPro
+    const enArki = (() => { try { return !!(window.parent !== window && window.parent.ArkiPro && window.parent.ArkiPro.licNueva); } catch (e) { return false; } })();
+    try { r = await A.rpc('verificar_licencia', Object.assign({ p_device: dispositivo(), p_nombre: nombreDispositivo() }, enArki ? { p_app: 'arkipro' } : {})); }
     catch (e) {
       if (e.red) { if (licenciaGuardadaValida()) { ocultar(); pintarCuenta(); return; } return pantallaSinInternet(); }
       if (e.sinSesion || e.status === 401) { try { localStorage.removeItem(K_LIC); } catch (x) {} return pasoCorreo(visible ? 'Tu sesión se cerró. Vuelve a entrar.' : ''); }
