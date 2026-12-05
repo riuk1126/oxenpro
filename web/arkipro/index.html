@@ -134,10 +134,11 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
 /* ===== zurdos: la barra y los paneles cambian de lado ===== */
 body.zurdo #vApp{grid-template-columns:1fr calc(58px + env(safe-area-inset-right,0px))}
-/* cuando las herramientas no entran en la altura de la tablet: dos columnas, sin tener que deslizar */
-body.barra2 #vApp{grid-template-columns:calc(100px + var(--sal)) 1fr}
-body.barra2.zurdo #vApp{grid-template-columns:1fr calc(100px + env(safe-area-inset-right,0px))}
-.tools.dos{display:grid;grid-template-columns:42px 42px;justify-content:center;align-content:start;column-gap:6px;row-gap:3px}
+.flyout{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);animation:entra .18s both}
+.flyout button{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px 0 10px;border-radius:9px;color:var(--tx2);font-size:14px;font-weight:600;white-space:nowrap}
+.flyout button:hover{background:var(--ui3);color:var(--tx)}
+.flyout button.on{background:rgba(102,102,255,.18);color:var(--tx)}
+.flyout svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tools.dos .sep{grid-column:1/-1;width:auto;margin:3px 4px}
 .tools.dos .relleno{grid-column:1/-1;min-height:0}
 body.zurdo .tools{grid-column:2;grid-row:2;border-right:0;border-left:1px solid var(--line);padding:8px env(safe-area-inset-right,0px) 8px 0}
@@ -265,7 +266,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
       <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
-      <div class="ver" id="mVer">ArkiPro 0.4 · se actualiza solo</div>
+      <div class="ver" id="mVer">ArkiPro 0.5 · se actualiza solo</div>
     </div>
   </header>
 
@@ -348,7 +349,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.4';
+const VER = '0.5';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -392,7 +393,13 @@ const T_OXEN = [
 ];
 // Herramientas de Modelo 3D: las de arriba del motor 3D + todas sus herramientas de modelado
 const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
-const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+// herramientas del 3D agrupadas (como Affinity): un botón por familia; toca otra vez para elegir dentro del grupo
+const GRUPOS_3D = { dibujo: ['Dibujar', ['linea','arco','rectangulo','circulo','poligono']], transformar: ['Mover, rotar y escalar', ['mover','rotar','escalar']], medir: ['Medir y acotar', ['medir','cota']], navegar: ['Órbita y desplazar', ['orbitar','desplazar']] };
+const OMITIR_3D = ['cortar']; // el plano de sección está en «Cortes» arriba
+const DE_GRUPO = {}; for (const k in GRUPOS_3D) for (const h of GRUPOS_3D[k][1]) DE_GRUPO[h] = k;
+let grupoActual = {}; try { grupoActual = JSON.parse(localStorage.getItem('arkipro-grupos') || '{}'); } catch (e) {}
+const actualDe = k => GRUPOS_3D[k][1].includes(grupoActual[k]) ? grupoActual[k] : GRUPOS_3D[k][1][0];
 const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
@@ -438,7 +445,12 @@ function copiarIconos(d){
 // cuando el motor cambia (herramienta activa, pantalla de galería o editor, nombre), la barra de ArkiPro se actualiza
 function vigilar(m, d){
   let cola = null;
-  const ob = new MutationObserver(() => { if (cola) return; cola = requestAnimationFrame(() => { cola = null; if (m === modo) { sincronizar(); } }); });
+  // mientras el lápiz está sobre la hoja no se toca nada de la barra: todo el tiempo es para el trazo
+  let abajo = false, pend = false;
+  d.addEventListener('pointerdown', () => { abajo = true; }, true);
+  const fin = () => { abajo = false; if (pend) { pend = false; setTimeout(() => { if (m === modo) sincronizar(); }, 30); } };
+  d.addEventListener('pointerup', fin, true); d.addEventListener('pointercancel', fin, true);
+  const ob = new MutationObserver(() => { if (abajo) { pend = true; return; } if (cola) return; cola = requestAnimationFrame(() => { cola = null; if (m === modo) { sincronizar(); } }); });
   ob.observe(d.body, { subtree: true, attributes: true, attributeFilter: ['class','disabled','style'], childList: true });
   observadores.push(ob);
 }
@@ -449,9 +461,13 @@ function botonesDe(m){
   const d = docDe(m); if (!d) return [];
   if (m === 'oxen') return T_OXEN.map(x => x === 0 || x === '*' ? x : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) });
   const lista = [...T_FLEXIO_ARRIBA.map(x => x === 0 ? 0 : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) })];
+  const vistos = new Set();
   d.querySelectorAll('#herramientas > *').forEach(b => {
-    if (b.classList.contains('sep')) lista.push(0);
-    else if (b.dataset.h) lista.push({ id: 'h:' + b.dataset.h, nombre: (b.title || b.dataset.h).replace(/\s*\(.*\)\s*$/, ''), el: b });
+    if (b.classList.contains('sep')) return lista.push(0);
+    const h = b.dataset.h; if (!h || OMITIR_3D.includes(h)) return;
+    const k = DE_GRUPO[h];
+    if (k) { if (vistos.has(k)) return; vistos.add(k); const a = d.querySelector('#herramientas [data-h="' + actualDe(k) + '"]') || b; return lista.push({ id: 'g:' + k, nombre: GRUPOS_3D[k][0], el: a, grupo: k }); }
+    lista.push({ id: 'h:' + h, nombre: (b.title || h).replace(/\s*\(.*\)\s*$/, ''), el: b });
   });
   return lista.concat(T_FLEXIO_ABAJO.map(x => x === 0 || x === '*' ? x : x[0].startsWith('x:') ? { id: x[0], nombre: x[1], el: true, propio: true } : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) }));
 }
@@ -477,7 +493,13 @@ function pintarHerramientas(){
     else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
-    b.onclick = () => { if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
+    if (x.grupo) { b.classList.add('grupo'); b.dataset.cur = actualDe(x.grupo); }
+    b.onclick = () => {
+      if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas();
+      if (x.grupo && b.classList.contains('on')) return abrirGrupo(b, x.grupo); // ya activo: elegir otra del grupo
+      const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); }
+    };
+    if (x.grupo) { let lp = null; b.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = 'ya'; abrirGrupo(b, x.grupo); }, 450); }); b.addEventListener('pointerup', e => { if (lp === 'ya') { e.preventDefault(); b.dataset.saltar = '1'; } clearTimeout(lp); lp = null; }); b.addEventListener('click', e => { if (b.dataset.saltar) { e.stopImmediatePropagation(); delete b.dataset.saltar; } }, true); }
     t.appendChild(b);
   });
   ajustarBarra();
@@ -485,11 +507,11 @@ function pintarHerramientas(){
 }
 // dos columnas solo si hace falta (tablet en horizontal con muchas herramientas)
 function ajustarBarra(){
-  const t = $('tools'); t.classList.remove('dos'); document.body.classList.remove('barra2');
-  if (t.children.length && t.scrollHeight > t.clientHeight + 2) { t.classList.add('dos'); document.body.classList.add('barra2'); }
+  const t = $('tools'); t.classList.remove('compacta');
+  if (t.children.length && t.scrollHeight > t.clientHeight + 2) t.classList.add('compacta');
 }
 addEventListener('resize', () => requestAnimationFrame(ajustarBarra));
-function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
+function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('g:')) return d.querySelector('#herramientas [data-h="' + actualDe(x.id.slice(2)) + '"]'); if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
 function sincronizar(){
   if (modo === 'lam') return;
   const d = docDe(modo); if (!d) return;
@@ -499,6 +521,12 @@ function sincronizar(){
   if (modo === 'flexio' && ed) { const n = d.querySelectorAll('#herramientas [data-h]').length; if (n && !firma.includes('h:')) return pintarHerramientas(); }
   $('tools').querySelectorAll('.tool').forEach(b => {
     if (b.dataset.id.startsWith('x:')) return;
+    if (b.dataset.id.startsWith('g:')) {
+      // si se eligió otra herramienta del grupo (por ejemplo desde el teclado), el botón la muestra
+      const k = b.dataset.id.slice(2), on = GRUPOS_3D[k][1].find(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); return e && e.classList.contains('on'); });
+      if (on && on !== b.dataset.cur) { grupoActual[k] = on; b.dataset.cur = on; const e = d.querySelector('#herramientas [data-h="' + on + '"]'); b.innerHTML = e.innerHTML; }
+      b.classList.toggle('on', !!on); return;
+    }
     const el = refrescar({ id: b.dataset.id }); if (!el) return;
     b.classList.toggle('on', el.classList.contains('activo') || el.classList.contains('on'));
     b.disabled = !!el.disabled;
@@ -522,6 +550,20 @@ function sincronizar(){
   $('tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); clearTimeout(tm); if (b && e.pointerType !== 'mouse') tm = setTimeout(() => ver(b), 420); });
   addEventListener('pointerup', () => { clearTimeout(tm); setTimeout(() => $('tip').classList.remove('on'), 700); });
 })();
+
+function abrirGrupo(btn, k){
+  cerrarGrupo(); $('tip').classList.remove('on'); const d = docDe('flexio'); if (!d) return;
+  const fl = document.createElement('div'); fl.className = 'flyout'; fl.id = 'flyout';
+  fl.innerHTML = GRUPOS_3D[k][1].map(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); if (!e) return ''; const nom = (e.title || h).replace(/\s*\(.*\)\s*$/, ''); return `<button data-h="${h}" class="${h === actualDe(k) ? 'on' : ''}">${e.innerHTML}<span>${nom}</span></button>`; }).join('');
+  document.body.appendChild(fl);
+  const r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
+  fl.style.top = Math.min(r.top, innerHeight - fl.offsetHeight - 10) + 'px';
+  fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
+  fl.onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; grupoActual[k] = b.dataset.h; try { localStorage.setItem('arkipro-grupos', JSON.stringify(grupoActual)); } catch (x) {} const el = d.querySelector('#herramientas [data-h="' + b.dataset.h + '"]'); btn.dataset.cur = b.dataset.h; btn.innerHTML = el.innerHTML; el.click(); cerrarGrupo(); requestAnimationFrame(sincronizar); };
+  setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
+}
+function cerrarFuera(e){ if (!e.target.closest('#flyout')) cerrarGrupo(); }
+function cerrarGrupo(){ const f = $('flyout'); if (f) f.remove(); removeEventListener('pointerdown', cerrarFuera, true); }
 
 /* ===================== BOTONES SUELTOS: deshacer, rehacer y notas ===================== */
 function flotantes(){
