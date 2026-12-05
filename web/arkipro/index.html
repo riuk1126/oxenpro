@@ -98,6 +98,17 @@ button{cursor:pointer;border:0;background:none;padding:0}
 @keyframes gira{to{transform:rotate(360deg)}}
 
 /* ===== Láminas ===== */
+.hojaWrap{width:min(1100px,100%);flex-shrink:0;line-height:0}
+#hojaCv{width:100%;box-shadow:0 30px 60px -25px rgba(0,0,0,.55);background:#fff;cursor:pointer;touch-action:manipulation}
+.et2{font-size:12px;color:var(--tx2);margin:10px 0 6px}
+.seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--ui3)}
+.seg button{flex:1;height:34px;border-radius:8px;font-size:13px;font-weight:650;color:var(--tx2)}
+.seg button.on{background:var(--amber);color:var(--ink)}
+.chk2{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 2px}
+.chk2 input{width:18px;height:18px;accent-color:var(--amber)}
+select.in{width:100%;appearance:auto}
+.vpbtn.on{outline:2px solid var(--amber)}
+.vpbtn.esc i{background:#E5484D}
 #vLam{position:absolute;inset:0;display:none;grid-template-columns:1fr 290px;background:#8E948C}
 #vLam.on{display:grid}
 .mesa{overflow:auto;display:flex;flex-direction:column;align-items:center;padding:16px 20px 24px;gap:12px}
@@ -290,7 +301,7 @@ body.zurdo .psol{right:auto;left:76px}
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
       <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
-      <div class="ver" id="mVer">ArkiPro 0.5 · se actualiza solo</div>
+      <div class="ver" id="mVer">ArkiPro 0.6 · se actualiza solo</div>
     </div>
   </header>
 
@@ -334,41 +345,36 @@ body.zurdo .psol{right:auto;left:76px}
     <section id="vLam">
       <div class="mesa">
         <div class="pags" id="pags"></div>
-        <div class="hoja" id="hoja">
-          <div class="hoja-m">
-            <div class="vp grande" data-vp="planta"><div class="vacio"><div><b>Planta</b>Toca «Usar mi boceto abierto»</div></div><span class="tit">Planta <small id="tEsc">Esc. 1:50</small></span></div>
-            <div class="vp" data-vp="v3d"><div class="vacio"><div><b>Vista 3D</b>Toca «Usar la vista del modelo»</div></div><span class="tit">Vista 3D</span></div>
-            <div class="vp" data-vp="corte"><div class="vacio"><div><b>Corte o elevación</b>Pon un corte en Modelo 3D y tócalo aquí</div></div><span class="tit" id="tCorte">Corte A-A</span></div>
-            <div class="rotulo">
-              <div><img id="rLogo" alt="" class="oculto"></div>
-              <div><small>Proyecto</small><b id="rProy"></b></div>
-              <div><small>Contenido</small><b id="rCont"></b></div>
-              <div><small>Escala · formato</small><b id="rEsc"></b></div>
-              <div><small>Fecha</small><b id="rFecha"></b></div>
-              <div><small>N.º</small><b id="rNum"></b></div>
-            </div>
-          </div>
-        </div>
+        <div class="hojaWrap" id="hojaWrap"><canvas id="hojaCv" aria-label="Lámina: toca un recuadro para elegirlo"></canvas></div>
       </div>
       <aside class="lado">
-        <div class="sec"><h3>Vistas de la lámina <small>toca para actualizar</small></h3>
-          <button class="vpbtn" data-tomar="planta"><i style="background:var(--green)"></i><div><b>Usar mi boceto abierto</b><span>La hoja que tienes en Boceto</span></div></button>
-          <button class="vpbtn" data-tomar="v3d"><i style="background:var(--violet)"></i><div><b>Usar la vista del modelo</b><span>Tal como la ves en Modelo 3D</span></div></button>
-          <button class="vpbtn" data-tomar="corte"><i style="background:#E5484D"></i><div><b>Usar el corte o elevación</b><span>Pon el corte en Modelo 3D y vuelve</span></div></button>
-          <p class="nota">Cada vista guarda la imagen del momento. Si cambias el boceto o el modelo, tócala otra vez para actualizarla.</p>
+        <div class="sec"><h3>Lámina</h3>
+          <div class="et2">Formato</div><div class="seg" id="segFormato"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A2">A2</button><button data-v="A1">A1</button></div>
+          <div class="et2">Vistas en la lámina</div><div class="seg" id="segDist"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+        </div>
+        <div class="sec"><h3>Recuadro <span id="vpN">1</span> <small>toca otro en la lámina</small></h3>
+          <button class="vpbtn" id="tBoceto"><i style="background:var(--green)"></i><div><b>Mi boceto abierto</b><span>Planta o levantamiento, a su escala</span></div></button>
+          <button class="vpbtn" id="t3d"><i style="background:var(--violet)"></i><div><b>Lo que ves en Modelo 3D</b><span>Tal como está la cámara</span></div></button>
+          <div id="tEscenas"></div>
+          <div class="campo"><label for="vTit">Título</label><input class="in" id="vTit" placeholder="Planta"></div>
+          <div class="campo"><label for="vEsc">Escala</label><select class="in" id="vEsc"></select></div>
+          <label class="chk2"><input type="checkbox" id="vCotas"> Cotas generales (largo y ancho)</label>
+          <p class="nota" id="vNota"></p>
+          <button class="btn full" id="vQuitar">Vaciar este recuadro</button>
         </div>
         <div class="sec"><h3>Rótulo</h3>
           <div class="campo"><label for="fProy">Proyecto</label><input class="in" id="fProy" placeholder="Nombre del proyecto"></div>
-          <div class="campo"><label for="fCont">Contenido</label><input class="in" id="fCont" placeholder="Planta, 3D y corte"></div>
-          <div class="campo"><label for="fEsc">Escala</label><input class="in" id="fEsc" placeholder="1:50"></div>
-          <div class="campo"><label for="fCorte">Nombre del corte</label><input class="in" id="fCorte" placeholder="Corte A-A"></div>
+          <div class="campo"><label for="fCont">Contenido</label><input class="in" id="fCont" placeholder="Planta, cortes y elevaciones"></div>
+          <div class="campo"><label for="fAutor">Dibujó</label><input class="in" id="fAutor" placeholder="Tu nombre"></div>
           <button class="btn full" id="bLogo">Poner mi logo</button>
           <input type="file" id="fLogo" accept="image/*" hidden>
         </div>
-        <div class="sec"><h3>Lámina</h3>
-          <button class="btn btn-acc full" id="bPdf">Exportar PDF A3</button>
+        <div class="sec"><h3>Exportar</h3>
+          <button class="btn btn-acc full" id="bPdf">PDF de esta lámina</button>
+          <button class="btn full" id="bPdfTodas">PDF con todas las láminas</button>
+          <button class="btn full" id="bDxf">DXF del recuadro (AutoCAD)</button>
           <button class="btn full" id="bBorrarLam">Borrar esta lámina</button>
-          <p class="nota">PDF en tamaño A3 horizontal, listo para imprimir o mandar.</p>
+          <p class="nota">El PDF sale en el formato elegido, horizontal y a escala real: lo que dice 1:50 se mide 1:50 al imprimir al 100 %.</p>
         </div>
       </aside>
     </section>
@@ -381,7 +387,7 @@ body.zurdo .psol{right:auto;left:76px}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.5';
+const VER = '0.6';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -885,106 +891,237 @@ const BD = (() => {
   const tx = (modoTx, fn) => abrir().then(d => new Promise((ok, mal) => { const t = d.transaction('laminas', modoTx), s = t.objectStore('laminas'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error); }));
   return { todas: () => tx('readonly', s => s.getAll()), poner: l => tx('readwrite', s => s.put(l)), quitar: id => tx('readwrite', s => s.delete(id)) };
 })();
-let LAM = [], actual = null;
-const nueva = n => ({ id: 'L' + Date.now(), num: 'A-' + String(n).padStart(2, '0'), proy: '', cont: 'Planta, vista 3D y corte', esc: '1:50', corte: 'Corte A-A', logo: null, planta: null, v3d: null, corte_img: null, creado: Date.now() });
+const FORMATOS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
+const DISTS = { 1: [[0, 0, 1, 1]], 2: [[0, 0, .5, 1], [.5, 0, .5, 1]], 3: [[0, 0, .59, 1], [.59, 0, .41, .5], [.59, .5, .41, .5]], 4: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] };
+const ESCALAS = [20, 25, 50, 75, 100, 125, 200, 250, 500, 1000];
+let LAM = [], actual = null, vpSel = 0;
+const vpVacio = () => ({ img: null, tit: '', esc: 'auto', mPorPx: null, caja: null, cotas: true, fuente: null });
+const nueva = n => ({ id: 'L' + Date.now(), num: 'A-' + String(n).padStart(2, '0'), proy: '', cont: '', autor: '', logo: null, formato: 'A3', dist: '3', vps: [vpVacio(), vpVacio(), vpVacio(), vpVacio()], creado: Date.now() });
+// láminas de la versión anterior (planta, 3D y corte fijos)
+function migrar(l){
+  if (l.vps) return l;
+  const v = [vpVacio(), vpVacio(), vpVacio(), vpVacio()];
+  if (l.planta) Object.assign(v[0], { img: l.planta, tit: 'Planta', esc: '' });
+  if (l.v3d) Object.assign(v[1], { img: l.v3d, tit: 'Vista 3D', esc: '' });
+  if (l.corte_img) Object.assign(v[2], { img: l.corte_img, tit: l.corte || 'Corte', esc: '' });
+  return Object.assign(l, { formato: 'A3', dist: '3', vps: v, cont: l.cont || '', autor: '' });
+}
 async function cargarLaminas(){
-  try { LAM = (await BD.todas()).sort((a, b) => a.creado - b.creado); } catch (e) { LAM = []; }
+  try { LAM = (await BD.todas()).map(migrar).sort((a, b) => a.creado - b.creado); } catch (e) { LAM = []; }
   if (!LAM.length) { const l = nueva(1); LAM = [l]; try { await BD.poner(l); } catch (e) {} }
   if (!actual || !LAM.find(l => l.id === actual.id)) actual = LAM[0];
+  else actual = LAM.find(l => l.id === actual.id);
 }
 async function guardarLamina(){ try { await BD.poner(actual); } catch (e) { aviso('No se pudo guardar la lámina'); } }
-async function pintarLamina(){
-  await cargarLaminas();
-  $('pags').innerHTML = LAM.map(l => `<button class="pag${l.id === actual.id ? ' on' : ''}" data-id="${l.id}">${l.num}</button>`).join('') + '<button class="pag mas" id="pagMas" aria-label="Nueva lámina">+</button>';
-  $('pags').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { actual = LAM.find(l => l.id === b.dataset.id); pintarLamina(); });
-  $('pagMas').onclick = async () => { const l = nueva(LAM.length + 1); l.proy = actual.proy; l.logo = actual.logo; LAM.push(l); actual = l; await guardarLamina(); pintarLamina(); };
-  const L = actual;
-  [['planta','planta'],['v3d','v3d'],['corte','corte_img']].forEach(([vp, k]) => {
-    const el = document.querySelector(`.vp[data-vp="${vp}"]`);
-    el.style.backgroundImage = L[k] ? `url(${L[k]})` : ''; el.querySelector('.vacio').classList.toggle('oculto', !!L[k]);
-  });
-  $('rProy').textContent = L.proy || 'Sin nombre'; $('rCont').textContent = L.cont || '—'; $('rEsc').textContent = (L.esc || '—') + ' · A3';
-  $('rFecha').textContent = new Date(L.creado).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }); $('rNum').textContent = L.num;
-  $('tEsc').textContent = 'Esc. ' + (L.esc || '1:50'); $('tCorte').textContent = L.corte || 'Corte';
-  $('rLogo').classList.toggle('oculto', !L.logo); if (L.logo) $('rLogo').src = L.logo;
-  $('fProy').value = L.proy; $('fCont').value = L.cont; $('fEsc').value = L.esc; $('fCorte').value = L.corte;
+const imgCache = new Map();
+const imgDe = url => { if (!url) return Promise.resolve(null); if (imgCache.has(url)) return imgCache.get(url); const p = leerImg(url); imgCache.set(url, p); if (imgCache.size > 30) imgCache.delete(imgCache.keys().next().value); return p; };
+
+// ----- geometría de la lámina (todo en mm) -----
+function marcoLamina(L){
+  const [W, H] = FORMATOS[L.formato] || FORMATOS.A3, mg = L.formato === 'A4' ? 8 : 10, rot = L.formato === 'A4' ? 16 : 20;
+  const X0 = mg, Y0 = mg, AW = W - 2 * mg, AH = H - 2 * mg - rot, g = 3;
+  const rects = (DISTS[L.dist] || DISTS[3]).map(([fx, fy, fw, fh]) => [X0 + fx * AW + g, Y0 + fy * AH + g, fw * AW - 2 * g, fh * AH - 2 * g]);
+  return { W, H, mg, rot, X0, Y0, AW, AH, rects };
 }
-[['fProy','proy'],['fCont','cont'],['fEsc','esc'],['fCorte','corte']].forEach(([id, k]) => $(id).oninput = () => { actual[k] = $(id).value; pintarLaminaRapido(); clearTimeout($(id)._t); $(id)._t = setTimeout(guardarLamina, 500); });
-function pintarLaminaRapido(){ const L = actual; $('rProy').textContent = L.proy || 'Sin nombre'; $('rCont').textContent = L.cont || '—'; $('rEsc').textContent = (L.esc || '—') + ' · A3'; $('tEsc').textContent = 'Esc. ' + (L.esc || '1:50'); $('tCorte').textContent = L.corte || 'Corte'; }
-$('bLogo').onclick = () => $('fLogo').click();
-$('fLogo').onchange = async () => { const f = $('fLogo').files[0]; if (!f) return; actual.logo = await reducir(await leerImg(f), 400, 'image/png'); await guardarLamina(); pintarLamina(); };
-$('bBorrarLam').onclick = async () => { if (!confirm('¿Borrar la lámina ' + actual.num + '?')) return; await BD.quitar(actual.id); actual = null; pintarLamina(); };
-document.querySelectorAll('.vp').forEach(v => v.onclick = () => ir(v.dataset.vp === 'planta' ? 'oxen' : 'flexio'));
-const leerImg = f => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = typeof f === 'string' ? f : URL.createObjectURL(f); });
-function reducir(img, max, tipo){ const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); const x = c.getContext('2d'); if (tipo !== 'image/png') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(tipo || 'image/jpeg', .88); }
-// tomar la imagen del boceto abierto o de la vista 3D actual
-document.querySelectorAll('[data-tomar]').forEach(b => b.onclick = () => tomar(b.dataset.tomar));
-async function tomar(vp){
-  try {
-    if (vp === 'planta') {
-      const w = winDe('oxen');
-      if (!w || !enEditor('oxen')) { aviso('Primero abre un boceto en Boceto'); return ir('oxen'); }
-      const cv = w.eval('componer(Math.min(2, 2400 / Math.max(doc.w, doc.h)))');
-      actual.planta = cv.toDataURL('image/jpeg', .9);
-      try { const esc = w.eval('doc.escala'); if (esc) { actual.esc = '1:' + esc; } } catch (e) {}
-    } else {
-      const w = winDe('flexio');
-      if (!w || !w.R3D || !enEditor('flexio')) { aviso('Primero abre un modelo en Modelo 3D'); return ir('flexio'); }
-      const blob = await w.R3D.captura(1, 1600);
-      const url = await reducir(await leerImg(blob), 1600, 'image/jpeg');
-      actual[vp === 'v3d' ? 'v3d' : 'corte_img'] = url;
+// cómo va la imagen en su recuadro: { x, y, mm por píxel, escala }
+function ubicar(v, r, img){
+  const pad = 4, rw = r[2] - 2 * pad, rh = r[3] - 2 * pad - 8; // abajo queda el título
+  const c = v.caja || [0, 0, img.width, img.height], cw = Math.max(1, c[2] - c[0]), ch = Math.max(1, c[3] - c[1]);
+  let E = null, k;
+  if (v.mPorPx && v.esc !== '') {
+    if (v.esc === 'auto') { E = ESCALAS.find(e => cw * v.mPorPx * 1000 / e <= rw && ch * v.mPorPx * 1000 / e <= rh) || 1000; }
+    else E = +String(v.esc).replace('1:', '') || 50;
+    k = v.mPorPx * 1000 / E;
+  } else k = Math.min(rw / cw, rh / ch);
+  const x = r[0] + pad + (rw - cw * k) / 2 - c[0] * k, y = r[1] + pad + (rh - ch * k) / 2 - c[1] * k;
+  return { x, y, k, E, grande: E && (cw * k > rw + 0.5 || ch * k > rh + 0.5) };
+}
+// dibuja la lámina en un lienzo (mm → px con «s»)
+async function dibujarLamina(x, L, s, conSel){
+  const M = marcoLamina(L), mm = v => v * s, T = (t, px, py, tam, peso, col, al) => { x.font = `${peso || 400} ${mm(tam)}px Inter, system-ui, sans-serif`; x.fillStyle = col || '#1D2226'; x.textAlign = al || 'left'; x.fillText(t, mm(px), mm(py)); x.textAlign = 'left'; };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, mm(M.W), mm(M.H));
+  x.strokeStyle = '#1D2226'; x.lineWidth = mm(.5); x.strokeRect(mm(M.X0), mm(M.Y0), mm(M.AW), mm(M.AH + M.rot));
+  for (let i = 0; i < M.rects.length; i++) {
+    const r = M.rects[i], v = L.vps[i] || vpVacio(), img = await imgDe(v.img);
+    x.save(); x.beginPath(); x.rect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); x.clip();
+    let E = null;
+    if (img) {
+      const u = ubicar(v, r, img); E = u.E;
+      x.drawImage(img, mm(u.x), mm(u.y), mm(img.width * u.k), mm(img.height * u.k));
+      if (v.cotas && v.caja && v.mPorPx) cotasGenerales(x, v, u, s);
+      if (u.grande && conSel) T('No entra a esta escala: elige una menor', r[0] + 4, r[1] + 6, 3, 600, '#c0392b');
+    } else if (conSel) {
+      x.fillStyle = '#f4f5f2'; x.fillRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3]));
+      T('Recuadro ' + (i + 1), r[0] + r[2] / 2, r[1] + r[3] / 2 - 2, 4, 700, '#8a9196', 'center');
+      T('Elige qué poner, en el panel de la derecha', r[0] + r[2] / 2, r[1] + r[3] / 2 + 4, 3, 400, '#8a9196', 'center');
     }
-    await guardarLamina(); pintarLamina(); aviso('Vista actualizada en la lámina ' + actual.num);
-  } catch (e) { console.error(e); aviso('No se pudo tomar la vista. Ábrela otra vez e intenta de nuevo.'); }
-}
-// dibujar la lámina en un lienzo (para el PDF)
-async function lienzoLamina(dpi){
-  const L = actual, W = Math.round(420 / 25.4 * dpi), H = Math.round(297 / 25.4 * dpi), mm = dpi / 25.4;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  const m = 10 * mm, X0 = m, Y0 = m, AW = W - 2 * m, AH = H - 2 * m, rotH = 18 * mm;
-  x.strokeStyle = '#1D2226'; x.lineWidth = .6 * mm; x.strokeRect(X0, Y0, AW, AH);
-  const gw = AW * 1.45 / 2.45, gh = AH - rotH, g = 2 * mm;
-  const cajas = [['planta', X0 + g, Y0 + g, gw - 2 * g, gh - 2 * g, 'Planta  ·  Esc. ' + (L.esc || '')], ['v3d', X0 + gw + g, Y0 + g, AW - gw - 2 * g, gh / 2 - 1.5 * g, 'Vista 3D'], ['corte_img', X0 + gw + g, Y0 + gh / 2 + g / 2, AW - gw - 2 * g, gh / 2 - 1.5 * g, L.corte || 'Corte']];
-  for (const [k, bx, by, bw, bh, tit] of cajas) {
-    x.strokeStyle = 'rgba(29,34,38,.35)'; x.lineWidth = .25 * mm; x.strokeRect(bx, by, bw, bh);
-    if (L[k]) { const i = await leerImg(L[k]); const s = Math.min(bw / i.width, bh / i.height); x.drawImage(i, bx + (bw - i.width * s) / 2, by + (bh - i.height * s) / 2, i.width * s, i.height * s); }
-    x.fillStyle = '#fff'; x.font = `700 ${3.2 * mm}px sans-serif`; const tw = x.measureText(tit).width; x.fillRect(bx + 2 * mm, by + bh - 6 * mm, tw + 3 * mm, 5 * mm); x.fillStyle = '#1D2226'; x.fillText(tit, bx + 3.5 * mm, by + bh - 2.3 * mm);
+    x.restore();
+    // título de la vista, como en un plano: nombre subrayado y escala
+    const tit = (v.tit || (img ? 'Vista ' + (i + 1) : '')).toUpperCase();
+    if (img && tit) {
+      const ty = r[1] + r[3] - 2.5; T(tit, r[0] + 4, ty, 3.4, 700);
+      x.font = `700 ${mm(3.4)}px Inter, system-ui, sans-serif`; const tw = x.measureText(tit).width / s;
+      x.lineWidth = mm(.35); x.beginPath(); x.moveTo(mm(r[0] + 4), mm(ty + 1.2)); x.lineTo(mm(r[0] + 4 + tw), mm(ty + 1.2)); x.stroke();
+      T(E ? 'ESC. 1:' + E : 'SIN ESCALA', r[0] + 7 + tw, ty, 2.6, 400, '#555');
+    }
+    if (conSel && i === vpSel) { x.strokeStyle = '#F2B33D'; x.lineWidth = Math.max(2, mm(.8)); x.strokeRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); }
+    else if (conSel) { x.strokeStyle = 'rgba(29,34,38,.18)'; x.lineWidth = 1; x.strokeRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); }
   }
   // rótulo
-  const ry = Y0 + AH - rotH; x.strokeStyle = '#1D2226'; x.lineWidth = .6 * mm; x.beginPath(); x.moveTo(X0, ry); x.lineTo(X0 + AW, ry); x.stroke();
-  const cols = [[.12, null, null], [.33, 'Proyecto', L.proy || 'Sin nombre'], [.2, 'Contenido', L.cont || '—'], [.14, 'Escala · formato', (L.esc || '—') + ' · A3'], [.12, 'Fecha', new Date(L.creado).toLocaleDateString('es-PE')], [.09, 'N.º', L.num]];
-  let cx = X0;
+  const ry = M.Y0 + M.AH, cols = [[.11, null], [.3, 'PROYECTO', L.proy || 'Sin nombre'], [.24, 'CONTENIDO', L.cont || '—'], [.12, 'DIBUJÓ', L.autor || '—'], [.09, 'FORMATO', L.formato], [.08, 'FECHA', new Date(L.creado).toLocaleDateString('es-PE')], [.06, 'LÁMINA', L.num]];
+  x.strokeStyle = '#1D2226'; x.lineWidth = mm(.5); x.beginPath(); x.moveTo(mm(M.X0), mm(ry)); x.lineTo(mm(M.X0 + M.AW), mm(ry)); x.stroke();
+  let cx = M.X0; const tot = cols.reduce((a, c) => a + c[0], 0);
   for (const [f, et, val] of cols) {
-    const cw = AW * f;
-    if (cx > X0) { x.lineWidth = .3 * mm; x.beginPath(); x.moveTo(cx, ry); x.lineTo(cx, ry + rotH); x.stroke(); }
-    if (et === null) { if (L.logo) { const i = await leerImg(L.logo); const s = Math.min((cw - 4 * mm) / i.width, (rotH - 4 * mm) / i.height); x.drawImage(i, cx + 2 * mm, ry + (rotH - i.height * s) / 2, i.width * s, i.height * s); } }
-    else { x.fillStyle = '#666'; x.font = `${2.6 * mm}px sans-serif`; x.fillText(et, cx + 2.5 * mm, ry + 6 * mm); x.fillStyle = '#1D2226'; x.font = `700 ${3.6 * mm}px sans-serif`; let v = String(val); while (x.measureText(v).width > cw - 5 * mm && v.length > 3) v = v.slice(0, -2) + '…'; x.fillText(v, cx + 2.5 * mm, ry + 13 * mm); }
+    const cw = M.AW * f / tot;
+    if (cx > M.X0) { x.lineWidth = mm(.25); x.beginPath(); x.moveTo(mm(cx), mm(ry)); x.lineTo(mm(cx), mm(ry + M.rot)); x.stroke(); }
+    if (et === null) { const lg = await imgDe(L.logo); if (lg) { const k = Math.min((cw - 4) / lg.width, (M.rot - 4) / lg.height); x.drawImage(lg, mm(cx + (cw - lg.width * k) / 2), mm(ry + (M.rot - lg.height * k) / 2), mm(lg.width * k), mm(lg.height * k)); } }
+    else {
+      T(et, cx + 2.5, ry + 5.5, 2.2, 600, '#777');
+      let t = String(val), tam = et === 'LÁMINA' ? 6 : 3.6; x.font = `700 ${mm(tam)}px Inter, system-ui, sans-serif`;
+      while (x.measureText(t).width > mm(cw - 5) && t.length > 3) t = t.slice(0, -2) + '…';
+      T(t, cx + 2.5, ry + M.rot - 5, tam, 700);
+    }
     cx += cw;
   }
-  return c;
+  return M;
 }
-async function exportarPdf(){
-  if (!actual.planta && !actual.v3d && !actual.corte_img) return aviso('Primero pon al menos una vista en la lámina');
-  aviso('Preparando el PDF…');
-  const cv = await lienzoLamina(200);
-  const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9))).arrayBuffer());
-  const W = (420 / 25.4 * 72).toFixed(2), H = (297 / 25.4 * 72).toFixed(2), enc = new TextEncoder(), partes = [], ofs = []; let n = 0;
+// cotas generales: largo abajo y alto/ancho a la izquierda de lo dibujado
+function cotasGenerales(x, v, u, s){
+  const c = v.caja, mm = q => q * s, X = px => u.x + px * u.k, Y = py => u.y + py * u.k;
+  const x0 = X(c[0]), x1 = X(c[2]), y0 = Y(c[1]), y1 = Y(c[3]), off = 6, tk = 1.2;
+  const linea = (a, b, c2, d) => { x.beginPath(); x.moveTo(mm(a), mm(b)); x.lineTo(mm(c2), mm(d)); x.stroke(); };
+  const tic = (px, py) => linea(px - tk, py + tk, px + tk, py - tk);
+  x.strokeStyle = '#1D2226'; x.fillStyle = '#1D2226'; x.lineWidth = mm(.2);
+  const yh = y1 + off; linea(x0, y1 + 1, x0, yh + 1.5); linea(x1, y1 + 1, x1, yh + 1.5); linea(x0 - 1.5, yh, x1 + 1.5, yh); tic(x0, yh); tic(x1, yh);
+  x.font = `${mm(2.8)}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.fillText(((c[2] - c[0]) * v.mPorPx).toFixed(2), mm((x0 + x1) / 2), mm(yh - 1)); 
+  const xv = x0 - off; linea(x0 - 1, y0, xv - 1.5, y0); linea(x0 - 1, y1, xv - 1.5, y1); linea(xv, y0 - 1.5, xv, y1 + 1.5); tic(xv, y0); tic(xv, y1);
+  x.save(); x.translate(mm(xv - 1), mm((y0 + y1) / 2)); x.rotate(-Math.PI / 2); x.fillText(((c[3] - c[1]) * v.mPorPx).toFixed(2), 0, 0); x.restore(); x.textAlign = 'left';
+}
+
+// ----- pantalla -----
+let rectsPx = [];
+async function pintarLamina(){
+  await cargarLaminas();
+  if (vpSel >= (DISTS[actual.dist] || DISTS[3]).length) vpSel = 0;
+  $('pags').innerHTML = LAM.map(l => `<button class="pag${l.id === actual.id ? ' on' : ''}" data-id="${l.id}">${l.num}</button>`).join('') + '<button class="pag mas" id="pagMas" aria-label="Nueva lámina">+</button>';
+  $('pags').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { actual = LAM.find(l => l.id === b.dataset.id); vpSel = 0; pintarLamina(); });
+  $('pagMas').onclick = async () => { const l = nueva(LAM.length + 1); Object.assign(l, { proy: actual.proy, logo: actual.logo, autor: actual.autor, formato: actual.formato }); LAM.push(l); actual = l; vpSel = 0; await guardarLamina(); pintarLamina(); };
+  document.querySelectorAll('#segFormato button').forEach(b => b.classList.toggle('on', b.dataset.v === actual.formato));
+  document.querySelectorAll('#segDist button').forEach(b => b.classList.toggle('on', b.dataset.v === String(actual.dist)));
+  $('fProy').value = actual.proy || ''; $('fCont').value = actual.cont || ''; $('fAutor').value = actual.autor || '';
+  pintarPanelVp(); await pintarHoja();
+}
+async function pintarHoja(){
+  const cv = $('hojaCv'), L = actual, [W, H] = FORMATOS[L.formato] || FORMATOS.A3;
+  const cssW = $('hojaWrap').clientWidth || 1000, dpr = Math.min(2, devicePixelRatio || 1), s = cssW * dpr / W;
+  cv.width = Math.round(W * s); cv.height = Math.round(H * s); cv.style.height = (cssW * H / W) + 'px';
+  const M = await dibujarLamina(cv.getContext('2d'), L, s, true);
+  rectsPx = M.rects.map(r => r.map(q => q * s / dpr));
+}
+$('hojaCv').onclick = e => {
+  const b = $('hojaCv').getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  const i = rectsPx.findIndex(r => px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]);
+  if (i >= 0 && i !== vpSel) { vpSel = i; pintarPanelVp(); pintarHoja(); }
+};
+addEventListener('resize', () => { if (modo === 'lam' && actual) pintarHoja(); });
+async function pintarPanelVp(){
+  const v = actual.vps[vpSel] || (actual.vps[vpSel] = vpVacio());
+  $('vpN').textContent = vpSel + 1; $('vTit').value = v.tit || '';
+  $('vEsc').innerHTML = (v.mPorPx ? `<option value="auto">Automática (la mayor que entra)</option>${ESCALAS.map(e => `<option value="1:${e}">1:${e}</option>`).join('')}` : '') + '<option value="">Ajustar al recuadro (sin escala)</option>';
+  $('vEsc').value = v.mPorPx ? (v.esc || '') : ''; $('vEsc').disabled = !v.img;
+  $('vCotas').checked = !!v.cotas; $('vCotas').disabled = !(v.caja && v.mPorPx); $('vCotas').parentElement.style.opacity = v.caja && v.mPorPx ? 1 : .45;
+  $('vNota').textContent = !v.img ? 'Este recuadro está vacío.' : v.mPorPx ? 'Imagen a escala real.' : 'Esta imagen no tiene escala: pon en Modelo 3D una planta, un corte o una elevación (vista paralela) para tenerla a escala.';
+  // vistas guardadas del modelo (planta, cortes, elevaciones)
+  const r = R3(), L = r && r.escenas && enEditor('flexio') ? r.escenas() : [];
+  $('tEscenas').innerHTML = L.length ? '<div class="et2">Vistas guardadas del modelo</div>' + L.map(e => `<button class="vpbtn esc" data-esc="${e.id}"><i></i><div><b>${esc(e.nombre)}</b><span>${e.orto ? 'A escala' : 'En perspectiva'}</span></div></button>`).join('') : '<p class="nota">Abre un modelo en Modelo 3D y crea planta, cortes o elevaciones con la barra de arriba: aparecerán aquí para ponerlos a escala.</p>';
+  $('tEscenas').querySelectorAll('[data-esc]').forEach(b => b.onclick = () => tomar3d(+b.dataset.esc, b.querySelector('b').textContent));
+}
+document.querySelectorAll('#segFormato button').forEach(b => b.onclick = async () => { actual.formato = b.dataset.v; await guardarLamina(); pintarLamina(); });
+document.querySelectorAll('#segDist button').forEach(b => b.onclick = async () => { actual.dist = b.dataset.v; while (actual.vps.length < 4) actual.vps.push(vpVacio()); await guardarLamina(); pintarLamina(); });
+const vpAct = () => actual.vps[vpSel];
+$('vTit').oninput = () => { vpAct().tit = $('vTit').value; clearTimeout($('vTit')._t); $('vTit')._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 250); };
+$('vEsc').onchange = async () => { vpAct().esc = $('vEsc').value; await guardarLamina(); pintarHoja(); };
+$('vCotas').onchange = async () => { vpAct().cotas = $('vCotas').checked; await guardarLamina(); pintarHoja(); };
+$('vQuitar').onclick = async () => { actual.vps[vpSel] = vpVacio(); await guardarLamina(); pintarLamina(); };
+[['fProy','proy'],['fCont','cont'],['fAutor','autor']].forEach(([id, k]) => $(id).oninput = () => { actual[k] = $(id).value; clearTimeout($(id)._t); $(id)._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 300); });
+$('bLogo').onclick = () => $('fLogo').click();
+$('fLogo').onchange = async () => { const f = $('fLogo').files[0]; if (!f) return; actual.logo = await reducir(await leerImg(f), 500, 'image/png'); await guardarLamina(); pintarHoja(); };
+$('bBorrarLam').onclick = async () => { if (!confirm('¿Borrar la lámina ' + actual.num + '?')) return; await BD.quitar(actual.id); actual = null; pintarLamina(); };
+const leerImg = f => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = typeof f === 'string' ? f : URL.createObjectURL(f); });
+function reducir(img, max, tipo){ const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); const x = c.getContext('2d'); if (tipo !== 'image/png') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(tipo, .92); }
+// boceto abierto: imagen a la escala del dibujo
+$('tBoceto').onclick = async () => {
+  try {
+    const w = winDe('oxen');
+    if (!w || !enEditor('oxen')) { aviso('Primero abre un boceto en Boceto'); return ir('oxen'); }
+    const k = w.eval('Math.min(2, 3000 / Math.max(doc.w, doc.h))'), cv = w.eval(`componer(${k})`);
+    const escala = w.eval('typeof aEscala==="function"&&aEscala()'), pm = escala ? w.eval('pxDeMetros(1)') : null;
+    const v = vpAct();
+    Object.assign(v, { img: cv.toDataURL('image/jpeg', .92), mPorPx: pm ? 1 / (pm * k) : null, caja: null, cotas: false, fuente: 'boceto', tit: v.tit || w.eval('doc.nombre') || 'Planta' });
+    if (pm) { const e = w.eval('doc.escala'); v.esc = e ? '1:' + e : 'auto'; } else v.esc = '';
+    if (v.esc && v.esc !== 'auto') { const im = await leerImg(v.img), u = ubicar(v, marcoLamina(actual).rects[vpSel], im); if (u.grande) v.esc = 'auto'; } // si no entra a su escala, la mayor que entre
+    await guardarLamina(); pintarLamina(); aviso('Boceto puesto en el recuadro ' + (vpSel + 1));
+  } catch (e) { console.error(e); aviso('No se pudo tomar el boceto. Ábrelo otra vez e intenta de nuevo.'); }
+};
+$('t3d').onclick = () => tomar3d(0, '');
+async function tomar3d(escena, nombre){
+  try {
+    const r = R3();
+    if (!r || !enEditor('flexio')) { aviso('Primero abre un modelo en Modelo 3D'); return ir('flexio'); }
+    // el 3D tiene que tener su tamaño para dibujar: se muestra invisible un momento
+    const marco = marcos.flexio, oculto = marco && !marco.classList.contains('on');
+    if (oculto) { marco.style.visibility = 'hidden'; marco.classList.add('on'); try { winDe('flexio').dispatchEvent(new Event('resize')); } catch (e) {} for (let k = 0; k < 3; k++) await new Promise(q => requestAnimationFrame(q)); }
+    let info; try { info = await r.capturaVista(escena || 0, 2000); } finally { if (oculto) { marco.classList.remove('on'); marco.style.visibility = ''; } }
+    const url = await reducir(await leerImg(info.blob), 2000, 'image/jpeg');
+    const v = vpAct();
+    Object.assign(v, { img: url, mPorPx: info.mPorPx, caja: info.caja || null, cotas: !!info.caja, fuente: { escena }, esc: info.mPorPx ? 'auto' : '', tit: nombre || v.tit || (info.orto ? 'Vista' : 'Vista 3D') });
+    await guardarLamina(); pintarLamina(); aviso((nombre || 'Vista') + ' puesta en el recuadro ' + (vpSel + 1));
+  } catch (e) { console.error(e); aviso('No se pudo tomar la vista. Ábrela otra vez e intenta de nuevo.'); }
+}
+// DXF del recuadro: del boceto, sus muros y cotas; del 3D, las líneas de esa vista por capas
+$('bDxf').onclick = async () => {
+  const v = vpAct(); if (!v || !v.img) return aviso('Primero pon una vista en el recuadro');
+  try {
+    let txt = null, nom = (v.tit || 'Vista').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'Vista';
+    if (v.fuente === 'boceto') { const w = winDe('oxen'); const r = w && enEditor('oxen') ? w.eval('dxfTexto()') : { error: 'Abre ese boceto en Boceto y vuelve' }; if (r.error) return aviso(r.error); txt = r.txt; }
+    else { const r = R3(); if (!r || !enEditor('flexio')) return aviso('Abre el modelo en Modelo 3D y vuelve'); txt = r.dxfVista(v.fuente && v.fuente.escena || 0); if (!txt) return aviso('Esa vista no tiene líneas para pasar a CAD'); }
+    await entregar(new Blob([txt], { type: 'application/dxf' }), nom.replace(/\s+/g, '_') + '.dxf');
+  } catch (e) { console.error(e); aviso('No se pudo crear el DXF'); }
+};
+// ----- PDF (una o varias láminas, cada una en su formato) -----
+async function pdfDe(laminas){
+  const enc = new TextEncoder(), partes = [], ofs = []; let n = 0;
   const poner = v => { const b = typeof v === 'string' ? enc.encode(v) : v; partes.push(b); n += b.length; };
   const obj = (i, cuerpo) => { ofs[i] = n; poner(`${i} 0 obj\n`); cuerpo(); poner('\nendobj\n'); };
-  const cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`, tit = `(${(actual.proy || 'ArkiPro').replace(/[()\\]/g, '')} ${actual.num})`;
   poner('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const N = laminas.length, kids = laminas.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
   obj(1, () => poner('<< /Type /Catalog /Pages 2 0 R >>'));
-  obj(2, () => poner('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
-  obj(3, () => poner(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
-  obj(4, () => { poner(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); poner(jpg); poner('\nendstream'); });
-  obj(5, () => poner(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`));
-  obj(6, () => poner(`<< /Title ${tit} /Creator (ArkiPro) /Producer (ArkiPro) >>`));
-  const xr = n; poner(`xref\n0 7\n0000000000 65535 f \n${[1, 2, 3, 4, 5, 6].map(i => String(ofs[i]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xr}\n%%EOF`);
-  const blob = new Blob(partes, { type: 'application/pdf' });
-  const nombre = ((actual.proy || 'Lamina').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim().replace(/\s+/g, '_') || 'Lamina') + '_' + actual.num + '.pdf';
-  await entregar(blob, nombre);
+  obj(2, () => poner(`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`));
+  for (let i = 0; i < N; i++) {
+    const L = laminas[i], [Wm, Hm] = FORMATOS[L.formato] || FORMATOS.A3, dpi = Wm > 500 ? 150 : 200, s = dpi / 25.4;
+    const cv = document.createElement('canvas'); cv.width = Math.round(Wm * s); cv.height = Math.round(Hm * s);
+    await dibujarLamina(cv.getContext('2d'), L, s, false);
+    const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9))).arrayBuffer());
+    const W = (Wm / 25.4 * 72).toFixed(2), H = (Hm / 25.4 * 72).toFixed(2), b = 3 + i * 3, cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(b, () => poner(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${b + 1} 0 R >> >> /Contents ${b + 2} 0 R >>`));
+    obj(b + 1, () => { poner(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); poner(jpg); poner('\nendstream'); });
+    obj(b + 2, () => poner(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`));
+    cv.width = cv.height = 1;
+  }
+  const info = 3 + N * 3, tit = `(${(laminas[0].proy || 'ArkiPro').replace(/[()\\]/g, '')})`;
+  obj(info, () => poner(`<< /Title ${tit} /Creator (ArkiPro) /Producer (ArkiPro) >>`));
+  const xr = n, tot = info + 1;
+  let tabla = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let i = 1; i < tot; i++) tabla += String(ofs[i]).padStart(10, '0') + ' 00000 n \n';
+  poner(`${tabla}trailer\n<< /Size ${tot} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
 }
+const nombrePdf = extra => ((actual.proy || 'Lamina').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim().replace(/\s+/g, '_') || 'Lamina') + '_' + extra + '.pdf';
+async function exportarPdf(){
+  if (!actual.vps.some(v => v && v.img)) return aviso('Primero pon al menos una vista en la lámina');
+  aviso('Preparando el PDF…'); await entregar(await pdfDe([actual]), nombrePdf(actual.num));
+}
+$('bPdf').onclick = exportarPdf;
+$('bPdfTodas').onclick = async () => { const L = LAM.filter(l => l.vps.some(v => v && v.img)); if (!L.length) return aviso('Todavía no hay láminas con vistas'); aviso('Preparando ' + L.length + ' láminas…'); await entregar(await pdfDe(L), nombrePdf('laminas')); };
 // guardar y compartir (en Android con el puente de la app; en el navegador, descarga)
 async function entregar(blob, nombre){
   const C = window.Capacitor, P = C && C.Plugins;
