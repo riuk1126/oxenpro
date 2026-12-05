@@ -489,7 +489,12 @@ escenario.addEventListener('pointerdown', e => {
     const vp = vpCercano(e.clientX, e.clientY);
     if (vp >= 0) { arrastreVP = { id: e.pointerId, i: vp }; return; }
   }
-  if (document.querySelector('.panel:not(.oculto)')) { cerrarPaneles(); if (e.pointerType !== 'touch') return; toques.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, ignorar: true }); return; }
+  // con el lápiz el panel se cierra y el trazo se dibuja igual (antes el primer trazo después de elegir un pincel se perdía)
+  if (document.querySelector('.panel:not(.oculto)')) {
+    cerrarPaneles();
+    const lapiz = e.pointerType === 'pen' || (e.pointerType === 'touch' && esLapiz(e) && !toques.size);
+    if (!lapiz) { if (e.pointerType !== 'touch') return; toques.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, ignorar: true }); return; }
+  }
 
   if (e.pointerType === 'pen' || esLapiz(e) && !toques.size) {
     if (aj.soloLapiz === null) { aj.soloLapiz = true; guardarAjustes(); $('chkSoloLapiz').checked = true; avisar('Lápiz detectado: el dedo ahora mueve el lienzo'); }
@@ -1229,14 +1234,16 @@ let qsTimer = 0;
 function armarQuickShape(t, e) { t.qsX = e.clientX; t.qsY = e.clientY; clearTimeout(qsTimer); qsTimer = setTimeout(() => intentarForma(t), 520); }
 function reiniciarQuickShape(t, e) {
   if (t.forma) return;
-  if (Math.hypot(e.clientX - t.qsX, e.clientY - t.qsY) > 5) armarQuickShape(t, e);
+  // el lápiz nunca queda totalmente quieto: un temblor pequeño no reinicia la espera
+  const tol = e.pointerType === 'pen' ? 10 : e.pointerType === 'touch' ? 12 : 6;
+  if (Math.hypot(e.clientX - t.qsX, e.clientY - t.qsY) > tol) armarQuickShape(t, e);
 }
 // Como en Procreate: al reconocer la forma, si se sigue presionando y se mueve el lápiz, la forma se
 // agranda/achica y gira (la línea mueve su extremo). Tocar la pantalla con un dedo mientras tanto la
 // vuelve perfecta: elipse → círculo, rectángulo → cuadrado, línea → ángulo exacto de 15°.
 const NOMBRE_FORMA = { linea: 'Línea recta', elipse: 'Elipse', circulo: 'Círculo', rect: 'Rectángulo', poli: 'Polilínea', tri: 'Triángulo' };
 function intentarForma(t) {
-  if (trazo !== t || t.forma || t.dir || t.pts.length < 6 || t.largo * escalaVista() < 40) return;
+  if (trazo !== t || t.forma || t.dir || t.pts.length < 5 || t.largo * escalaVista() < 24) return;
   let f = detectarForma(t.pts); if (!f) return;
   if (f.tipo === 'rect') f = { tipo: 'rect', cx: (f.x0 + f.x1) / 2, cy: (f.y0 + f.y1) / 2, hw: (f.x1 - f.x0) / 2, hh: (f.y1 - f.y0) / 2, ang: 0 };
   else if (f.tipo === 'elipse' || f.tipo === 'circulo') f.ang = 0;
@@ -1317,10 +1324,10 @@ function detectarForma(pts) {
   let L = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < n; i++) { const p = pts[i]; if (i) L += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y); x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   const cuerda = Math.hypot(b.x - a.x, b.y - a.y);
-  if (cuerda > 0.78 * L) {
+  if (cuerda > 0.72 * L) {
     let dev = 0; const ux = (b.x - a.x) / cuerda, uy = (b.y - a.y) / cuerda;
     for (const p of pts) dev = Math.max(dev, Math.abs((p.x - a.x) * uy - (p.y - a.y) * ux));
-    if (dev < 0.08 * cuerda + 3) return { tipo: 'linea', a: { x: a.x, y: a.y }, b: enderezarFin(a, b) };
+    if (dev < 0.1 * cuerda + 4) return { tipo: 'linea', a: { x: a.x, y: a.y }, b: enderezarFin(a, b) };
   }
   const pl = detectarPoli(pts, L); if (pl) return pl; // triángulos, muros en L, contornos de varios lados
   const rx = (x1 - x0) / 2, ry = (y1 - y0) / 2;

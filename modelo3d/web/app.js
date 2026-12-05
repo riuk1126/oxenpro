@@ -189,7 +189,7 @@
     }
     PV.k = k; PV.c = m.cambio; return PV;
   }
-  function tolerancia(tipo) { return tipo === 'pen' ? 11 : tipo === 'touch' ? 22 : 9; }
+  function tolerancia(tipo) { return tipo === 'pen' ? 16 : tipo === 'touch' ? 24 : 10; }
   // punto más cercano de una recta (o, d) a un rayo
   function cercanoRecta(o, d, ray) {
     const w0 = V.sub(o, ray.o), b = V.dot(d, ray.d), dd = V.dot(d, w0), e = V.dot(ray.d, w0), den = 1 - b * b;
@@ -625,8 +625,9 @@
   let ultimoEmpuje = 0;
   H.empujar = {
     pista() { return this.fid ? (this.tope != null ? 'Empuja hasta el otro lado y el vano se abre solo · o escribe la distancia' : 'Sube y toca para fijar · o elige el alto abajo (2.40, 2.60… u «Otra medida»)') : 'Toca una cara para empujarla o tirar de ella · dos toques repite la última distancia'; },
-    etiqueta: 'Distancia',
-    fid: 0, base: null, dist: 0, ultimoToque: 0, recien: false,
+    // caras horizontales: se trabaja con el ALTO real (del piso o de la cara de abajo hasta la cara), no con lo que se movió
+    get etiqueta() { return (this.fid ? this.alto0 : this.ultimoAlto0) != null ? 'Alto' : 'Distancia'; },
+    fid: 0, base: null, dist: 0, ultimoToque: 0, recien: false, alto0: null, ultimoAlto0: null,
     activa() { return !!this.fid; },
     hover(inf) { const c = inf.golpe && inf.golpe.f; const id = c && (c.g === est.contexto) && !m.bloqueado(c) ? c.id : 0; if (id !== est.hoverCara) { est.hoverCara = id; estVer++; pedir(); } },
     abajo(inf) {
@@ -638,6 +639,8 @@
       this.fid = c.id; this.n = c.n.slice(); this.p0 = inf.golpe.p.slice(); this.baseTxt = m.clonarDatos(); this.base = JSON.parse(this.baseTxt); this.dist = 0; this.recien = true;
       // ¿hay una cara paralela detrás (el otro lado del muro)? al llegar a ella se abre el vano solo
       this.prev = null; this.tope = null; this.iman = 0;
+      this.alto0 = null;
+      if (Math.abs(c.n[2]) > 0.99) { const fb = m.fondoDe(c.id); this.alto0 = fb ? fb.dist : c.n[2] > 0 ? this.p0[2] : null; }
       if (m.tipoEmpuje(c.id) === 'sacar') { const fo = m.fondoDe(c.id); if (fo) { this.tope = -fo.dist; this.iman = Math.min(0.03, fo.dist * 0.25); } }
       est.hoverCara = 0; estVer++; pista();
     },
@@ -657,10 +660,14 @@
       const ray = cam.rayo(inf.sx, inf.sy); const q = cercanoRecta(this.p0, this.n, ray); if (!q) return;
       let d = V.dot(V.sub(q, this.p0), this.n);
       // imán: extremos, puntos medios y caras paralelas cercanas al puntero
-      if (inf.tipo === 'extremo' || inf.tipo === 'medio' || (inf.tipo === 'cara' && m.f.get(inf.cara) && Math.abs(V.dot(m.f.get(inf.cara).n, this.n)) > 0.999)) {
+      // imán como en SketchUp: si el lápiz está sobre un punto, una arista o una cara paralela, la cara llega exacto a su nivel
+      const punto = inf.tipo === 'extremo' || inf.tipo === 'medio' || inf.tipo === 'arista';
+      const paralela = inf.tipo === 'cara' && m.f.get(inf.cara) && Math.abs(V.dot(m.f.get(inf.cara).n, this.n)) > 0.999;
+      if (punto || paralela) {
         const di = V.dot(V.sub(inf.p, this.p0), this.n), px = cam.pxPorM(q);
-        if (Math.abs(di - d) * px < 26 && !(this.tope != null && Math.abs(di - this.tope) < 1e-4)) d = di; // el otro lado del muro tiene su propio imán
-      }
+        const ok = punto || Math.abs(di - d) * px < 40;
+        if (ok && !(this.tope != null && Math.abs(di - this.tope) < 1e-4)) { d = di; this.ref = inf; } else this.ref = null; // el otro lado del muro tiene su propio imán
+      } else this.ref = null;
       this.aplicar(d);
     },
     // La extrusión se arma una sola vez y al arrastrar solo se mueven sus vértices (rápido también en modelos grandes).
@@ -695,7 +702,7 @@
       if (this.prev) m.cargar(structuredClone(this.base));
       if (Math.abs(d) > 1e-5) {
         try { if (perf) m.perforar(this.fid, hacia()); else m.empujar(this.fid, d); } catch (e) { console.error(e); m.cargar(structuredClone(this.base)); avisar('No se pudo: ' + e.message); this.fid = 0; this.base = null; this.prev = null; return; }
-        ultimoEmpuje = d; this.ultimaBase = this.baseTxt; this.ultimaCara = this.fid; guardarDeshacer(this.baseTxt);
+        ultimoEmpuje = d; this.ultimaBase = this.baseTxt; this.ultimaCara = this.fid; this.ultimoAlto0 = this.alto0; guardarDeshacer(this.baseTxt);
         if (perf) avisar('Vano abierto');
       }
       this.fid = 0; this.base = null; this.prev = null; pista(); pedir();
@@ -703,21 +710,40 @@
     // altos de un toque (y «Otra medida») al levantar una cara; después de soltar, «Cambiar alto»
     opciones() {
       if (this.fid) {
-        const s = () => Math.sign(this.dist) || (this.tope != null ? -1 : 1), poner = v => { if (!this.fid) return; this.aplicar(v * s(), true); this.fin(); pintarOpciones(); pintarVcb(); };
-        return [2.4, 2.6, 2.8, 3].map(v => ({ t: v.toFixed(2) + ' m', fn: () => poner(v) })).concat([{ t: 'Otra medida…', ico: 'teclado', fn: () => pedirMedida('Alto (o distancia)', Math.abs(this.dist) > 1e-3 ? Math.abs(this.dist) : 2.6, [], 0.001, 500, poner) }]);
+        const alto = this.alto0 != null;
+        const s = () => Math.sign(this.dist) || (this.tope != null ? -1 : 1);
+        const poner = v => { if (!this.fid) return; this.aplicar(alto ? v - this.alto0 : v * s(), true); this.fin(); pintarOpciones(); pintarVcb(); };
+        const actual = alto ? this.alto0 + this.dist : Math.abs(this.dist);
+        return (alto ? [2.4, 2.6, 2.8, 3] : []).map(v => ({ t: v.toFixed(2) + ' m', fn: () => poner(v) })).concat([{ t: alto ? 'Escribir alto…' : 'Escribir distancia…', ico: 'teclado', fn: () => pedirMedida(alto ? 'Alto' : 'Distancia', actual > 1e-3 ? actual : 2.6, [], 0.001, 500, poner) }]);
       }
-      if (this.ultimaBase && pila[pila.length - 1] === this.ultimaBase) return [{ t: 'Cambiar alto · ' + fmt(Math.abs(ultimoEmpuje)), ico: 'lapiz', fn: () => pedirMedida('Alto (o distancia)', Math.abs(ultimoEmpuje), [2.4, 2.6, 2.8, 3], 0.001, 500, v => { this.vcb(v + 'm'); pintarOpciones(); }) }];
+      if (this.ultimaBase && pila[pila.length - 1] === this.ultimaBase) {
+        const alto = this.ultimoAlto0 != null, actual = alto ? this.ultimoAlto0 + ultimoEmpuje : Math.abs(ultimoEmpuje);
+        return [{ t: (alto ? 'Cambiar alto · ' : 'Cambiar distancia · ') + fmt(actual), ico: 'lapiz', fn: () => pedirMedida(alto ? 'Alto' : 'Distancia', actual, alto ? [2.4, 2.6, 2.8, 3] : [], 0.001, 500, v => { this.vcb(v + 'm'); pintarOpciones(); pintarVcb(); }) }];
+      }
       return [];
     },
-    valor() { return this.fid ? fmt(this.dist) : ''; },
+    valor() { return this.fid ? fmt(this.alto0 != null ? this.alto0 + this.dist : this.dist) : ''; },
     vcb(t) {
       const d = leerMedida(t); if (isNaN(d)) return false;
-      if (this.fid) { const s = Math.sign(this.dist) || (this.tope != null ? -1 : 1); this.aplicar(d * s, true); this.fin(); return true; }
+      if (this.fid) {
+        if (this.alto0 != null) { if (d <= 0) { avisar('El alto tiene que ser mayor que 0'); return true; } this.aplicar(d - this.alto0, true); this.fin(); return true; }
+        const s = Math.sign(this.dist) || (this.tope != null ? -1 : 1); this.aplicar(d * s, true); this.fin(); return true;
+      }
+      if (this.ultimaBase && pila[pila.length - 1] === this.ultimaBase && this.ultimoAlto0 != null) {
+        if (d <= 0) { avisar('El alto tiene que ser mayor que 0'); return true; }
+        m.cargar(JSON.parse(this.ultimaBase)); const nd = d - this.ultimoAlto0;
+        if (Math.abs(nd) > 1e-5) m.empujar(this.ultimaCara, nd); ultimoEmpuje = nd; cambio(); return true;
+      }
       if (this.ultimaBase && pila[pila.length - 1] === this.ultimaBase) { const s = Math.sign(ultimoEmpuje) || 1; m.cargar(JSON.parse(this.ultimaBase)); const fo = d * s < 0 && m.tipoEmpuje(this.ultimaCara) === 'sacar' ? m.fondoDe(this.ultimaCara) : null; if (fo && -d * s >= fo.dist - 1e-4) { m.perforar(this.ultimaCara, hacia()); ultimoEmpuje = -fo.dist; } else { m.empujar(this.ultimaCara, d * s); ultimoEmpuje = d * s; } cambio(); return true; }
       return false;
     },
     cancelar() { if (this.fid) { m.cargar(structuredClone(this.base)); this.fid = 0; this.base = null; this.prev = null; pedir(); } est.hoverCara = 0; estVer++; },
-    dibujar() { if (this.fid && Math.abs(this.dist) > 1e-5) textoOV(V.add(this.p0, V.mul(this.n, this.dist)), fmt(this.dist) + (this.tope != null && this.dist === this.tope ? ' · atraviesa el muro' : '')); }
+    dibujar() {
+      if (!this.fid || Math.abs(this.dist) < 1e-5) return;
+      if (this.ref) lineaOV(this.ref.p, V.add(this.p0, V.mul(this.n, this.dist)), '#6666ff', 1.4, [4, 4]); // a qué nivel se alineó
+      const txt = this.tope != null && this.dist === this.tope ? 'atraviesa el muro' : this.alto0 != null ? 'Alto ' + fmt(this.alto0 + this.dist) : fmt(this.dist);
+      textoOV(V.add(this.p0, V.mul(this.n, this.dist)), txt + (this.ref ? ' · alineado' : ''));
+    }
   };
 
   // ---------- mover / rotar / escalar (transforman vértices) ----------

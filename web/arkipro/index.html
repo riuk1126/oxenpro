@@ -134,6 +134,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
 /* ===== zurdos: la barra y los paneles cambian de lado ===== */
 body.zurdo #vApp{grid-template-columns:1fr calc(58px + env(safe-area-inset-right,0px))}
+/* cuando las herramientas no entran en la altura de la tablet: dos columnas, sin tener que deslizar */
+body.barra2 #vApp{grid-template-columns:calc(100px + var(--sal)) 1fr}
+body.barra2.zurdo #vApp{grid-template-columns:1fr calc(100px + env(safe-area-inset-right,0px))}
+.tools.dos{display:grid;grid-template-columns:42px 42px;justify-content:center;align-content:start;column-gap:6px;row-gap:3px}
+.tools.dos .sep{grid-column:1/-1;width:auto;margin:3px 4px}
+.tools.dos .relleno{grid-column:1/-1;min-height:0}
 body.zurdo .tools{grid-column:2;grid-row:2;border-right:0;border-left:1px solid var(--line);padding:8px env(safe-area-inset-right,0px) 8px 0}
 body.zurdo .stage{grid-column:1;grid-row:2}
 body.zurdo .tool.on{box-shadow:inset -3px 0 0 var(--acc)}
@@ -474,8 +480,15 @@ function pintarHerramientas(){
     b.onclick = () => { if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
     t.appendChild(b);
   });
+  ajustarBarra();
   sincronizar();
 }
+// dos columnas solo si hace falta (tablet en horizontal con muchas herramientas)
+function ajustarBarra(){
+  const t = $('tools'); t.classList.remove('dos'); document.body.classList.remove('barra2');
+  if (t.children.length && t.scrollHeight > t.clientHeight + 2) { t.classList.add('dos'); document.body.classList.add('barra2'); }
+}
+addEventListener('resize', () => requestAnimationFrame(ajustarBarra));
 function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
 function sincronizar(){
   if (modo === 'lam') return;
@@ -619,6 +632,7 @@ const ICO_OJO_NO = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.
 const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
 const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+function cerrarCapas(){ if (!$('pCapas').classList.contains('oculto')) alternarCapas(); }
 function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); flotantes(); }
 function marcarCapasBtn(){ const d = docDe('flexio'), b = d && d.getElementById('bCapas'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
 $('capasX').onclick = alternarCapas;
@@ -650,8 +664,10 @@ $('capasLista').addEventListener('click', e => {
   const a = b.dataset.a;
   if (a === 'activar') {
     const ahora = Date.now();
-    if (toqueCapa.id === id && ahora - toqueCapa.t < 380) { r.capas.solo(id); aviso('Solo se ve «' + c.nombre + '». Toca «Mostrar todas» para ver el resto'); toqueCapa = { id: null, t: 0 }; }
-    else { toqueCapa = { id, t: ahora }; if (!c.activa) { r.capas.activar(id); aviso('Trabajando en «' + c.nombre + '»'); } }
+    clearTimeout(toqueCapa.cerrar);
+    if (toqueCapa.id === id && ahora - toqueCapa.t < 380) { r.capas.solo(id); aviso('Solo se ve «' + c.nombre + '». Toca «Mostrar todas» en Capas para ver el resto'); toqueCapa = { id: null, t: 0 }; pintarCapas(); cerrarCapas(); return; }
+    toqueCapa = { id, t: ahora }; if (!c.activa) { r.capas.activar(id); aviso('Trabajando en «' + c.nombre + '»'); }
+    toqueCapa.cerrar = setTimeout(cerrarCapas, 400); // espera un momento por si es doble toque
   }
   else if (a === 'ver') { if (r.capas.ver(id, !c.ver) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para poder ocultarla'); }
   else if (a === 'bloq') { if (r.capas.bloquear(id, !c.bloq) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para bloquearla'); else aviso(c.bloq ? '«' + c.nombre + '» se puede tocar otra vez' : '«' + c.nombre + '» bloqueada: se ve, pero no se puede tocar'); }
