@@ -35,6 +35,12 @@ Seleccionar · Borrador · Pintar (colores y texturas: ladrillo, concreto, mader
 - Se eligen en la barra derecha (**Muebles**), se tocan en el piso o contra un muro (el frente queda mirando hacia afuera) y se pueden girar 90°. En el panel se cambia ancho, fondo, alto y altura sobre el piso; *Tamaño original* vuelve a sus medidas.
 - Son sólidos cerrados: en **planta** se ven desde arriba, y en los **cortes** lo cortado sale relleno en gris con contorno grueso, como el resto del modelo. Pesan poco (2 000 a 3 300 caras cada uno) y se generan en el equipo, sin internet.
 
+
+## Cocina y baño (biblioteca → Cocina · Baño)
+- **Cocina:** encimera a gas de 4 hornillas, cocina con horno (5 hornillas y plancha), refrigeradora de 2 puertas, refrigeradora de puertas francesas con dispensador, microondas, licuadora, cafetera y hervidor eléctrico.
+- **Baño:** inodoro de dos piezas, inodoro de una pieza, inodoro huevo con filete dorado, inodoro suspendido (recto y redondeado, con su placa de descarga), lavatorios de sobreponer (ovalado negro, redondo gris y cilíndrico beige), ducha de columna con teléfono y ducha de cabezal con brazo.
+- **Alturas:** las piezas de mesón (encimera, electrodomésticos pequeños, lavatorios) se apoyan solas sobre el mesón si lo tocas; en el piso o en un muro usan su altura de costumbre (0.90 cocina, 0.85 lavatorios). Las duchas y los inodoros suspendidos se ponen tocando el muro (cabezal a 1.95, columna a 0.95, inodoro a 0.08). Todo se cambia en *Altura sobre el piso*.
+- En los cortes, lo que está pegado al muro se rellena bien (antes el muro lo tapaba).
 ## Cortes y elevaciones
 - Botón **Cortes y elevaciones** (arriba, junto a Vistas) o *Vistas → Cortes y elevaciones…*.
 - **Nuevo corte:** *Planta* (pide la altura, lo usual 1.20 m) · *Longitudinal*, *Transversal* o *Libre*: la vista pasa a planta (cortada a la altura de tu corte de planta, si lo hay) y **tocas por dónde pasa el corte**; puedes poner varios seguidos (abajo eliges el tipo, *Mirar al otro lado* y *Listo*). *Libre* se marca con dos puntos, en cualquier dirección · *En una cara* (herramienta **Plano de sección**, tecla K): tocas un muro, piso o techo.

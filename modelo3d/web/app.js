@@ -1031,7 +1031,10 @@
         C = V.add(gp.p, V.mul(n, (k % 2 ? w : d) / 2));
       }
       const a = a0 + k * Math.PI / 2, x = [Math.cos(a), Math.sin(a), 0], y = [-Math.sin(a), Math.cos(a), 0];
-      const O = V.sub(V.sub(C, V.mul(x, w / 2)), V.mul(y, d / 2)); O[2] = zb + alt;
+      // piezas que van sobre un mesón (lavatorios, encimera, microondas…): si se toca una superficie
+      // horizontal que no es el piso, se apoyan encima de ella; en el piso o en un muro usan su altura
+      const sobre = bib.item.apoyo && gp && !muro && gp.f.n[2] > 0.9 && inf.p[2] > 0.3;
+      const O = V.sub(V.sub(C, V.mul(x, w / 2)), V.mul(y, d / 2)); O[2] = sobre ? inf.p[2] : zb + alt;
       return { ok: true, libre: true, O, x, y, w, d, h };
     },
     poner(c, reemplazo) {
@@ -1165,7 +1168,7 @@
   function elegirItem(it) {
     if (!it) return;
     bib.item = it; bib.giro = 0; H.colocar.ultimo = null; H.colocar.pos = null;
-    bib.par = Object.assign({}, bib.mem.get(it.id) || (it.vano ? { w: it.w || it.dim[0], h: it.h || it.dim[2], alf: it.alf || 0 } : { w: it.dim[0], d: it.dim[1], h: it.dim[2], alt: 0 }));
+    bib.par = Object.assign({}, bib.mem.get(it.id) || (it.vano ? { w: it.w || it.dim[0], h: it.h || it.dim[2], alf: it.alf || 0 } : { w: it.dim[0], d: it.dim[1], h: it.dim[2], alt: it.alt || 0 }));
     usar('colocar'); pintarBib();
   }
   function pintarBibPar() {
