@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D2226">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel RAIKI</title>
+<link rel="manifest" href="panel.webmanifest">
+<link rel="icon" href="panel-icono-192.png">
+<link rel="apple-touch-icon" href="panel-icono.png">
+<meta name="apple-mobile-web-app-title" content="Panel RAIKI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..850&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF1EC;--card:#fff;--ink:#1D2226;--ink2:#5B646B;--ink3:#8B939A;--line:#DDE2DB;--line2:#C9D0C7;
+  --side:#1D2226;--green:#8ACF00;--green-d:#3B6600;--green-l:#E6F5C8;--violet:#6666FF;
+  --red:#B8392A;--red-l:#FBE3DE;--amber:#8A5A00;--amber-l:#FCEFD3;--blue:#2457B5;--blue-l:#E1EAFB;--grey-l:#E7EAE6;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,"Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.15}
+.oculto{display:none!important}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border-radius:11px;font-weight:650;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s,transform .15s}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--ink);color:#fff}.btn-p:hover{background:#000}
+.btn-v{background:var(--green);color:var(--ink)}.btn-v:hover{background:#9ADC12}
+.btn-l{background:var(--card);border:1.5px solid var(--line2)}.btn-l:hover{border-color:var(--ink)}
+.btn-r{background:var(--red-l);color:var(--red)}.btn-r:hover{background:#F7D2CA}
+.btn-s{min-height:34px;padding:0 12px;font-size:13.5px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.ico{width:18px;height:18px;flex-shrink:0}
+
+/* marcas de las apps */
+.ap{width:26px;height:26px;border-radius:7px;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0}
+.ap svg{width:100%;height:100%;display:block}
+.ap-k{background:#000;color:#fff;font-weight:800;font-size:12px}
+.ap-a{background:linear-gradient(135deg,#6666ff,#8ACF00);color:#fff;font-weight:800;font-size:13px}
+.ap.off{opacity:.18;filter:grayscale(1)}
+.apps{display:inline-flex;gap:4px}
+
+/* ===== acceso ===== */
+.login{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--side)}
+.login-c{width:100%;max-width:380px;background:var(--card);border-radius:20px;padding:30px 26px}
+.login-c .logo{color:var(--ink);width:130px;display:block;margin-bottom:22px}
+.login-c h2{font-size:22px;margin-bottom:4px}
+.login-c p{color:var(--ink2);margin:0 0 18px}
+.in{width:100%;background:#fff;border:1.5px solid var(--line2);border-radius:11px;padding:11px 13px;outline:none;font-size:15px}
+.in:focus{border-color:var(--ink)}
+.login-c .in{margin-bottom:10px}
+.login-c .btn{width:100%;margin-top:4px}
+.err{color:var(--red);font-size:13.5px;min-height:18px;margin-top:10px}
+
+/* ===== estructura ===== */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.side{background:var(--side);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.side .logo{width:112px;color:#fff;margin:0 10px 26px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:10px;color:rgba(255,255,255,.7);font-weight:600;text-align:left;transition:background-color .15s,color .15s}
+.nav:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav.on{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 var(--green)}
+.nav .cnt{margin-left:auto;font-size:12px;color:rgba(255,255,255,.5);font-weight:600}
+.nav .badge{margin-left:auto;background:var(--green);color:var(--ink);font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px}
+.side .pie-side{margin-top:auto;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.1);font-size:12.5px;color:rgba(255,255,255,.55)}
+.side .pie-side b{display:block;color:#fff;font-weight:600;word-break:break-all;margin-bottom:6px}
+.side .pie-side button,.side .pie-side a{color:rgba(255,255,255,.75);text-decoration:underline;text-underline-offset:3px;font-size:12.5px;display:block;margin-top:6px}
+.main{padding:28px clamp(16px,3vw,40px) 60px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:28px;font-stretch:115%;font-weight:800}
+.top .sub{color:var(--ink2);font-size:14px;margin-top:2px}
+.top .acc{display:flex;gap:8px;flex-wrap:wrap}
+
+/* cifras */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;text-align:left;transition:border-color .15s}
+button.kpi:hover{border-color:var(--ink)}
+.kpi.on{border-color:var(--ink)}
+.kpi span{color:var(--ink2);font-size:13px;display:flex;align-items:center;gap:7px}
+.kpi span i{width:8px;height:8px;border-radius:50%}
+.kpi b{display:block;font-size:26px;font-weight:800;font-stretch:110%;margin-top:2px}
+
+/* herramientas */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.buscar{flex:1;min-width:220px;position:relative}
+.buscar .in{padding-left:38px}
+.buscar svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--ink3)}
+.seg{display:inline-flex;background:var(--card);border:1.5px solid var(--line);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{padding:7px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--ink);color:#fff}
+.sel{background:var(--card);border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font-weight:600;font-size:13.5px;outline:none;cursor:pointer}
+
+/* tabla de clientes */
+.tabla{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+.th,.fila{display:grid;grid-template-columns:minmax(0,2.3fr) 104px minmax(0,1.3fr) 118px 172px;gap:14px;align-items:center;padding:12px 16px}
+.th{font-size:12.5px;color:var(--ink3);font-weight:600;border-bottom:1.5px solid var(--line);padding-top:10px;padding-bottom:10px}
+.fila{border-bottom:1px solid var(--line);cursor:pointer;transition:background-color .12s}
+.fila:last-child{border-bottom:0}
+.fila:hover{background:#F7F9F5}
+.quien{display:flex;align-items:center;gap:12px;min-width:0}
+.av{width:36px;height:36px;border-radius:50%;background:var(--grey-l);display:grid;place-items:center;font-weight:750;font-size:13px;color:var(--ink2);flex-shrink:0}
+.quien b{display:block;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quien small{display:block;color:var(--ink2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vence b{display:block;font-weight:600;font-size:14px}
+.vence small{color:var(--ink2);font-size:12.5px}
+.est{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.est::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.e-ok{background:var(--green-l);color:var(--green-d)}.e-pronto{background:var(--amber-l);color:var(--amber)}
+.e-venc{background:var(--red-l);color:var(--red)}.e-prueba{background:var(--blue-l);color:var(--blue)}.e-bloq{background:var(--grey-l);color:var(--ink2)}
+.f-acc{display:flex;gap:6px;justify-content:flex-end}
+.vacio{text-align:center;color:var(--ink2);padding:48px 16px}
+.vacio b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+
+/* tarjetas genéricas */
+.caja{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:18px}
+.caja+.caja{margin-top:12px}
+.caja h3{font-size:16px;margin-bottom:12px}
+.lineas>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.lineas>div:first-child{border-top:0}
+.lineas small{display:block;color:var(--ink2);font-size:12.5px}
+.nota{color:var(--ink2);font-size:13.5px}
+
+/* barras de pagos */
+.barras>div{display:grid;grid-template-columns:150px 1fr 110px;gap:12px;align-items:center;padding:6px 0;font-size:14px}
+.barras .b{height:10px;border-radius:6px;background:var(--grey-l);overflow:hidden}
+.barras .b i{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.barras>div>b{text-align:right}
+
+/* tabla precios */
+.precios{display:grid;grid-template-columns:minmax(170px,1.4fr) repeat(4,minmax(80px,1fr));gap:8px;align-items:center}
+.precios .h{font-size:12.5px;color:var(--ink3);font-weight:600;text-align:center}
+.precios .p{display:flex;align-items:center;gap:10px;font-weight:600}
+.precios .in{text-align:right;padding:9px 10px}
+
+/* cuentas */
+.ct{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(84px,1fr)) 150px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ct:last-child{border-bottom:0}
+.ct.th{border-bottom:1.5px solid var(--line)}
+.celda{font-size:13px;line-height:1.3}
+.celda b{display:block;font-size:13px}
+.celda small{color:var(--ink3)}
+.ok{color:var(--green-d)}.no{color:var(--ink3)}.mal{color:var(--red)}
+
+/* ficha lateral */
+.velo{position:fixed;inset:0;background:rgba(29,34,38,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.velo.on{opacity:1;pointer-events:auto}
+.ficha{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--bg);z-index:41;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.35)}
+.ficha.on{transform:none}
+.f-cab{padding:20px 22px 14px;background:var(--card);border-bottom:1.5px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.f-cab h2{font-size:20px;font-stretch:110%}
+.f-cab .sub{color:var(--ink2);font-size:13.5px;margin-top:3px;word-break:break-all}
+.f-cab .x{margin-left:auto;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--ink2);flex-shrink:0}
+.f-cab .x:hover{background:var(--grey-l);color:var(--ink)}
+.f-cuerpo{flex:1;overflow:auto;padding:18px 22px 24px}
+.f-pie{padding:14px 22px;background:var(--card);border-top:1.5px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f-pie .resu{flex:1 1 100%;font-size:14px;color:var(--ink2)}
+.f-pie .resu b{color:var(--ink)}
+.f-pie .btn-p,.f-pie .btn-v{flex:1}
+.paso{margin-bottom:20px}
+.paso>label,.paso>.lab{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+.paso>.lab small{font-weight:500;color:var(--ink2)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campos .ancho{grid-column:1/-1}
+.campo label{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+.elige-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ea{background:var(--card);border:1.5px solid var(--line2);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,background-color .15s;position:relative}
+.ea .ap{width:34px;height:34px;border-radius:9px}
+.ea b{font-size:14px}.ea small{color:var(--ink2);font-size:12px;line-height:1.3}
+.ea.on{border-color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--ink)}
+.ea.on::after{content:"";position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D2226' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
+.ea.fijo{cursor:default}
+.ea.fijo::before{content:"Ya lo tiene";position:absolute;bottom:10px;right:10px;font-size:10.5px;font-weight:700;color:var(--green-d)}
+.atajo{margin-top:8px;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink2)}
+.atajo:hover{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 13px;border-radius:9px;background:var(--card);border:1.5px solid var(--line2);font-size:13.5px;font-weight:600}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+details.mas{margin-top:4px}
+details.mas summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--ink2);list-style:none}
+details.mas summary::-webkit-details-marker{display:none}
+details.mas summary::before{content:"+ "}
+details.mas[open] summary::before{content:"− "}
+details.mas>div{margin-top:10px}
+.clave{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:var(--green-l);border:1.5px solid var(--green)}
+.clave span{font-size:12.5px;color:var(--green-d);font-weight:600}
+.clave b{flex:1;font-size:22px;letter-spacing:.1em;font-family:ui-monospace,Consolas,monospace;user-select:all}
+textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
+.rapidas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.rapidas .btn{flex-direction:column;gap:3px;min-height:64px;font-size:13px;padding:8px}
+.check{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--ink)}
+
+.aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:90;box-shadow:0 0 0 2px var(--green),0 12px 30px rgba(0,0,0,.3);font-weight:600;font-size:14px;animation:sube .25s ease}
+@keyframes sube{from{opacity:0;transform:translate(-50%,10px)}}
+
+@media (max-width:1100px){
+  .th,.fila{grid-template-columns:minmax(0,2fr) 96px minmax(0,1.2fr) 112px}
+  .th>:last-child,.fila .f-acc{display:none}
+  .ct{grid-template-columns:minmax(0,2fr) repeat(4,minmax(70px,1fr))}
+  .ct>:last-child{grid-column:1/-1;justify-content:flex-start}
+}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px;z-index:30}
+  .side .logo{width:70px;margin:0 8px 0 4px;flex-shrink:0}
+  .nav{width:auto;flex-shrink:0;padding:8px 10px}
+  .nav .cnt{display:none}
+  .side .pie-side{display:none}
+  .kpis{grid-template-columns:1fr 1fr}
+  .th{display:none}
+  .fila{grid-template-columns:1fr auto;gap:8px}
+  .fila .vence{grid-column:1/-1;order:3}
+  .elige-apps,.rapidas{grid-template-columns:1fr 1fr 1fr}
+  .campos{grid-template-columns:1fr}
+  .barras>div{grid-template-columns:110px 1fr 90px}
+  .precios{grid-template-columns:120px repeat(4,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="raiki-logo">
+      <path fill="#B6FD0E" d="M961.53 1141.28c44.1,24.33 359.63,12.49 424.71,12.28 181.21,-0.59 164.28,-54.2 333.33,-328.36 96.23,-156.07 -204.59,-117.870 -321.55,-117.77 -182.56,0.15 -172.02,13.39 -364.78,291.72 -39.64,57.24 -81.83,91.57 -71.71,142.14z"/>
+      <path fill="#B6FD0E" d="M911.33 8.16c-100.67,20.32 -143.12,54.63 -199.9,133.18 -87.93,121.64 -707.1,955.31 -710.57,970.66 -15.38,68.13 178.48,41.71 295.51,42.81 235.47,2.2 411.44,43.28 543.41,-125.08 49.88,-63.63 95.57,-129.2 143.76,-192.14 166.23,-217.08 333.64,-453.32 497.74,-674.55 142.79,-192.5 -35.57,-160.34 -242.330,-160.26 -83.46,0.03 -256.31,-9.01 -327.64,5.38z"/>
+      <path fill="currentColor" d="M2217.36 620.51l0 -58.45 230.54 0c32.85,0 59.18,-8.4 79.02,-25.21 19.83,-16.68 29.99,-38.85 30.3,-66.13l0 0c0,-27.64 -9.99,-49.69 -29.83,-66.37 -19.830,-16.68 -46.33,-24.97 -79.49,-24.97l-230.54 0 0 -58.57 226.89 0c39.35,0 73.78,6.33 103.13,18.75 29.51,12.54 52.36,29.96 68.54,52.24 16.34,22.41 24.44,48.71 24.44,78.91l0 0c0,29.96 -8.25,56.14 -24.59,78.67 -16.5,22.41 -39.35,39.94 -68.54,52.36 -29.35,12.54 -63.62,18.75 -102.97,18.75l-226.89 0zm-41.41 219.45l0 -519.14 80.92 0 0 519.14 -80.92 0zm396.5 0l-154.7 -235.52 78.06 -16.32 172.94 251.84 -96.31 0zm135.81 0l249.26 -518.78 80.76 0 249.26 518.78 -88.37 0 -201.34 -441.69 -201.18 441.69 -88.37 0zm769.35 -518.78l0 518.78 -80.92 0 0 -518.78 80.920 0zm234.66 400.29l-6.98 -74.53 334.78 -325.76 101.23 0 -429.02 400.29zm-60.45 118.49l0 -518.78 80.92 0 0 518.78 -80.92 0zm419.82 0l-214.83 -276.8 56.8 -53.22 256.08 330.02 -98.05 0zm288.13 -518.78l0 518.78 -80.92 0 0 -518.78 80.92 0z"/>
+    </g>
+
+    <linearGradient id="oxg1" gradientUnits="userSpaceOnUse" x1="336.22" y1="3320.35" x2="2469.59" y2="2805.88">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="oxm0"><rect fill="url(#oxg1)" x="556.82" y="2421.51" width="2024.06" height="1233.94"/></mask>
+    <g id="oxen-logo">
+      <path fill="#8ACF00" d="M764.5 4541.92l3012.92 0c420.48,0 764.5,-344.02 764.5,-764.49l0 -3012.92c0,-420.48 -344.02,-764.5 -764.5,-764.5l-3012.92 0c-420.48,0 -764.5,344.02 -764.5,764.5l0 3012.92c0,420.48 344.02,764.49 764.5,764.49z"/>
+      <path fill="#000" d="M3979.86 891.71c-688.19,2223.82 -2195.61,1042.02 -3417.8,2758.51 688.19,-2223.83 2195.61,-1042.02 3417.8,-2758.51z"/>
+      <path fill="#000" mask="url(#oxm0)" d="M562.06 3650.22c0,0 672.97,-663.94 1346.51,-663.94l667.07 0 0 -559.52c-642.2,218.64 -1367.7,316.37 -2013.58,1223.47z"/>
+      <polygon fill="#000" points="3365.18,2964.7 3365.18,2238.23 3408.34,2238.23 3408.34,3007.85 1908.57,2986.27"/>
+      <polygon fill="#000" points="3223.01,2822.52 3375.97,2822.52 3375.97,2980.88 3217.61,2980.88 3217.61,2822.52"/>
+      <polygon fill="#000" points="3408.34,2986.27 3408.34,3508.05 3365.18,3508.05 3365.18,2986.27"/>
+    </g>
+    <g id="flexio-logo"><rect width="512" height="512" rx="112" fill="#ffffff"/><g transform="translate(256 256) scale(0.215) translate(-770 -838)"><path fill="#6666FF" fill-rule="evenodd" d="M681.77 1620.62c38.31,0.45 580.69,-334.37 642.59,-371.7 49,-29.55 122.62,-65.78 151.86,-101.4 44.56,-54.28 62.1,-100.39 61.86,-192.44 -0.22,-86.46 9.83,-449.47 -11.35,-499.67 4.03,116.9 -37.59,191.8 -131.17,244.27 -72.63,40.72 -600.17,341.83 -634.44,367.89 -92.83,70.6 -80.09,187.84 -79.8,298.71 0.22,84.38 -1.56,170.17 0.44,254.35zm-370.92 -1337.41c13.88,5.96 67.37,9.66 94.34,19.46 120.32,43.75 554.34,350.18 680.66,365.22 109.44,13.03 222.95,-73.74 333.28,-131.93 37.11,-19.57 107.97,-78.28 80.48,-145.59 -21.15,-51.8 -77.59,-77.47 -125.69,-105.44l-364.96 -215.09c-79.93,-45.9 -150.6,-100.3 -259.4,-49.27 -26.44,13.97 -430.02,250.84 -438.71,262.630zm202.29 1190.86c2.89,-116.89 -20.17,-425.59 27.9,-512.86 60.24,-109.37 261.71,-174.32 317.42,-226.42 -22.78,-19.22 -352.93,-206.14 -409.64,-240.67 -80.45,-48.99 -235.71,-157.68 -335.26,-22.790 -24.95,33.8 -34.97,79.08 -34.72,131.3 0.52,107.61 0.42,215.46 0.19,323.08 -0.26,119.57 -15.35,195.99 51.69,275.57 27.23,32.32 145.52,111.44 187.4,139.44 32.4,21.66 176.27,127.15 195.01,133.36z"/></g></g></defs></svg>
+
+<!-- ============ ACCESO ============ -->
+<div id="vLogin" class="login oculto">
+  <div class="login-c">
+    <svg class="logo" viewBox="0 0 4359.77 1160.77" role="img" aria-label="RAIKI"><use href="#raiki-logo"/></svg>
+    <div id="lPaso1">
+      <h2>Panel de clientes</h2>
+      <p>Entra con tu cuenta RAIKI de administrador.</p>
+      <input class="in" id="lMail" type="email" placeholder="Correo" autocomplete="username">
+      <input class="in" id="lClave" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <button class="btn btn-p" id="lEntrar">Entrar</button>
+    </div>
+    <div id="lPaso2" class="oculto">
+      <h2>Crea tu contraseña</h2>
+      <p>Es tu primera vez. Cambia la contraseña temporal por una tuya (mínimo 8 caracteres).</p>
+      <input class="in" id="lN1" type="password" placeholder="Nueva contraseña" autocomplete="new-password">
+      <input class="in" id="lN2" type="password" placeholder="Repítela" autocomplete="new-password">
+      <button class="btn btn-p" id="lGuardar">Guardar contraseña</button>
+    </div>
+    <div class="err" id="lErr"></div>
+  </div>
+</div>
+
+<!-- ============ PANEL ============ -->
+<div id="vApp" class="app oculto">
+  <aside class="side">
+    <svg class="logo" viewBox="0 0 4359.77 1160.77" role="img" aria-label="RAIKI"><use href="#raiki-logo"/></svg>
+    <button class="nav on" data-v="clientes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.5 3 5.2"/></svg>Clientes<span class="cnt" id="nCli"></span></button>
+    <button class="nav" data-v="pagos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Pagos</button>
+    <button class="nav" data-v="avisos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>Instalaciones<span class="badge oculto" id="nAvisos"></span></button>
+    <button class="nav" data-v="cuentas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M18.5 4.5 21 7"/></svg>Cuentas</button>
+    <button class="nav" data-v="precios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg>Precios</button>
+    <div class="pie-side">
+      <b id="yo"></b>
+      <a href="#" id="bDescargar" class="oculto" target="_blank" rel="noopener">Descargar el programa para Windows</a>
+      <button id="bSalir">Cerrar sesión</button>
+      <div id="verTxt" style="margin-top:10px;font-size:11.5px"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- CLIENTES -->
+    <section data-sec="clientes">
+      <div class="top">
+        <div><h1>Clientes</h1><div class="sub">Quién compró, qué apps tiene y hasta cuándo.</div></div>
+        <div class="acc">
+          <button class="btn btn-l" id="bPrueba">Prueba gratis 7 días</button>
+          <button class="btn btn-p" id="bNuevo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nuevo cliente</button>
+        </div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tools">
+        <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="buscar" placeholder="Buscar por nombre, correo o teléfono  ( / )"></label>
+        <select class="sel" id="fApp" aria-label="Filtrar por app"><option value="todas">Todas las apps</option><option value="arkipro">Con ArkiPro</option><option value="oxen">Con OXEN PRO</option><option value="flexio">Con Flexio</option><option value="kivo">Con Kivo</option><option value="todo">Combo 3 en 1</option></select>
+      </div>
+      <div class="tools"><div class="seg" id="seg"></div></div>
+      <div class="tabla" id="tabla"></div>
+    </section>
+
+    <!-- PAGOS -->
+    <section data-sec="pagos" class="oculto">
+      <div class="top">
+        <div><h1>Pagos</h1><div class="sub">Se registran solos cada vez que activas o renuevas a alguien con un monto.</div></div>
+        <div class="acc"><select class="sel" id="pgMes"></select><button class="btn btn-l" id="pgCsv">Descargar Excel</button></div>
+      </div>
+      <div id="pgCuerpo"></div>
+    </section>
+
+    <!-- INSTALACIONES -->
+    <section data-sec="avisos" class="oculto">
+      <div class="top">
+        <div><h1>Instalaciones</h1><div class="sub">Cuando alguien abre por primera vez OXEN PRO, Flexio o Kivo en un equipo, te aviso con un sonido.</div></div>
+        <div class="acc"><button class="btn btn-l oculto" id="alPermiso">Activar notificaciones</button></div>
+      </div>
+      <div id="alCuerpo"></div>
+    </section>
+
+    <!-- CUENTAS -->
+    <section data-sec="cuentas" class="oculto">
+      <div class="top">
+        <div><h1>Cuentas RAIKI</h1><div class="sub">Una sola cuenta por persona para las tres apps. Aquí ves qué tiene activo e instalado, y cambias contraseñas.</div></div>
+      </div>
+      <div class="caja" style="margin-bottom:12px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input class="in" id="cNueva" type="email" placeholder="correo@ejemplo.com" style="flex:1;min-width:220px">
+          <button class="btn btn-p" id="cCrear">Crear cuenta (Kivo gratis)</button>
+        </div>
+        <label class="check" style="margin-top:14px"><input type="checkbox" id="cInvitar"> Que cada app invite a instalar las apps RAIKI que le faltan</label>
+      </div>
+      <div id="ctCuerpo"></div>
+    </section>
+
+    <!-- PRECIOS -->
+    <section data-sec="precios" class="oculto">
+      <div class="top">
+        <div><h1>Precios</h1><div class="sub">Lo que cobras. Al vender, el monto se llena solo (igual lo puedes cambiar).</div></div>
+        <div class="acc"><button class="btn btn-p" id="prGuardar">Guardar precios</button></div>
+      </div>
+      <div class="caja"><div class="precios" id="prTabla"></div><div class="err" id="prErr"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="velo" id="velo"></div>
+<aside class="ficha" id="ficha" aria-modal="true" role="dialog"></aside>
+
+<script src="oxen-auth.js"></script>
+<script>
+(function () {
+  const A = window.OxenAuth;
+  const ESCRITORIO = /Electron/i.test(navigator.userAgent) || !!window.raikiEscritorio;
+  const DESCARGA_PANEL = 'https://github.com/riuk1126/oxenpro/releases/download/panel-v2.0.0/Panel-RAIKI-Setup.exe';
+  const APK = 'https://github.com/riuk1126/oxenpro/releases/latest/download/OXEN-PRO.apk';
+  const FLEXIO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/flexio-v1.0.0/Flexio.apk';
+  const ARKIPRO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.1.0/ArkiPro.apk';
+  const KIVO = { win: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo-Setup.exe', apk: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo.apk', web: 'https://riuk1126.github.io/kivo/' };
+
+  // ---------- Productos: lo que vende RAIKI ----------
+  const APPS = ['arkipro', 'oxen', 'flexio', 'kivo'];
+  const NOM = { arkipro: 'ArkiPro', oxen: 'OXEN PRO', flexio: 'Flexio', kivo: 'Kivo' };
+  const DESC = { arkipro: 'Boceto + 3D + láminas', oxen: 'Bocetos en tablet', flexio: 'Modelado 3D', kivo: 'Pendientes' };
+  const APPS_DE = { arkipro: ['arkipro'], oxen: ['oxen'], kivo: ['kivo'], flexio: ['flexio'], combo: ['oxen', 'kivo'], oxen_flexio: ['oxen', 'flexio'], kivo_flexio: ['kivo', 'flexio'], todo: ['oxen', 'kivo', 'flexio'] };
+  const PRODUCTOS = {
+    arkipro: { n: 'ArkiPro' }, oxen: { n: 'OXEN PRO' }, flexio: { n: 'Flexio' }, kivo: { n: 'Kivo' },
+    combo: { n: 'OXEN PRO + Kivo' }, oxen_flexio: { n: 'OXEN PRO + Flexio' }, kivo_flexio: { n: 'Kivo + Flexio' },
+    todo: { n: 'Combo 3 en 1 (OXEN PRO + Flexio + Kivo)' }
+  };
+  const VENTA = ['arkipro', 'oxen', 'flexio', 'kivo', 'combo', 'todo'];   // filas de la lista de precios
+  // con ArkiPro el plan se escribe como lista: 'arkipro', 'arkipro+kivo', 'arkipro+flexio+kivo+oxen'…
+  const productoDe = set => set.has('arkipro') ? [...set].filter(a => APPS.includes(a)).sort().join('+') : (Object.keys(APPS_DE).find(k => APPS_DE[k].length === set.size && APPS_DE[k].every(x => set.has(x))) || null);
+  const appsDe = l => { const p = (l && l.producto) || 'oxen'; return APPS_DE[p] || (p.includes('+') ? p.split('+') : ['oxen']); };
+  const nomProd = k => PRODUCTOS[k] ? PRODUCTOS[k].n : String(k || '').includes('+') ? k.split('+').sort((a, b) => APPS.indexOf(a) - APPS.indexOf(b)).map(a => NOM[a] || a).join(' + ') : PRODUCTOS.oxen.n;
+  const PLANES = [
+    { id: 'prueba', nombre: 'Prueba 7 días', meses: 0, dias: 7 },
+    { id: '1m', nombre: '1 mes', meses: 1, dias: 0 },
+    { id: '3m', nombre: '3 meses', meses: 3, dias: 0 },
+    { id: '6m', nombre: '6 meses', meses: 6, dias: 0 },
+    { id: '12m', nombre: '1 año', meses: 12, dias: 0 },
+    { id: 'otro', nombre: 'Otro', meses: 0, dias: 0 }
+  ];
+  const METODOS = ['Yape', 'Plin', 'Transferencia', 'Efectivo', 'Mercado Pago', 'Otro'];
+  const PLAT = { android: 'Android', windows: 'Windows', linux: 'Linux', mac: 'Mac', web: 'Navegador', ios: 'iPhone/iPad' };
+
+  // ---------- Ayudas ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fecha = f => new Date(f).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fechaHora = f => new Date(f).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const dias = f => Math.ceil((new Date(f) - Date.now()) / 864e5);
+  const sinVenc = f => new Date(f).getFullYear() > 2090;
+  const soles = n => 'S/ ' + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const q = e => encodeURIComponent(e);
+  const iniciales = t => (t || '?').replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('') || '?';
+  const correoOk = m => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+  function avisar(t) { document.querySelectorAll('.aviso').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
+  async function copiar(t, ok) { try { await navigator.clipboard.writeText(t); avisar(ok || 'Copiado'); } catch (e) { avisar('No se pudo copiar'); } }
+  function whats(tel, texto) {
+    let n = String(tel || '').replace(/\D/g, '');
+    if (n.length === 9 && n[0] === '9') n = '51' + n;
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(texto);
+  }
+  function marca(app, on = true) {
+    const cls = 'ap' + (on ? '' : ' off');
+    if (app === 'kivo') return `<span class="${cls} ap-k" title="Kivo">K.</span>`;
+    if (app === 'arkipro') return `<span class="${cls} ap-a" title="ArkiPro">A</span>`;
+    if (app === 'oxen') return `<span class="${cls}" title="OXEN PRO"><svg viewBox="0 0 4541.92 4541.92"><use href="#oxen-logo"/></svg></span>`;
+    return `<span class="${cls}" title="Flexio"><svg viewBox="0 0 512 512"><use href="#flexio-logo"/></svg></span>`;
+  }
+  const marcas = lista => `<span class="apps">${APPS.map(a => marca(a, lista.includes(a))).join('')}</span>`;
+
+  // en prueba: su único tiempo fue la prueba gratis (aún no paga)
+  const esPrueba = l => /prueba/i.test(l.plan || '') && !PAGOS.some(p => p.email === l.email && Number(p.monto) > 0);
+  function estadoDe(l) {
+    if (!l.activo) return { k: 'bloq', t: 'Bloqueado', c: 'e-bloq' };
+    const d = dias(l.vence);
+    if (d < 0) return { k: 'venc', t: 'Vencido', c: 'e-venc' };
+    if (esPrueba(l)) return { k: 'prueba', t: 'En prueba', c: 'e-prueba' };
+    if (d <= 7) return { k: 'pronto', t: 'Por vencer', c: 'e-pronto' };
+    return { k: 'ok', t: 'Activo', c: 'e-ok' };
+  }
+  function textoVence(l) {
+    if (sinVenc(l.vence)) return { a: 'Sin vencimiento', b: '' };
+    const d = dias(l.vence);
+    return { a: fecha(l.vence), b: d > 0 ? `quedan ${d} día${d === 1 ? '' : 's'}` : d === 0 ? 'vence hoy' : `venció hace ${-d} día${d === -1 ? '' : 's'}` };
+  }
+  function msgAcceso(l, clave) {
+    const ap = appsDe(l), desc = [];
+    if (ap.includes('arkipro')) desc.push(`• ArkiPro: boceto, modelo 3D y láminas (tablet Android): ${ARKIPRO_APK}`);
+    if (ap.includes('oxen')) desc.push(`• OXEN PRO (tablet Android): ${APK}`);
+    if (ap.includes('flexio')) desc.push(`• Flexio, modelado 3D (Android): ${FLEXIO_APK}`);
+    if (ap.includes('kivo')) desc.push(`• Kivo para Windows: ${KIVO.win}\n• Kivo para Android: ${KIVO.apk}\n• Kivo en el navegador: ${KIVO.web}`);
+    const nombre = l.nombre ? ' ' + l.nombre.split(' ')[0] : '';
+    return `Hola${nombre}, tu acceso a ${nomProd(l.producto)} está activo ${sinVenc(l.vence) ? 'sin vencimiento' : 'hasta el ' + fecha(l.vence)}.\n\n` +
+      `1) Descarga:\n${desc.join('\n')}\n\n2) Entra con tu cuenta RAIKI (la misma para todas las apps):\n   Correo: ${l.email}\n   Contraseña: ${clave || '(la que ya creaste)'}\n` +
+      (clave ? `3) La primera vez, la app te pedirá crear tu propia contraseña.\n` : '') + `\n¡Bienvenido a RAIKI!`;
+  }
+  const msgRenovar = l => `Hola${l.nombre ? ' ' + l.nombre.split(' ')[0] : ''}, tu plan de ${nomProd(l.producto)} ${dias(l.vence) < 0 ? 'venció' : 'vence'} el ${fecha(l.vence)}. ¿Quieres renovarlo?`;
+
+  // ---------- Acceso ----------
+  function verLogin(msg) {
+    $('vApp').classList.add('oculto'); $('vLogin').classList.remove('oculto');
+    $('lPaso1').classList.remove('oculto'); $('lPaso2').classList.add('oculto'); $('lErr').textContent = msg || '';
+    setTimeout(() => $('lMail').focus(), 30);
+  }
+  $('lEntrar').onclick = async () => {
+    const mail = $('lMail').value.trim().toLowerCase(), clave = $('lClave').value.trim();
+    if (!mail || !clave) { $('lErr').textContent = 'Escribe tu correo y contraseña.'; return; }
+    $('lEntrar').disabled = true; $('lErr').textContent = '';
+    try { await A.entrar(mail, clave); $('lClave').value = ''; await iniciar(); }
+    catch (e) { $('lErr').textContent = A.traducir(e); }
+    $('lEntrar').disabled = false;
+  };
+  $('lMail').onkeydown = e => { if (e.key === 'Enter') $('lClave').focus(); };
+  $('lClave').onkeydown = e => { if (e.key === 'Enter') $('lEntrar').click(); };
+  $('lGuardar').onclick = async () => {
+    const n1 = $('lN1').value, n2 = $('lN2').value;
+    if (n1.length < A.MIN_CLAVE) { $('lErr').textContent = 'Usa al menos ' + A.MIN_CLAVE + ' caracteres.'; return; }
+    if (n1 !== n2) { $('lErr').textContent = 'Las dos contraseñas no son iguales.'; return; }
+    $('lGuardar').disabled = true; $('lErr').textContent = '';
+    try { await A.cambiarClave(n1); $('lN1').value = $('lN2').value = ''; await iniciar(); avisar('Contraseña guardada'); }
+    catch (e) { $('lErr').textContent = A.traducir(e); }
+    $('lGuardar').disabled = false;
+  };
+  $('lN2').onkeydown = e => { if (e.key === 'Enter') $('lGuardar').click(); };
+  $('bSalir').onclick = async () => { await A.salir(); verLogin(); };
+
+  async function iniciar() {
+    if (!A.sesion()) return verLogin();
+    let admin = false;
+    try { admin = await A.rpc('es_admin'); }
+    catch (e) { return verLogin(e.sinSesion ? '' : A.traducir(e)); }
+    if (!admin) { await A.salir(); return verLogin('Ese correo no es administrador del panel.'); }
+    try {
+      const yo = await A.tabla('licencias?select=debe_cambiar&email=eq.' + q(A.sesion().email));
+      if (yo[0] && yo[0].debe_cambiar) {
+        $('vApp').classList.add('oculto'); $('vLogin').classList.remove('oculto');
+        $('lPaso1').classList.add('oculto'); $('lPaso2').classList.remove('oculto'); $('lErr').textContent = ''; $('lN1').focus();
+        return;
+      }
+    } catch (e) {}
+    $('vLogin').classList.add('oculto'); $('vApp').classList.remove('oculto');
+    $('yo').textContent = A.sesion().email;
+    iniciarAlertas();
+    await cargar();
+  }
+
+  // ---------- Navegación ----------
+  let vista = 'clientes';
+  function ir(v) {
+    vista = v;
+    document.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.querySelectorAll('[data-sec]').forEach(s => s.classList.toggle('oculto', s.dataset.sec !== v));
+    if (v === 'pagos') pintarPagos();
+    if (v === 'avisos') verAlertas();
+    if (v === 'cuentas') verCuentas();
+    if (v === 'precios') pintarPrecios();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.nav').forEach(b => b.onclick = () => ir(b.dataset.v));
+
+  // ---------- Datos ----------
+  let LIC = [], DISP = [], PAGOS = [], MIEM = [], PRECIOS = [], filtro = 'todos';
+  const precioDe = (producto, planId) => { const x = PRECIOS.find(p => p.producto === producto && p.plan === planId); return x ? Number(x.monto) : null; };
+  async function cargar() {
+    try {
+      [LIC, DISP, PAGOS, MIEM] = await Promise.all([
+        A.tabla('licencias?select=*&order=vence.asc'),
+        A.tabla('dispositivos?select=*&order=ultimo_uso.desc'),
+        A.tabla('pagos?select=*&order=creado.desc'),
+        A.tabla('equipo_miembros?select=*&order=agregado.asc')
+      ]);
+      try { PRECIOS = await A.tabla('precios?select=*'); } catch (e) { PRECIOS = []; }
+    } catch (e) { if (e.sinSesion) return verLogin('Tu sesión se cerró. Vuelve a entrar.'); avisar(A.traducir(e)); }
+    pintar();
+    if (vista === 'pagos') pintarPagos();
+  }
+
+  // ---------- Clientes ----------
+  function pintar() {
+    const est = LIC.map(estadoDe), cuenta = k => est.filter(e => e.k === k).length;
+    const ini = new Date(); ini.setDate(1); ini.setHours(0, 0, 0, 0);
+    const mes = PAGOS.filter(p => new Date(p.creado) >= ini).reduce((s, p) => s + Number(p.monto || 0), 0);
+    const nomMes = ini.toLocaleDateString('es-PE', { month: 'long' });
+    $('nCli').textContent = LIC.length || '';
+    const K = [['activos', 'Activos', cuenta('ok') + cuenta('pronto'), 'var(--green)'], ['pronto', 'Por vencer (7 días)', cuenta('pronto'), '#E0A100'], ['venc', 'Vencidos', cuenta('venc'), 'var(--red)']];
+    $('kpis').innerHTML = K.map(([k, t, v, c]) => `<button class="kpi${filtro === k ? ' on' : ''}" data-k="${k}"><span><i style="background:${c}"></i>${t}</span><b class="num">${v}</b></button>`).join('') +
+      `<button class="kpi" data-ir="pagos"><span><i style="background:var(--ink)"></i>Cobrado en ${nomMes}</span><b class="num">${soles(mes)}</b></button>`;
+    $('kpis').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { filtro = filtro === b.dataset.k ? 'todos' : b.dataset.k; pintar(); });
+    $('kpis').querySelector('[data-ir]').onclick = () => ir('pagos');
+
+    const F = [['todos', 'Todos', LIC.length], ['activos', 'Activos', cuenta('ok') + cuenta('pronto')], ['pronto', 'Por vencer', cuenta('pronto')], ['prueba', 'En prueba', cuenta('prueba')], ['venc', 'Vencidos', cuenta('venc')], ['bloq', 'Bloqueados', cuenta('bloq')]];
+    $('seg').innerHTML = F.map(([k, t, n]) => `<button class="${filtro === k ? 'on' : ''}" data-f="${k}">${t} <span class="num" style="opacity:.6">${n}</span></button>`).join('');
+    $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { filtro = b.dataset.f; pintar(); });
+
+    const txt = $('buscar').value.trim().toLowerCase(), fa = $('fApp').value;
+    const vis = LIC.filter((l, i) => {
+      const k = est[i].k;
+      if (filtro === 'activos' && !(k === 'ok' || k === 'pronto')) return false;
+      if (!['todos', 'activos'].includes(filtro) && k !== filtro) return false;
+      if (fa === 'todo' && (l.producto || 'oxen') !== 'todo') return false;
+      if (APPS.includes(fa) && !appsDe(l).includes(fa)) return false;
+      return !txt || [l.email, l.nombre, l.telefono, l.notas].some(x => (x || '').toLowerCase().includes(txt));
+    });
+    if (!LIC.length) { $('tabla').innerHTML = '<div class="vacio"><b>Aún no tienes clientes</b>Cuando alguien te pague, toca «Nuevo cliente».</div>'; return; }
+    const cab = '<div class="th"><span>Cliente</span><span>Apps</span><span>Vence</span><span>Estado</span><span></span></div>';
+    if (!vis.length) { $('tabla').innerHTML = cab + '<div class="vacio"><b>Nadie coincide</b>Prueba con otro filtro o búsqueda.</div>'; return; }
+    $('tabla').innerHTML = cab + vis.map(l => {
+      const e = estadoDe(l), v = textoVence(l);
+      const urg = e.k === 'venc' || e.k === 'pronto';
+      return `<div class="fila" data-e="${esc(l.email)}">
+        <div class="quien"><span class="av">${esc(iniciales(l.nombre || l.email))}</span><div style="min-width:0"><b>${esc(l.nombre || l.email)}</b>${l.nombre ? `<small>${esc(l.email)}</small>` : ''}</div></div>
+        ${marcas(appsDe(l))}
+        <div class="vence"><b>${v.a}</b><small>${v.b}</small></div>
+        <div><span class="est ${e.c}">${e.t}</span></div>
+        <div class="f-acc">
+          ${l.telefono ? `<a class="btn btn-l btn-s" target="_blank" rel="noopener" data-stop href="${esc(whats(l.telefono, urg ? msgRenovar(l) : msgAcceso(l)))}" title="${urg ? 'Recordarle que renueve' : 'Mandarle su acceso'}">WhatsApp</a>` : ''}
+          <button class="btn ${urg || e.k === 'prueba' ? 'btn-v' : 'btn-l'} btn-s" data-renovar="${esc(l.email)}">${e.k === 'prueba' ? 'Activar' : 'Renovar'}</button>
+        </div></div>`;
+    }).join('');
+    $('tabla').querySelectorAll('.fila').forEach(f => f.onclick = ev => {
+      if (ev.target.closest('[data-stop]')) return;
+      const l = LIC.find(x => x.email === f.dataset.e);
+      const r = ev.target.closest('[data-renovar]');
+      r ? venta(l) : ficha(l);
+    });
+  }
+  $('buscar').oninput = pintar;
+  $('fApp').onchange = pintar;
+  $('bNuevo').onclick = () => venta(null);
+  $('bPrueba').onclick = () => venta(null, true);
+
+  // ---------- Ficha lateral (genérica) ----------
+  let alCerrar = null;
+  function abrir({ titulo, sub, cuerpo, pie }, despues) {
+    $('ficha').innerHTML = `<div class="f-cab"><div style="min-width:0">${titulo}${sub ? `<div class="sub">${sub}</div>` : ''}</div><button class="x" id="fX" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="f-cuerpo">${cuerpo}</div>${pie ? `<div class="f-pie">${pie}</div>` : ''}`;
+    $('ficha').classList.add('on'); $('velo').classList.add('on');
+    $('fX').onclick = cerrar;
+    if (despues) despues();
+  }
+  function cerrar() { $('ficha').classList.remove('on'); $('velo').classList.remove('on'); if (alCerrar) { const f = alCerrar; alCerrar = null; f(); } }
+  $('velo').onclick = cerrar;
+
+  // ---------- Vender: nuevo cliente, renovación o prueba ----------
+  function venta(l, prueba) {
+    const nuevo = !l;
+    const fijas = new Set(nuevo ? [] : appsDe(l));
+    const sel = new Set(nuevo ? ['oxen', 'flexio', 'kivo'] : appsDe(l));
+    let plan = prueba ? PLANES[0] : PLANES[1], metodo = 'Yape', montoTocado = false;
+    const titulo = `<h2>${prueba ? 'Prueba gratis de 7 días' : nuevo ? 'Nuevo cliente' : esPrueba(l) ? 'Activar plan' : 'Renovar'}</h2>`;
+    const sub = nuevo ? (prueba ? 'Sin pago. Cuando te pague, búscalo y toca «Activar».' : 'Registra a quien te pagó. Su correo será su cuenta RAIKI.') : esc(l.nombre ? l.nombre + ' · ' + l.email : l.email);
+    const cuerpo = `
+      <div class="paso"><div class="lab">¿Qué apps ${nuevo ? 'compró' : 'renueva'}?</div>
+        <div class="elige-apps" id="vApps">${APPS.map(a => `<button class="ea${sel.has(a) ? ' on' : ''}${fijas.has(a) ? ' fijo' : ''}" data-a="${a}">${marca(a)}<div><b>${NOM[a]}</b><br><small>${DESC[a]}</small></div></button>`).join('')}</div>
+        <button class="atajo" id="vTodas">Las tres apps (combo 3 en 1)</button>
+      </div>
+      ${nuevo ? `<div class="paso"><div class="lab">Cliente</div><div class="campos">
+        <div class="campo ancho"><label for="vMail">Correo *</label><input class="in" id="vMail" type="email" placeholder="cliente@gmail.com"></div>
+        <div class="campo"><label for="vNom">Nombre</label><input class="in" id="vNom" placeholder="Nombre y apellido"></div>
+        <div class="campo"><label for="vTel">WhatsApp</label><input class="in" id="vTel" inputmode="tel" placeholder="987 654 321"></div></div></div>` : ''}
+      <div class="paso"><div class="lab">Tiempo ${!nuevo && dias(l.vence) > 0 ? '<small>· se suma a lo que le queda</small>' : ''}</div>
+        <div class="chips" id="vPlanes">${PLANES.filter(p => !(p.id === 'prueba' && !nuevo && !prueba)).map(p => `<button class="chip${p.id === plan.id ? ' on' : ''}" data-p="${p.id}">${p.nombre}</button>`).join('')}</div>
+        <div class="campos oculto" id="vOtro" style="margin-top:10px"><div class="campo"><label for="vMeses">Meses</label><input class="in" id="vMeses" type="number" min="0" value="0"></div><div class="campo"><label for="vDias">Días</label><input class="in" id="vDias" type="number" min="0" value="0"></div></div>
+      </div>
+      <div class="paso" id="vPago"><div class="lab">Pago</div>
+        <div class="campos"><div class="campo"><label for="vMonto">Monto (S/)</label><input class="in" id="vMonto" type="number" min="0" step="0.5" placeholder="0.00"></div>
+        <div class="campo"><label for="vNota">N.º de operación (opcional)</label><input class="in" id="vNota" placeholder="Ej. 12345678"></div></div>
+        <div class="chips" id="vMet" style="margin-top:10px">${METODOS.map(m => `<button class="chip${m === metodo ? ' on' : ''}" data-m="${m}">${m}</button>`).join('')}</div>
+      </div>
+      ${nuevo ? `<details class="mas" id="vOxenOpc"><summary>Opciones de OXEN PRO</summary><div class="campos">
+        <div class="campo"><label for="vMax">Equipos donde puede entrar</label><select class="in" id="vMax"><option>1</option><option selected>2</option><option>3</option></select></div>
+        <div class="campo"><label for="vEq">Personas en su equipo</label><select class="in" id="vEq">${[0, 1, 2, 3, 4, 5, 8, 10, 15, 20].map(n => `<option value="${n}">${n ? n + ' persona' + (n > 1 ? 's' : '') : 'Sin equipo'}</option>`).join('')}</select></div></div></details>` : ''}
+      <div class="err" id="vErr"></div>`;
+    abrir({ titulo, sub, cuerpo, pie: `<div class="resu" id="vRes"></div><button class="btn btn-l" id="vNo">Cancelar</button><button class="btn btn-p" id="vSi">${nuevo ? 'Activar acceso' : 'Guardar'}</button>` }, () => {
+      const producto = () => productoDe(sel);
+      const meses = () => plan.id === 'otro' ? Math.max(0, +$('vMeses').value || 0) : plan.meses;
+      const ds = () => plan.id === 'otro' ? Math.max(0, +$('vDias').value || 0) : plan.dias;
+      const ponerPrecio = () => { if (montoTocado) return; const v = plan.id === 'prueba' ? null : precioDe(producto(), plan.id); $('vMonto').value = v != null ? v.toFixed(2) : ''; };
+      const resumen = () => {
+        const p = producto();
+        if (!p) { $('vRes').innerHTML = 'Elige al menos una app.'; return; }
+        if (!meses() && !ds()) { $('vRes').innerHTML = 'Elige cuánto tiempo.'; return; }
+        const base = !nuevo && new Date(l.vence) > new Date() && !sinVenc(l.vence) ? new Date(l.vence) : new Date();
+        const h = new Date(base); h.setMonth(h.getMonth() + meses()); h.setDate(h.getDate() + ds());
+        const m = $('vMonto').value;
+        $('vRes').innerHTML = `Tendrá <b>${esc(nomProd(p))}</b> hasta el <b>${fecha(h)}</b>${m && +m > 0 ? ` · cobras <b>${soles(m)}</b>` : plan.id === 'prueba' ? ' · <b>gratis</b>' : ''}.`;
+        if ($('vOxenOpc')) $('vOxenOpc').classList.toggle('oculto', !sel.has('oxen'));
+        $('vPago').classList.toggle('oculto', plan.id === 'prueba');
+      };
+      $('vApps').querySelectorAll('.ea').forEach(b => b.onclick = () => {
+        const a = b.dataset.a; if (fijas.has(a)) return;
+        sel.has(a) ? sel.delete(a) : sel.add(a); b.classList.toggle('on', sel.has(a));
+        montoTocado = false; ponerPrecio(); resumen();
+      });
+      $('vTodas').onclick = () => { APPS.forEach(a => sel.add(a)); $('vApps').querySelectorAll('.ea').forEach(b => b.classList.add('on')); montoTocado = false; ponerPrecio(); resumen(); };
+      $('vPlanes').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+        plan = PLANES.find(p => p.id === b.dataset.p);
+        $('vPlanes').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+        $('vOtro').classList.toggle('oculto', plan.id !== 'otro');
+        montoTocado = false; ponerPrecio(); resumen();
+      });
+      $('vMet').querySelectorAll('.chip').forEach(b => b.onclick = () => { metodo = b.dataset.m; $('vMet').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); });
+      $('vMonto').oninput = () => { montoTocado = true; resumen(); };
+      ['vMeses', 'vDias'].forEach(id => $(id).oninput = resumen);
+      ponerPrecio(); resumen();
+      $('vNo').onclick = cerrar;
+      $('vSi').onclick = async () => {
+        const email = nuevo ? $('vMail').value.trim().toLowerCase() : l.email, p = producto();
+        if (!correoOk(email)) { $('vErr').textContent = 'Escribe un correo válido.'; return; }
+        if (!p) { $('vErr').textContent = 'Elige al menos una app.'; return; }
+        if (!meses() && !ds()) { $('vErr').textContent = 'Elige cuánto tiempo.'; return; }
+        if (nuevo && LIC.some(x => x.email === email)) { $('vErr').textContent = 'Ese correo ya es cliente. Búscalo en la lista y toca «Renovar».'; return; }
+        $('vSi').disabled = true; $('vErr').textContent = '';
+        try {
+          const nombrePlan = plan.id === 'otro' ? [meses() ? meses() + ' mes(es)' : '', ds() ? ds() + ' día(s)' : ''].filter(Boolean).join(' + ') : plan.nombre;
+          const monto = plan.id === 'prueba' || $('vMonto').value === '' ? null : +$('vMonto').value;
+          const r = await A.rpc('admin_guardar_licencia', {
+            p_email: email, p_nombre: nuevo ? $('vNom').value.trim() || null : null, p_telefono: nuevo ? $('vTel').value.trim() || null : null,
+            p_meses: meses(), p_dias: ds(), p_max: nuevo ? +$('vMax').value : null,
+            p_monto: monto, p_metodo: plan.id === 'prueba' ? 'Prueba gratis' : metodo,
+            p_nota: $('vNota').value.trim(), p_plan: nombrePlan, p_producto: p
+          });
+          if (nuevo && sel.has('oxen') && +$('vEq').value > 0) await A.tabla('licencias?email=eq.' + q(email), 'PATCH', { max_equipo: +$('vEq').value });
+          let clave = null, error = null;
+          if (nuevo) { try { clave = (await A.funcion('admin-contrasena', { email })).clave; } catch (e) { error = 'Se creó el cliente, pero no se pudo generar su contraseña: ' + A.traducir(e); } }
+          await cargar();
+          const hasta = new Date(); hasta.setMonth(hasta.getMonth() + meses()); hasta.setDate(hasta.getDate() + ds());
+          listo(LIC.find(x => x.email === email) || (r && r.email && r.vence ? r : { email, producto: p, vence: hasta.toISOString(), telefono: nuevo ? $('vTel').value.trim() : l.telefono, nombre: nuevo ? $('vNom').value.trim() : l.nombre }), clave, error);
+        } catch (e) { $('vErr').textContent = A.traducir(e); $('vSi').disabled = false; }
+      };
+      if (nuevo) setTimeout(() => $('vMail').focus(), 60);
+    });
+  }
+
+  // ---------- Listo: lo que hay que mandarle al cliente ----------
+  function listo(l, clave, error) {
+    const msg = msgAcceso(l, clave);
+    abrir({
+      titulo: '<h2>¡Listo!</h2>',
+      sub: `${esc(l.email)} tiene <b>${esc(nomProd(l.producto))}</b> ${sinVenc(l.vence) ? 'sin vencimiento' : 'hasta el <b>' + fecha(l.vence) + '</b>'}.`,
+      cuerpo: `${error ? `<div class="err" style="margin:0 0 12px">${esc(error)}</div>` : ''}
+        ${clave ? `<div class="paso"><div class="clave"><div style="flex:1"><span>Contraseña temporal</span><br><b>${esc(clave)}</b></div><button class="btn btn-l btn-s" id="lsClave">Copiar</button></div>
+          <p class="nota" style="margin:8px 0 0">Mándasela ahora: por seguridad no se vuelve a mostrar. La primera vez que entre, la app le pedirá crear la suya.</p></div>` : ''}
+        <div class="paso"><label for="lsMsg">Mensaje para el cliente</label><textarea class="in" id="lsMsg" rows="11">${esc(msg)}</textarea></div>`,
+      pie: `<button class="btn btn-l" id="lsCopiar">Copiar mensaje</button>${l.telefono ? `<a class="btn btn-v" id="lsWa" target="_blank" rel="noopener" href="${esc(whats(l.telefono, msg))}">Enviar por WhatsApp</a>` : `<a class="btn btn-v" target="_blank" rel="noopener" href="https://wa.me/?text=${q(msg)}">Abrir WhatsApp</a>`}`
+    }, () => {
+      $('lsCopiar').onclick = () => copiar($('lsMsg').value, 'Mensaje copiado');
+      if ($('lsClave')) $('lsClave').onclick = () => copiar(clave, 'Contraseña copiada');
+      $('lsMsg').oninput = () => { const a = document.querySelector('.f-pie a.btn-v'); if (a) a.href = l.telefono ? whats(l.telefono, $('lsMsg').value) : 'https://wa.me/?text=' + q($('lsMsg').value); };
+    });
+  }
+
+  async function nuevaClave(l) {
+    if (!confirm('¿Generar una contraseña nueva para ' + l.email + '?\nLa anterior dejará de funcionar y la app le pedirá crear la suya al entrar.')) return;
+    try { const r = await A.funcion('admin-contrasena', { email: l.email }); await cargar(); listo(LIC.find(x => x.email === l.email) || l, r.clave); }
+    catch (e) { avisar(A.traducir(e)); }
+  }
+
+  // ---------- Ficha del cliente ----------
+  async function ficha(l) {
+    let pagos = [];
+    try { pagos = await A.tabla('pagos?select=*&email=eq.' + q(l.email) + '&order=creado.desc'); } catch (e) {}
+    const e = estadoDe(l), v = textoVence(l), disp = DISP.filter(d => d.email === l.email);
+    const miembros = MIEM.filter(m => m.dueno === l.email), deEquipo = MIEM.find(m => m.miembro === l.email);
+    const vLocal = new Date(new Date(l.vence).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const tieneOxen = appsDe(l).includes('oxen');
+    const wa = l.telefono ? whats(l.telefono, e.k === 'venc' || e.k === 'pronto' ? msgRenovar(l) : msgAcceso(l)) : '';
+    abrir({
+      titulo: `<h2>${esc(l.nombre || l.email)}</h2>`,
+      sub: `${l.nombre ? esc(l.email) + ' · ' : ''}cliente desde ${fecha(l.creado)}`,
+      cuerpo: `
+        <div class="rapidas">
+          <button class="btn btn-p" id="dRenovar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>${e.k === 'prueba' ? 'Activar' : 'Renovar'}</button>
+          ${wa ? `<a class="btn btn-l" target="_blank" rel="noopener" href="${esc(wa)}"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>WhatsApp</a>` : `<button class="btn btn-l" id="dMsg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copiar acceso</button>`}
+          <button class="btn btn-l" id="dClave"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5"/></svg>Nueva contraseña</button>
+        </div>
+        <div class="caja">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0">Su plan</h3><span class="est ${e.c}">${e.t}</span></div>
+          <div class="lineas">
+            <div><span>Apps</span><span style="display:flex;align-items:center;gap:10px">${marcas(appsDe(l))}</span></div>
+            <div><span>${esc(nomProd(l.producto))}</span><span style="text-align:right"><b>${v.a}</b><small>${v.b}</small></span></div>
+            <div><div>Contraseña<small>${l.debe_cambiar ? 'Aún usa la temporal (o nunca entró)' : 'Ya creó la suya'}</small></div></div>
+          </div>
+        </div>
+        <div class="caja">
+          <h3>Datos</h3>
+          <div class="campos">
+            <div class="campo"><label for="dNom">Nombre</label><input class="in" id="dNom" value="${esc(l.nombre || '')}"></div>
+            <div class="campo"><label for="dTel">WhatsApp</label><input class="in" id="dTel" inputmode="tel" value="${esc(l.telefono || '')}"></div>
+            <div class="campo ancho"><label for="dNotas">Notas</label><input class="in" id="dNotas" value="${esc(l.notas || '')}" placeholder="Algo que quieras recordar"></div>
+          </div>
+          <details class="mas" style="margin-top:12px"><summary>Ajustes avanzados</summary><div class="campos">
+            <div class="campo ancho"><label for="dProd">Apps del plan (corrección manual)</label><select class="in" id="dProd">${[...new Set(Object.keys(PRODUCTOS).concat(l.producto || []))].map(k => `<option value="${k}"${k === (l.producto || 'oxen') ? ' selected' : ''}>${esc(nomProd(k))}</option>`).join('')}</select></div>
+            <div class="campo"><label for="dVence">Vence (corrección manual)</label><input class="in" id="dVence" type="date" value="${vLocal}"></div>
+            <div class="campo"><label for="dMax">Equipos permitidos</label><select class="in" id="dMax">${[1, 2, 3, 4, 5].map(n => `<option${n === l.max_dispositivos ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="campo ancho"><label for="dEq">Personas en su equipo</label><select class="in" id="dEq">${[...new Set([0, 1, 2, 3, 4, 5, 8, 10, 15, 20, l.max_equipo || 0])].sort((a, b) => a - b).map(n => `<option value="${n}"${n === (l.max_equipo || 0) ? ' selected' : ''}>${n ? n + ' persona' + (n > 1 ? 's' : '') : 'Sin equipo'}</option>`).join('')}</select></div>
+          </div></details>
+          <div class="err" id="dErr"></div>
+          <button class="btn btn-p" id="dGuardar" style="width:100%;margin-top:6px">Guardar cambios</button>
+        </div>
+        ${tieneOxen || disp.length ? `<div class="caja"><h3>Equipos donde entra <span class="nota">(${disp.length} de ${l.max_dispositivos})</span></h3><div class="lineas">${disp.length ? disp.map(d => `<div><div>${esc(d.nombre || 'Equipo')}<small>Último uso: ${fechaHora(d.ultimo_uso)}</small></div><button class="btn btn-l btn-s" data-lib="${d.id}">Liberar</button></div>`).join('') : '<div><small>Todavía no entra desde ningún equipo.</small></div>'}</div>
+          <p class="nota" style="margin:8px 0 0">«Liberar» deja libre ese lugar para que entre desde otro equipo.</p></div>` : ''}
+        ${l.max_equipo || miembros.length ? `<div class="caja"><h3>Su equipo <span class="nota">(${miembros.length} de ${l.max_equipo || 0})</span></h3><div class="lineas">${miembros.map(m => `<div><div>${esc(m.miembro)}<small>${m.debe_cambiar ? 'Aún no entra' : 'Activo'} · desde ${fecha(m.agregado)}</small></div><button class="btn btn-l btn-s" data-quitar="${esc(m.miembro)}">Quitar</button></div>`).join('') || '<div><small>Todavía no agrega a nadie. Lo hace desde la app: Mi cuenta → Mi equipo.</small></div>'}</div></div>` : ''}
+        ${deEquipo ? `<div class="caja"><h3>Es parte del equipo de</h3><p class="nota" style="margin:0">${esc(deEquipo.dueno)}</p></div>` : ''}
+        <div class="caja"><h3>Pagos</h3><div class="lineas">${pagos.length ? pagos.map(p => `<div><div>${esc(p.plan || 'Tiempo agregado')}${p.metodo ? ' · ' + esc(p.metodo) : ''}<small>${fechaHora(p.creado)} → hasta ${fecha(p.hasta)}${p.nota ? ' · ' + esc(p.nota) : ''}</small></div><b class="num">${Number(p.monto) > 0 ? soles(p.monto) : 'Gratis'}</b></div>`).join('') : '<div><small>Sin pagos registrados.</small></div>'}</div></div>
+        <div class="caja"><h3>Acceso</h3><div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ${l.activo ? 'btn-r' : 'btn-v'} btn-s" id="dBloq">${l.activo ? 'Bloquear acceso' : 'Desbloquear'}</button>
+          <button class="btn btn-r btn-s" id="dBorrar">Eliminar cliente</button></div>
+          <p class="nota" style="margin:10px 0 0">Bloquear le impide abrir sus apps hasta que lo desbloquees. Eliminar borra también sus equipos, pagos y equipo.</p></div>`
+    }, () => {
+      const ruta = 'licencias?email=eq.' + q(l.email), err = t => { $('dErr').textContent = t; };
+      $('dRenovar').onclick = () => venta(l);
+      if ($('dMsg')) $('dMsg').onclick = () => copiar(msgAcceso(l), 'Mensaje de acceso copiado');
+      $('dClave').onclick = () => nuevaClave(l);
+      $('dGuardar').onclick = async () => {
+        const v = $('dVence').value; if (!v) return err('Pon una fecha de vencimiento.');
+        try {
+          await A.tabla(ruta, 'PATCH', { nombre: $('dNom').value.trim() || null, telefono: $('dTel').value.trim() || null, notas: $('dNotas').value.trim() || null,
+            vence: new Date(v + 'T23:59:59').toISOString(), producto: $('dProd').value, max_dispositivos: +$('dMax').value, max_equipo: +$('dEq').value, actualizado: new Date().toISOString() });
+          await cargar(); cerrar(); avisar('Cambios guardados');
+        } catch (e) { err(A.traducir(e)); }
+      };
+      $('dBloq').onclick = async () => {
+        if (l.activo && !confirm('¿Bloquear a ' + l.email + '?\nNo podrá abrir sus apps hasta que lo desbloquees.')) return;
+        try { await A.tabla(ruta, 'PATCH', { activo: !l.activo, actualizado: new Date().toISOString() }); await cargar(); cerrar(); avisar(l.activo ? 'Acceso bloqueado' : 'Acceso desbloqueado'); }
+        catch (e) { err(A.traducir(e)); }
+      };
+      $('dBorrar').onclick = async () => {
+        if (!confirm('¿Eliminar a ' + l.email + ' con sus equipos, pagos y equipo?\nNo se puede deshacer.')) return;
+        try { await A.tabla(ruta, 'DELETE'); await cargar(); cerrar(); avisar('Cliente eliminado'); }
+        catch (e) { err(A.traducir(e)); }
+      };
+      document.querySelectorAll('[data-lib]').forEach(b => b.onclick = async () => {
+        try { await A.tabla('dispositivos?id=eq.' + b.dataset.lib, 'DELETE'); await cargar(); ficha(LIC.find(x => x.email === l.email)); avisar('Equipo liberado'); }
+        catch (e) { err(A.traducir(e)); }
+      });
+      document.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => {
+        if (!confirm('¿Quitar a ' + b.dataset.quitar + ' del equipo de ' + l.email + '?')) return;
+        try { await A.tabla('equipo_miembros?miembro=eq.' + q(b.dataset.quitar), 'DELETE'); await cargar(); ficha(LIC.find(x => x.email === l.email)); avisar('Quitado del equipo'); }
+        catch (e) { err(A.traducir(e)); }
+      });
+    });
+  }
+
+  // ---------- Pagos ----------
+  let mesPagos = null;
+  const nomMes = m => new Date(m + '-15').toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+  const nombreDe = e => { const l = LIC.find(x => x.email === e); return l && l.nombre ? l.nombre : e; };
+  function pintarPagos() {
+    const hoy = new Date().toISOString().slice(0, 7);
+    const meses = [...new Set([hoy, ...PAGOS.map(p => p.creado.slice(0, 7))])].sort().reverse();
+    if (!mesPagos || !meses.includes(mesPagos)) mesPagos = meses[0];
+    $('pgMes').innerHTML = meses.map(m => `<option value="${m}"${m === mesPagos ? ' selected' : ''}>${nomMes(m)}</option>`).join('');
+    const del = PAGOS.filter(p => p.creado.startsWith(mesPagos)), cob = del.filter(p => Number(p.monto) > 0);
+    const total = cob.reduce((s, p) => s + Number(p.monto), 0);
+    const anual = PAGOS.filter(p => p.creado.startsWith(mesPagos.slice(0, 4))).reduce((s, p) => s + Number(p.monto || 0), 0);
+    const agrupar = f => { const o = {}; for (const p of cob) { const k = f(p); o[k] = (o[k] || 0) + Number(p.monto); } return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+    const barras = (t, filas) => { const max = Math.max(1, ...filas.map(x => x[1])); return `<div class="caja"><h3>${t}</h3><div class="barras">${filas.map(([k, v]) => `<div><span>${esc(k)}</span><div class="b"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b class="num">${soles(v)}</b></div>`).join('')}</div></div>`; };
+    const porProd = agrupar(p => nomProd(p.producto || 'oxen').replace(/ \(.*\)/, '')), porMet = agrupar(p => p.metodo || 'Otro');
+    $('pgCuerpo').innerHTML = `<div class="kpis">
+        <div class="kpi"><span>Cobrado en ${nomMes(mesPagos)}</span><b class="num">${soles(total)}</b></div>
+        <div class="kpi"><span>Pagos</span><b class="num">${cob.length}</b></div>
+        <div class="kpi"><span>Pruebas gratis</span><b class="num">${del.length - cob.length}</b></div>
+        <div class="kpi"><span>Total del año ${mesPagos.slice(0, 4)}</span><b class="num">${soles(anual)}</b></div></div>
+      ${cob.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px">${barras('Por producto', porProd)}${barras('Por método', porMet)}</div>` : ''}
+      <div class="caja"><h3>Movimientos</h3><div class="lineas">${del.length ? del.map(p => `<div><div><b>${esc(nombreDe(p.email))}</b> · ${esc(nomProd(p.producto || 'oxen').replace(/ \(.*\)/, ''))} · ${esc(p.plan || 'Tiempo')}${p.metodo ? ' · ' + esc(p.metodo) : ''}<small>${fechaHora(p.creado)} · hasta ${fecha(p.hasta)}${p.nota ? ' · ' + esc(p.nota) : ''}</small></div><b class="num">${Number(p.monto) > 0 ? soles(p.monto) : 'Gratis'}</b></div>`).join('')
+        : '<div><small>No hay pagos en este mes.</small></div>'}</div></div>`;
+  }
+  $('pgMes').onchange = () => { mesPagos = $('pgMes').value; pintarPagos(); };
+  $('pgCsv').onclick = () => {
+    const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const filas = [['Fecha', 'Cliente', 'Correo', 'Producto', 'Plan', 'Método', 'Monto (S/)', 'Desde', 'Hasta', 'Nota']].concat(PAGOS.map(p => [p.creado.slice(0, 10), nombreDe(p.email), p.email, nomProd(p.producto || 'oxen'), p.plan, p.metodo, p.monto, (p.desde || '').slice(0, 10), (p.hasta || '').slice(0, 10), p.nota]));
+    const b = new Blob(['﻿' + filas.map(f => f.map(c).join(';')).join('\r\n')], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'pagos-raiki.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // ---------- Precios ----------
+  const PLANES_PRECIO = PLANES.filter(p => !['prueba', 'otro'].includes(p.id));
+  function pintarPrecios() {
+    $('prErr').textContent = '';
+    $('prTabla').innerHTML = '<div></div>' + PLANES_PRECIO.map(p => `<div class="h">${p.nombre}</div>`).join('') +
+      VENTA.map(k => `<div class="p">${marcas(APPS_DE[k])}<span>${esc(nomProd(k).replace(/ \(.*\)/, ''))}</span></div>` + PLANES_PRECIO.map(pl => { const v = precioDe(k, pl.id);
+        return `<input class="in num" type="number" min="0" step="0.5" inputmode="decimal" placeholder="S/" aria-label="${esc(nomProd(k))}, ${pl.nombre}" data-pr="${k}|${pl.id}" value="${v == null ? '' : v}">`; }).join('')).join('');
+  }
+  $('prGuardar').onclick = async () => {
+    const ins = [...document.querySelectorAll('[data-pr]')];
+    const filas = ins.filter(i => i.value !== '').map(i => { const [producto, plan] = i.dataset.pr.split('|'); return { producto, plan, monto: +i.value, actualizado: new Date().toISOString() }; });
+    const vacios = ins.filter(i => i.value === '').map(i => i.dataset.pr.split('|'));
+    try {
+      if (filas.length) await A.tabla('precios?on_conflict=producto,plan', 'POST', filas, 'resolution=merge-duplicates');
+      for (const [producto, plan] of vacios) if (precioDe(producto, plan) != null) await A.tabla('precios?producto=eq.' + producto + '&plan=eq.' + plan, 'DELETE');
+      PRECIOS = await A.tabla('precios?select=*'); pintarPrecios(); avisar('Precios guardados');
+    } catch (e) { $('prErr').textContent = A.traducir(e); }
+  };
+
+  // ---------- Instalaciones (avisos) ----------
+  const K_VISTO = 'raiki-panel-inst-visto';
+  let alertasOn = false, INST = [];
+  const visto = () => { try { return localStorage.getItem(K_VISTO) || new Date(Date.now() - 7 * 864e5).toISOString(); } catch (e) { return null; } };
+  const dondeInst = x => x.equipo ? x.equipo : x.plataforma ? (PLAT[x.plataforma] || x.plataforma) : '';
+  const textoInst = x => `${x.nombre || x.email} instaló ${NOM[x.app] || x.app}${dondeInst(x) ? ' en ' + dondeInst(x) : ''}`;
+  function sonar() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.05; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.frequency.value = 1320; }, 120); setTimeout(() => { o.stop(); c.close(); }, 260); } catch (e) {} }
+  async function revisarInstalaciones() {
+    let L = [];
+    try { L = await A.rpc('raiki_instalaciones', { p_desde: visto(), p_limite: 50 }); } catch (e) { return; }
+    const ya = new Set(INST.map(x => x.email + x.app + x.primera));
+    const nuevas = L.filter(x => !ya.has(x.email + x.app + x.primera));
+    INST = L;
+    $('nAvisos').textContent = L.length; $('nAvisos').classList.toggle('oculto', !L.length || vista === 'avisos');
+    if (!nuevas.length) return;
+    avisar('🔔 ' + (nuevas.length === 1 ? textoInst(nuevas[0]) : nuevas.length + ' instalaciones nuevas'));
+    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification('RAIKI · instalación nueva', { body: nuevas.slice(0, 4).map(textoInst).join('\n'), icon: 'panel-icono-192.png', tag: 'raiki-inst' }); n.onclick = () => { window.focus(); ir('avisos'); }; } } catch (e) {}
+    sonar();
+  }
+  function iniciarAlertas() {
+    if (alertasOn) return; alertasOn = true;
+    revisarInstalaciones();
+    setInterval(revisarInstalaciones, 45 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarInstalaciones(); });
+  }
+  async function verAlertas() {
+    $('alCuerpo').innerHTML = '<div class="caja nota">Cargando…</div>';
+    let T = [];
+    try { T = await A.rpc('raiki_instalaciones', { p_desde: null, p_limite: 80 }); } catch (e) { $('alCuerpo').innerHTML = `<div class="caja err">${esc(A.traducir(e))}</div>`; return; }
+    const v = visto(), permiso = 'Notification' in window ? Notification.permission : 'no';
+    $('alPermiso').classList.toggle('oculto', permiso !== 'default');
+    $('alPermiso').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} verAlertas(); };
+    $('alCuerpo').innerHTML = `<div class="caja"><div class="lineas">${T.length ? T.map(x => `<div><div style="display:flex;gap:12px;align-items:center">${marca(x.app)}<div><b>${esc(x.nombre || x.email)}</b> instaló <b>${esc(NOM[x.app] || x.app)}</b>${dondeInst(x) ? ' en ' + esc(dondeInst(x)) : ''}${x.primera_vez_app ? '' : ' <span class="nota">(otro equipo)</span>'}
+        <small>${fechaHora(x.primera)}${x.version ? ' · versión ' + esc(x.version) : ''}${x.nombre ? ' · ' + esc(x.email) : ''}</small></div></div>${x.primera > v ? '<span class="est e-prueba">Nuevo</span>' : ''}</div>`).join('')
+      : '<div><small>Todavía no hay instalaciones registradas.</small></div>'}</div></div>
+      ${permiso === 'denied' ? '<p class="nota">Las notificaciones de la computadora están bloqueadas para el panel. Igual te aviso con un sonido mientras está abierto.</p>' : ''}`;
+    try { localStorage.setItem(K_VISTO, new Date().toISOString()); } catch (e) {}
+    INST = []; $('nAvisos').classList.add('oculto');
+  }
+
+  // ---------- Cuentas RAIKI ----------
+  let CUENTAS = [];
+  async function verCuentas() {
+    $('ctCuerpo').innerHTML = '<div class="caja nota">Cargando…</div>';
+    try { CUENTAS = await A.rpc('raiki_cuentas'); } catch (e) { $('ctCuerpo').innerHTML = `<div class="caja err">${esc(A.traducir(e))}</div>`; return; }
+    try { const aj = await A.rpc('raiki_ajustes_ver'); $('cInvitar').checked = aj.invitar_apps !== false; } catch (e) {}
+    const celda = (c, k) => {
+      const L = c.licencia, E = c.equipo, ap = c.apps || {};
+      const act = (L && L.activo && (L.apps || []).includes(k)) ? L : (E && E.activo && (E.apps || []).includes(k)) ? E : null;
+      const inst = ap[k] || (k === 'kivo' && c.kivo);
+      const est = act ? `<b class="ok">Activo</b>` : (L && !L.activo && (L.apps || []).includes(k)) ? '<b class="mal">Vencido</b>' : k === 'kivo' && c.cuenta ? '<b class="no">Gratis</b>' : '<b class="no">—</b>';
+      return `<div class="celda">${est}<small>${inst ? 'Instalado' : 'Sin instalar'}</small></div>`;
+    };
+    $('ctCuerpo').innerHTML = `<div class="tabla"><div class="ct th"><span>Cuenta</span><span>ArkiPro</span><span>OXEN PRO</span><span>Flexio</span><span>Kivo</span><span></span></div>
+      ${CUENTAS.map(c => {
+        const L = c.licencia, faltan = APPS.filter(k => !(c.apps || {})[k] && !(k === 'kivo' && c.kivo));
+        const pend = (L && L.debe_cambiar) || (c.equipo && c.equipo.debe_cambiar);
+        return `<div class="ct"><div class="quien"><span class="av">${esc(iniciales((L && L.nombre) || c.email))}</span><div style="min-width:0"><b>${esc((L && L.nombre) || c.email)}</b><small>${L && L.nombre ? esc(c.email) + ' · ' : ''}${c.cuenta ? (c.ultimo_ingreso ? 'entró ' + fechaHora(c.ultimo_ingreso) : 'nunca entró') + (pend ? ' · usa la temporal' : '') : 'cuenta sin crear'}</small></div></div>
+          ${celda(c, 'arkipro')}${celda(c, 'oxen')}${celda(c, 'flexio')}${celda(c, 'kivo')}
+          <div class="f-acc">${faltan.length && c.cuenta ? `<button class="btn btn-l btn-s" data-inv="${esc(c.email)}" data-faltan="${faltan.join(',')}">Invitar</button>` : ''}<button class="btn btn-l btn-s" data-ver="${esc(c.email)}">${c.cuenta ? 'Ver' : 'Crear'}</button></div></div>`;
+      }).join('') || '<div class="vacio">Sin cuentas.</div>'}</div>`;
+    document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const c = CUENTAS.find(x => x.email === b.dataset.ver); c.cuenta ? fichaCuenta(c) : darClave(c.email); });
+    document.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => invitar(b.dataset.inv, b.dataset.faltan.split(',')));
+  }
+  $('cInvitar').onchange = async () => { const v = $('cInvitar').checked; try { await A.rpc('admin_invitar_apps', { p_valor: v }); avisar(v ? 'Las apps invitarán a instalar las que faltan' : 'Invitaciones apagadas'); } catch (e) { avisar(A.traducir(e)); $('cInvitar').checked = !v; } };
+  $('cCrear').onclick = () => { const m = $('cNueva').value.trim().toLowerCase(); if (!correoOk(m)) return avisar('Escribe un correo válido'); $('cNueva').value = ''; darClave(m); };
+  $('cNueva').onkeydown = e => { if (e.key === 'Enter') $('cCrear').click(); };
+
+  function invitar(email, faltan) {
+    const N = { arkipro: 'ArkiPro (boceto, 3D y láminas)', kivo: 'Kivo (pendientes del equipo)', oxen: 'OXEN PRO (bocetos con lápiz)', flexio: 'Flexio (modelado 3D)' };
+    const L = { arkipro: ARKIPRO_APK, kivo: KIVO.apk, oxen: APK, flexio: FLEXIO_APK };
+    const msg = 'Hola, te invito a probar ' + faltan.map(k => N[k]).join(' y ') + '. Entras con tu misma cuenta RAIKI (' + email + ').\n\nDescarga para tu tablet o celular Android:\n' + faltan.map(k => '• ' + NOM[k] + ': ' + L[k]).join('\n') + '\n\nTambién te aparecerá la invitación dentro de la app que ya usas.';
+    abrir({ titulo: '<h2>Invitar a otras apps</h2>', sub: esc(email), cuerpo: `<div class="paso"><label for="ivMsg">Mensaje</label><textarea class="in" id="ivMsg" rows="9">${esc(msg)}</textarea></div>`,
+      pie: `<button class="btn btn-l" id="ivCopiar">Copiar</button><a class="btn btn-v" target="_blank" rel="noopener" href="https://wa.me/?text=${q(msg)}" id="ivWa">Enviar por WhatsApp</a>` }, () => {
+      $('ivCopiar').onclick = () => copiar($('ivMsg').value, 'Mensaje copiado');
+      $('ivMsg').oninput = () => { $('ivWa').href = 'https://wa.me/?text=' + q($('ivMsg').value); };
+    });
+  }
+  function fichaCuenta(c) {
+    const L = c.licencia, ICO = { android: '📱', windows: '🖥️', linux: '🐧', mac: '💻', web: '🌐', ios: '📱' };
+    abrir({ titulo: `<h2>${esc((L && L.nombre) || c.email)}</h2>`, sub: `${esc(c.email)} · ${c.ultimo_ingreso ? 'entró ' + fechaHora(c.ultimo_ingreso) : 'nunca entró'}`,
+      cuerpo: `${L ? `<button class="btn btn-l" id="fcCli" style="width:100%;margin-bottom:12px">Ver su ficha de cliente</button>` : ''}
+        <div class="caja"><h3>Contraseña</h3>
+          <p class="nota" style="margin:0 0 12px">Van cifradas: nadie puede verlas, ni tú. Si la olvidó, ponle una nueva.</p>
+          <input class="in" id="fcClave" placeholder="Escribe la nueva (mín. 8) o déjalo vacío" autocomplete="off">
+          <label class="check" style="margin:12px 0"><input type="checkbox" id="fcTemp" checked> Que la cambie por una suya al entrar</label>
+          <p class="nota" style="margin:0 0 12px">Si lo dejas vacío, se genera una contraseña temporal segura.</p>
+          <button class="btn btn-p" id="fcPoner" style="width:100%">Poner contraseña</button></div>
+        <div class="caja"><h3>Dónde tiene instaladas sus apps</h3><div class="lineas">${(c.equipos || []).length ? c.equipos.map(qq => `<div><div style="display:flex;gap:10px;align-items:center"><span style="font-size:20px">${ICO[qq.plataforma] || '💻'}</span><div><b>${esc(qq.nombre || PLAT[qq.plataforma] || qq.plataforma)}</b><small>${(qq.apps || []).map(a => NOM[a] || a).join(', ')}</small></div></div><small>usó ${fechaHora(qq.ultima)}</small></div>`).join('') : '<div><small>Todavía no instala ninguna app.</small></div>'}</div></div>` }, () => {
+      if ($('fcCli')) $('fcCli').onclick = () => { const l = LIC.find(x => x.email === c.email); if (l) ficha(l); };
+      $('fcPoner').onclick = () => { const v = $('fcClave').value.trim(); if (v && v.length < 8) return avisar('Usa al menos 8 caracteres'); darClave(c.email, v || null, $('fcTemp').checked); };
+    });
+  }
+  async function darClave(email, clave, temporal) {
+    try {
+      const r = await A.funcion('admin-contrasena', clave ? { email, clave, temporal } : { email });
+      const t = `Hola, tu ${clave ? 'nueva ' : ''}contraseña RAIKI (sirve para OXEN PRO, Flexio y Kivo):\nCorreo: ${r.email}\nContraseña: ${r.clave}` + (r.temporal ? '\nAl entrar, la app te pedirá crear la tuya.' : '');
+      abrir({ titulo: '<h2>Contraseña lista</h2>', sub: esc(r.email),
+        cuerpo: `<div class="paso"><div class="clave"><div style="flex:1"><span>${r.temporal ? 'Contraseña temporal' : 'Contraseña'}</span><br><b>${esc(r.clave)}</b></div><button class="btn btn-l btn-s" id="dcCopiarC">Copiar</button></div>
+          <p class="nota" style="margin:8px 0 0">${r.temporal ? 'La tendrá que cambiar la próxima vez que entre.' : 'Se queda con esta contraseña.'} Anótala ahora: no se guarda en ningún lado y no se vuelve a mostrar.</p></div>
+          <div class="paso"><label for="dcMsg">Mensaje</label><textarea class="in" id="dcMsg" rows="6">${esc(t)}</textarea></div>`,
+        pie: `<button class="btn btn-l" id="dcCopiar">Copiar mensaje</button><a class="btn btn-v" target="_blank" rel="noopener" href="https://wa.me/?text=${q(t)}">Enviar por WhatsApp</a>` }, () => {
+        $('dcCopiarC').onclick = () => copiar(r.clave, 'Contraseña copiada');
+        $('dcCopiar').onclick = () => copiar($('dcMsg').value, 'Mensaje copiado');
+      });
+      if (vista === 'cuentas') verCuentas();
+    } catch (e) { avisar(A.traducir(e)); }
+  }
+
+  // ---------- Programa de escritorio ----------
+  const EN_APK = (() => { try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+  if (!ESCRITORIO && !EN_APK) { $('bDescargar').href = DESCARGA_PANEL; $('bDescargar').classList.remove('oculto'); }
+  else if (window.raikiEscritorio && window.raikiEscritorio.version) $('verTxt').textContent = 'Programa ' + window.raikiEscritorio.version;
+
+  // atajos: N = nuevo cliente, / = buscar, Esc = cerrar
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('ficha').classList.contains('on')) { cerrar(); return; }
+    if (e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey || $('vApp').classList.contains('oculto') || $('ficha').classList.contains('on')) return;
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); ir('clientes'); venta(null); }
+    if (e.key === '/') { e.preventDefault(); ir('clientes'); $('buscar').focus(); }
+  });
+  // al volver a la ventana, refresca los datos
+  let ultimaCarga = Date.now();
+  window.addEventListener('focus', () => { if (!$('vApp').classList.contains('oculto') && Date.now() - ultimaCarga > 60000) { ultimaCarga = Date.now(); cargar(); } });
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !ESCRITORIO) navigator.serviceWorker.register('sw.js').catch(() => {});
+  iniciar();
+})();
+</script>
+</body>
+</html>

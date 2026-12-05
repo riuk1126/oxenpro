@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1D2226">
+<title>ArkiPro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono.png">
+<style>
+:root{--ui:#1D2226;--ui2:#252B30;--ui3:#30373D;--line:rgba(244,246,242,.09);--tx:#F4F6F2;--tx2:rgba(244,246,242,.62);--tx3:rgba(244,246,242,.4);
+  --paper:#F4F6F2;--ink:#1D2226;--green:#8ACF00;--violet:#6666FF;--amber:#F2B33D;--acc:var(--green);
+  --sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px)}
+body[data-m="flexio"]{--acc:var(--violet)}
+body[data-m="lam"]{--acc:var(--amber)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ui);color:var(--tx);font:14px/1.45 "Segoe UI",Roboto,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.oculto{display:none!important}
+
+/* ===== entrada ===== */
+#vEntrar{position:fixed;inset:0;display:grid;place-items:center;padding:24px;z-index:50;background-color:var(--ui);
+  background-image:linear-gradient(rgba(244,246,242,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(244,246,242,.045) 1px,transparent 1px);background-size:28px 28px}
+.caja{width:100%;max-width:400px}
+.logo{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.logo img{width:58px;height:58px;border-radius:14px}
+.logo b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.logo small{color:var(--tx2);font-size:14px}
+.tarjeta{background:var(--ui2);border:1px solid var(--line);border-radius:20px;padding:26px 24px}
+.tarjeta h1{margin:0 0 4px;font-size:21px}
+.tarjeta p{margin:0 0 18px;color:var(--tx2)}
+.in{width:100%;height:50px;background:var(--ui);border:1.5px solid var(--line);border-radius:12px;padding:0 14px;outline:none;font-size:16px;margin-bottom:10px;-webkit-user-select:text;user-select:text}
+.in:focus{border-color:var(--green)}
+.btn-g{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border-radius:12px;background:var(--green);color:var(--ui);font-weight:750;font-size:16px;margin-top:4px}
+.btn-g:disabled{opacity:.6}
+.err{color:#ff8a7a;font-size:14px;min-height:20px;margin-top:12px}
+
+/* ===== estructura (igual que la maqueta) ===== */
+#vApp{position:fixed;inset:0;display:grid;grid-template-columns:calc(58px + var(--sal)) 1fr;grid-template-rows:calc(52px + var(--sat)) 1fr}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:var(--sat) 12px 0 calc(12px + var(--sal));background:var(--ui);border-bottom:1px solid var(--line);position:relative;z-index:10}
+.tools{background:var(--ui);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 8px var(--sal);overflow-y:auto;scrollbar-width:none;z-index:9}
+.tools::-webkit-scrollbar{display:none}
+.stage{position:relative;overflow:hidden;background:#C9CEC7}
+
+/* barra superior */
+.marca{display:flex;align-items:center;gap:10px;min-width:0}
+.marca img{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+.marca b{font-weight:800;letter-spacing:-.02em;font-size:16px;display:block;line-height:1.1}
+.marca small{display:block;color:var(--tx3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.modos{position:relative;display:flex;background:var(--ui2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:0 auto}
+.pill{position:absolute;top:3px;bottom:3px;left:3px;border-radius:9px;background:var(--acc);transition:transform .42s cubic-bezier(.3,.9,.25,1.05),width .42s cubic-bezier(.3,.9,.25,1.05),background-color .3s}
+.modo{position:relative;z-index:1;display:flex;align-items:center;gap:8px;height:34px;padding:0 16px;border-radius:9px;font-weight:650;color:var(--tx2);transition:color .25s;white-space:nowrap}
+.modo svg{width:17px;height:17px}
+.modo.on{color:var(--ink)}
+.der{display:flex;align-items:center;gap:8px}
+.nube{border-radius:9px;height:34px;padding:0 10px!important}
+.nube:hover{background:var(--ui2);color:var(--tx)}
+.nube{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);padding:0 4px;white-space:nowrap}
+.nube i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(138,207,0,.2)}
+.nube.off i{background:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.2)}
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;font-weight:650;font-size:13.5px;border:1px solid var(--line);white-space:nowrap}
+.btn svg{width:16px;height:16px}
+.btn:active{transform:scale(.98)}
+.btn-acc{background:var(--acc);color:var(--ink);border-color:transparent}
+.yo{width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--ink);font-weight:800;font-size:13px;display:grid;place-items:center}
+.menu{position:absolute;right:12px;top:calc(100% + 6px);width:270px;background:var(--ui2);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 20px 40px rgba(0,0,0,.45);z-index:60}
+.menu .quien{padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:13px;color:var(--tx2);word-break:break-all}
+.menu .quien b{display:block;color:var(--tx);font-size:14px}
+.menu button,.menu a{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:9px;text-align:left;font-size:14px;color:var(--tx);text-decoration:none}
+.menu button:hover,.menu a:hover{background:var(--ui3)}
+.menu svg{width:18px;height:18px;color:var(--tx2)}
+.menu .ver{padding:8px 10px 4px;font-size:11.5px;color:var(--tx3)}
+
+/* herramientas */
+.tool{position:relative;width:42px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--tx2);flex-shrink:0;transition:background-color .15s,color .15s,opacity .2s;animation:entra .3s both}
+.tool:active{background:var(--ui3)}
+.tool.on{background:rgba(255,255,255,.09);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tool[disabled]{opacity:.3}
+.tool .sw{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--ui),0 0 0 3.5px rgba(255,255,255,.4)}
+.sep{width:26px;height:1px;background:var(--line);margin:3px 0;flex-shrink:0}
+.relleno{flex:1;min-height:6px}
+.tip{position:fixed;background:#000;color:#fff;font-size:12.5px;padding:6px 10px;border-radius:8px;pointer-events:none;z-index:80;white-space:nowrap;opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+@keyframes entra{from{opacity:0;transform:translateX(-6px)}}
+
+/* motores (adentro) */
+.motor{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
+.motor.on{display:block}
+.cargando{position:absolute;inset:0;display:grid;place-items:center;background:var(--ui);color:var(--tx2);z-index:3;transition:opacity .3s}
+.cargando.fuera{opacity:0;pointer-events:none}
+.cargando div{display:grid;justify-items:center;gap:14px}
+.cargando i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* ===== Láminas ===== */
+.hojaWrap{width:min(1100px,100%);flex-shrink:0;line-height:0}
+#hojaCv{width:100%;box-shadow:0 30px 60px -25px rgba(0,0,0,.55);background:#fff;cursor:pointer;touch-action:manipulation}
+.et2{font-size:12px;color:var(--tx2);margin:10px 0 6px}
+.seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--ui3)}
+.seg button{flex:1;height:34px;border-radius:8px;font-size:13px;font-weight:650;color:var(--tx2)}
+.seg button.on{background:var(--amber);color:var(--ink)}
+.chk2{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0 2px}
+.chk2 input{width:18px;height:18px;accent-color:var(--amber)}
+select.in{width:100%;appearance:auto}
+.vpbtn.on{outline:2px solid var(--amber)}
+.vpbtn.esc i{background:#E5484D}
+#vLam{position:absolute;inset:0;display:none;grid-template-columns:1fr 290px;background:#8E948C}
+#vLam.on{display:grid}
+.mesa{overflow:auto;display:flex;flex-direction:column;align-items:center;padding:16px 20px 24px;gap:12px}
+.pags{display:flex;gap:8px;align-self:stretch;flex-wrap:wrap}
+.pag{min-width:58px;height:40px;padding:0 10px;background:#fff;border-radius:4px;opacity:.65;box-shadow:0 4px 10px rgba(0,0,0,.25);font-size:11px;font-weight:800;color:#555}
+.pag.on{opacity:1;outline:2px solid var(--amber)}
+.pag.mas{background:rgba(255,255,255,.25);color:#fff;font-size:18px}
+.hoja{width:min(1100px,100%);aspect-ratio:420/297;background:#fff;box-shadow:0 30px 60px -25px rgba(0,0,0,.55);position:relative;color:var(--ink);padding:1.6%;flex-shrink:0}
+.hoja-m{position:absolute;inset:1.6%;border:2px solid var(--ink);display:grid;grid-template-columns:1.45fr 1fr;grid-template-rows:1fr 1fr auto}
+.vp{position:relative;border:1px solid rgba(29,34,38,.3);margin:5px;overflow:hidden;background:#fafbf9 center/contain no-repeat}
+.vp.grande{grid-row:1/3}
+.vp .vacio{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#8a9196;font-size:12px;padding:12px}
+.vp .vacio b{display:block;color:#5B646B;font-size:13px;margin-bottom:4px}
+.vp .tit{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:700;background:#fff;padding:1px 5px}
+.vp .tit small{font-weight:500;color:#666;margin-left:6px}
+.vp.sel{outline:3px solid var(--amber);outline-offset:-3px}
+.rotulo{grid-column:1/-1;display:grid;grid-template-columns:auto 2fr 1.3fr 1fr 1fr .7fr;border-top:2px solid var(--ink);font-size:11px;min-height:46px}
+.rotulo>div{padding:5px 9px;border-left:1px solid var(--ink);display:flex;flex-direction:column;justify-content:center;min-width:0}
+.rotulo>div:first-child{border-left:0;padding:4px 8px}
+.rotulo img{max-height:36px;max-width:90px;object-fit:contain}
+.rotulo small{color:#666;font-size:9.5px}
+.rotulo b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lado{background:var(--ui2);border-left:1px solid var(--line);overflow-y:auto}
+.sec{padding:16px 16px 18px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 12px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec h3 small{font-weight:500;color:var(--tx3)}
+.vpbtn{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:10px;background:var(--ui3);margin-bottom:6px;text-align:left;font-size:13px}
+.vpbtn b{display:block;font-size:13.5px}
+.vpbtn span{color:var(--tx2);font-size:12px}
+.vpbtn i{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.campo{margin-bottom:8px}
+.campo label{display:block;font-size:12px;color:var(--tx2);margin-bottom:4px}
+.campo .in{height:40px;font-size:14px;margin:0}
+.full{width:100%;justify-content:center;margin-top:8px}
+.nota{font-size:12px;color:var(--tx3);margin:8px 0 0}
+
+/* ===== zurdos: la barra y los paneles cambian de lado ===== */
+body.zurdo #vApp{grid-template-columns:1fr calc(58px + env(safe-area-inset-right,0px))}
+.flyout{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);animation:entra .18s both}
+.flyout button{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px 0 10px;border-radius:9px;color:var(--tx2);font-size:14px;font-weight:600;white-space:nowrap}
+.flyout button:hover{background:var(--ui3);color:var(--tx)}
+.flyout button.on{background:rgba(102,102,255,.18);color:var(--tx)}
+.flyout svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tools.dos .sep{grid-column:1/-1;width:auto;margin:3px 4px}
+.tools.dos .relleno{grid-column:1/-1;min-height:0}
+body.zurdo .tools{grid-column:2;grid-row:2;border-right:0;border-left:1px solid var(--line);padding:8px env(safe-area-inset-right,0px) 8px 0}
+body.zurdo .stage{grid-column:1;grid-row:2}
+body.zurdo .tool.on{box-shadow:inset -3px 0 0 var(--acc)}
+body.zurdo #vLam{grid-template-columns:290px 1fr}
+body.zurdo #vLam .lado{order:-1;border-left:0;border-right:1px solid var(--line)}
+
+/* ===== botones que van sueltos sobre la hoja ===== */
+.hist{position:absolute;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:6px;padding:6px;border-radius:18px;background:rgba(29,34,38,.92);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+body.zurdo .hist{left:auto;right:16px}
+.hist button{width:54px;height:54px;border-radius:13px;display:grid;place-items:center;color:var(--tx);transition:background-color .15s,opacity .15s}
+.hist button:active{background:var(--ui3);transform:scale(.96)}
+.hist button[disabled]{opacity:.3}
+.hist svg{width:26px;height:26px}
+.chip-notas{position:absolute;right:16px;top:14px;z-index:5;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:13px;background:rgba(29,34,38,.92);color:var(--tx);font-weight:650;box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.chip-notas svg{width:21px;height:21px}
+.chip-notas.on{background:var(--acc);color:var(--ink)}
+.banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ui);color:var(--tx);box-shadow:0 0 0 1.5px var(--violet),0 16px 40px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);animation:baja .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes baja{from{opacity:0;transform:translate(-50%,-10px)}}
+.banner svg{width:26px;height:26px;color:var(--green);flex-shrink:0}
+.banner b{display:block;font-size:14px}
+.banner span{color:var(--tx2);font-size:12.5px}
+.banner .btn{background:var(--violet);color:#fff;border-color:transparent;height:40px}
+.banner .x{width:36px;height:36px;border-radius:9px;color:var(--tx2);font-size:20px}
+.mano{display:flex;gap:4px;padding:4px 6px 8px}
+.mano button{flex:1;padding:9px 6px;border-radius:9px;background:var(--ui3);font-size:13px;font-weight:650;justify-content:center}
+.mano button.on{background:var(--green);color:var(--ink)}
+.menu .et{padding:8px 10px 2px;font-size:12px;color:var(--tx2)}
+
+/* ===== 3D: barra de vistas, capas y diálogo de muros ===== */
+.vbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;display:flex;gap:2px;padding:4px;border-radius:13px;background:rgba(29,34,38,.92);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.vbar button{height:38px;padding:0 14px;border-radius:9px;color:var(--tx2);font-weight:650;font-size:13.5px}
+.vbar button.on{background:var(--violet);color:#fff}
+.vbar .vsol{display:grid;place-items:center;padding:0 10px;margin-left:4px;border-left:1px solid var(--line);border-radius:0 9px 9px 0}
+.vbar .vsol svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.vbar .vsol.encendido{color:#f2b33d}
+.vbar button:not(.on):hover{color:var(--tx)}
+.pelev{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:13px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.pelev button{padding:11px 14px;border-radius:9px;font-size:13.5px;font-weight:600;text-align:left}
+.pelev button:hover{background:var(--ui3)}
+.pcapas{position:absolute;right:76px;top:66px;bottom:90px;z-index:7;width:320px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
+body.zurdo .pcapas{right:auto;left:76px}
+.pcapas .cab{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 16px}
+.pcapas .cab b{font-size:15px}
+.pcapas .ayuda{padding:0 16px 8px;color:var(--tx2);font-size:12.5px;line-height:1.4}
+.pcapas .lista{flex:1;overflow:auto;padding:4px 8px}
+.capa{display:flex;align-items:center;gap:4px;padding:4px;border-radius:10px}
+.capa:hover{background:var(--ui2)}
+.capa.activa{background:rgba(102,102,255,.16);box-shadow:inset 3px 0 0 var(--violet)}
+.capa .nom{cursor:pointer}
+.capa .nom em{font-style:normal;color:#A9A9FF;font-weight:650}
+.capa .cand.on{color:var(--amber)}
+.chip-capa{position:absolute;right:76px;top:12px;z-index:5;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px 0 10px;border-radius:13px;background:rgba(29,34,38,.92);color:var(--tx);font-size:13px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);max-width:220px}
+.chip-capa svg{width:20px;height:20px;fill:none;stroke:var(--violet);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.chip-capa span{color:var(--tx2)}
+.chip-capa b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.zurdo .chip-capa{right:auto;left:76px}
+.capa .ojo,.capa .ac{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--tx2);flex-shrink:0}
+.capa .ojo.on{color:var(--violet)}
+.capa .ac:hover,.capa .ojo:hover{background:var(--ui3);color:var(--tx)}
+.capa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.capa .nom{flex:1;min-width:0;padding:0 4px}
+.capa .nom b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa .nom span{font-size:12px;color:var(--tx3)}
+.capa.apagada .nom b{color:var(--tx3)}
+.capa input{width:100%;height:32px;padding:0 8px;border-radius:7px;border:1px solid var(--violet);background:var(--ui2);color:var(--tx);font:inherit;font-size:14px}
+.pcapas .pie{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.pcapas .pie .btn{flex:1;justify-content:center;height:40px}
+.pcapas .pie .pri{background:var(--violet);color:#fff;border-color:transparent}
+.psol{position:absolute;right:76px;bottom:90px;z-index:7;width:300px;padding:6px 16px 14px;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+body.zurdo .psol{right:auto;left:76px}
+.psol .cab{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.psol .rng{display:flex;flex-direction:column;gap:6px;padding:8px 0;font-size:13.5px;color:var(--tx2)}
+.psol .rng span{display:flex;justify-content:space-between}
+.psol .rng b{color:var(--tx)}
+.psol input[type=range]{width:100%;accent-color:#f2b33d;height:28px}
+.psol select{height:38px;border-radius:9px;background:var(--ui2);color:var(--tx);border:1px solid var(--line);padding:0 10px;font:inherit}
+.psol .nota{margin:6px 0 0;font-size:12px;color:var(--tx3);line-height:1.4}
+.sw2{position:relative;width:46px;height:28px}
+.sw2 input{opacity:0;position:absolute;inset:0;margin:0;z-index:1}
+.sw2 span{position:absolute;inset:0;border-radius:14px;background:var(--ui3);transition:background-color .2s}
+.sw2 span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw2 input:checked+span{background:#f2b33d}
+.sw2 input:checked+span::after{transform:translateX(18px)}
+.velo{position:fixed;inset:0;z-index:80;background:rgba(10,12,14,.55);display:grid;place-items:center;padding:20px}
+.dlgm{width:min(400px,100%);background:var(--ui);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.dlgm h3{margin:0 0 4px;font-size:18px}
+.dlgm p{margin:0 0 14px;color:var(--tx2);font-size:13.5px;line-height:1.45}
+.dlgm label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}
+.dlgm label span small{display:block;color:var(--tx3);font-size:12px}
+.dlgm .med{display:flex;align-items:center;gap:6px}
+.dlgm input{width:96px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);font:inherit;font-size:17px;font-weight:650;text-align:right}
+.dlgm input:focus{outline:2px solid var(--violet);border-color:transparent}
+.dlgm .chks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dlgm label.chk{flex:1 1 auto;justify-content:flex-start;gap:8px;padding:8px 12px;border-radius:10px;background:var(--ui2);font-size:13.5px}
+.dlgm label.chk input{width:20px;height:20px;accent-color:var(--violet)}
+.dlgm .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.dlgm .fila .btn{height:42px}
+.dlgm .fila .pri{background:var(--violet);color:#fff;border-color:transparent}
+
+.aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:11px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;box-shadow:0 0 0 1.5px var(--acc);max-width:min(560px,90vw);text-align:center}
+
+@media (max-width:900px){.marca small,.nube span{display:none}.modo{padding:0 12px}#vLam{grid-template-columns:1fr}.lado{display:none}#vLam.lado-on .lado{display:block;position:absolute;right:0;top:0;bottom:0;width:290px;z-index:4}}
+@media (max-width:640px){.modo span{display:none}.marca b{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-m="oxen">
+<svg id="sprites" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<!-- ===== entrada con la cuenta RAIKI ===== -->
+<section id="vEntrar" class="oculto">
+  <div class="caja">
+    <div class="logo"><img src="icono.png" alt=""><div><b>ArkiPro</b><small>Boceto, modelo 3D y láminas en una sola app</small></div></div>
+    <div class="tarjeta">
+      <h1>Entra con tu cuenta</h1>
+      <p>Tu cuenta RAIKI (la misma de Arquizo).</p>
+      <input class="in" id="eMail" type="email" placeholder="Correo" autocomplete="username" inputmode="email">
+      <input class="in" id="eClave" type="password" placeholder="Contraseña" autocomplete="current-password">
+      <button class="btn-g" id="eEntrar">Entrar</button>
+      <div class="err" id="eErr" role="alert"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== la app ===== -->
+<section id="vApp" class="oculto">
+  <header class="top">
+    <div class="marca"><img src="icono-192.png" alt=""><div><b>ArkiPro</b><small id="proyecto">Tu proyecto</small></div></div>
+    <nav class="modos" id="modos" aria-label="Modo de trabajo">
+      <span class="pill" id="pill"></span>
+      <button class="modo on" data-m="oxen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>Boceto</span></button>
+      <button class="modo" data-m="flexio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/></svg><span>Modelo 3D</span></button>
+      <button class="modo" data-m="lam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 15h18M14 15v4"/></svg><span>Láminas</span></button>
+    </nav>
+    <div class="der">
+      <button class="nube" id="nube" title="Tu nube RAIKI: tus bocetos y modelos respaldados en tu cuenta"><i></i><span>Guardado y en la nube</span></button>
+      <button class="btn btn-acc" id="bExportar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span>Exportar</span></button>
+      <button class="yo" id="bYo" aria-label="Mi cuenta"></button>
+    </div>
+    <div class="menu oculto" id="menu">
+      <div class="quien"><b>Cuenta RAIKI</b><span id="mCorreo"></span></div>
+      <div class="et">Uso el lápiz con la mano</div>
+      <div class="mano" id="mMano"><button data-mano="diestro">Derecha (diestro)</button><button data-mano="zurdo">Izquierda (zurdo)</button></div>
+      <button id="mNube">Mi nube (bocetos y modelos)</button>
+      <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
+      <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
+      <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
+      <div class="ver" id="mVer">ArkiPro 0.6 · se actualiza solo</div>
+    </div>
+  </header>
+
+  <aside class="tools" id="tools" aria-label="Herramientas"></aside>
+
+  <main class="stage" id="stage">
+    <div class="hist oculto" id="hist">
+      <button id="fDes" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button id="fReh" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    </div>
+    <button class="chip-notas oculto" id="fNotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Notas</button>
+    <div class="vbar oculto" id="vbar" role="tablist" aria-label="Cómo ver el modelo">
+      <button data-v="3d">3D</button><button data-v="planta">Planta</button><button data-v="corte">Cortes</button><button data-v="elev">Elevaciones</button><button data-v="sol" class="vsol" aria-label="Sol y sombras" title="Sol y sombras"></button>
+    </div>
+    <div class="pelev oculto" id="pElev">
+      <button data-e="frontal">Frontal</button><button data-e="posterior">Posterior</button><button data-e="izquierda">Izquierda</button><button data-e="derecha">Derecha</button>
+    </div>
+    <div class="pcapas oculto" id="pCapas" aria-label="Capas">
+      <div class="cab"><b>Capas</b><button class="btn" id="capasX" aria-label="Cerrar">Cerrar</button></div>
+      <div class="ayuda">Toca una capa para trabajar en ella: todo lo que dibujes, empujes o insertes queda ahí. El ojo la oculta y el candado la deja a la vista sin que se pueda tocar. Para mover algo a otra capa, selecciónalo y toca la flecha de esa capa.</div>
+      <div class="lista" id="capasLista"></div>
+      <div class="pie"><button class="btn" id="capaTodas">Mostrar todas</button><button class="btn pri" id="capaNueva">Nueva capa</button></div>
+    </div>
+    <button class="chip-capa oculto" id="chipCapa" aria-label="Capa en la que trabajas"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg><span>Capa</span><b id="chipCapaNom">General</b></button>
+    <div class="psol oculto" id="pSol" aria-label="Sol y sombras">
+      <div class="cab"><b>Sol y sombras</b><label class="sw2"><input type="checkbox" id="solOn"><span></span></label></div>
+      <label class="rng"><span>Hora <b id="solHoraT">10:00</b></span><input type="range" id="solHora" min="6" max="18" step="0.25" value="10"></label>
+      <label class="rng"><span>Mes</span><select id="solMes"><option value="-21">Enero</option><option value="-13">Febrero</option><option value="-2">Marzo</option><option value="9">Abril</option><option value="18">Mayo</option><option value="23">Junio</option><option value="21">Julio</option><option value="14">Agosto</option><option value="3">Septiembre</option><option value="-8">Octubre</option><option value="-18">Noviembre</option><option value="-23">Diciembre</option></select></label>
+      <label class="rng"><span>Norte del terreno <b id="solNorteT">0°</b></span><input type="range" id="solNorte" min="0" max="359" step="1" value="0"></label>
+      <label class="rng"><span>Latitud <b id="solLatT">-12° (Lima)</b></span><input type="range" id="solLat" min="-56" max="33" step="1" value="-12"></label>
+      <p class="nota">Norte 0° = el norte está hacia el eje verde. Gira el norte como en tu plano de ubicación.</p>
+    </div>
+    <div class="banner oculto" id="banImp" role="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
+      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span id="banTxt">Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
+      <button class="btn" id="banSi">Importar dibujo del boceto</button><button class="x" id="banNo" aria-label="Ahora no">×</button>
+    </div>
+    <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
+
+    <!-- LÁMINAS -->
+    <section id="vLam">
+      <div class="mesa">
+        <div class="pags" id="pags"></div>
+        <div class="hojaWrap" id="hojaWrap"><canvas id="hojaCv" aria-label="Lámina: toca un recuadro para elegirlo"></canvas></div>
+      </div>
+      <aside class="lado">
+        <div class="sec"><h3>Lámina</h3>
+          <div class="et2">Formato</div><div class="seg" id="segFormato"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A2">A2</button><button data-v="A1">A1</button></div>
+          <div class="et2">Vistas en la lámina</div><div class="seg" id="segDist"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
+        </div>
+        <div class="sec"><h3>Recuadro <span id="vpN">1</span> <small>toca otro en la lámina</small></h3>
+          <button class="vpbtn" id="tBoceto"><i style="background:var(--green)"></i><div><b>Mi boceto abierto</b><span>Planta o levantamiento, a su escala</span></div></button>
+          <button class="vpbtn" id="t3d"><i style="background:var(--violet)"></i><div><b>Lo que ves en Modelo 3D</b><span>Tal como está la cámara</span></div></button>
+          <div id="tEscenas"></div>
+          <div class="campo"><label for="vTit">Título</label><input class="in" id="vTit" placeholder="Planta"></div>
+          <div class="campo"><label for="vEsc">Escala</label><select class="in" id="vEsc"></select></div>
+          <label class="chk2"><input type="checkbox" id="vCotas"> Cotas generales (largo y ancho)</label>
+          <p class="nota" id="vNota"></p>
+          <button class="btn full" id="vQuitar">Vaciar este recuadro</button>
+        </div>
+        <div class="sec"><h3>Rótulo</h3>
+          <div class="campo"><label for="fProy">Proyecto</label><input class="in" id="fProy" placeholder="Nombre del proyecto"></div>
+          <div class="campo"><label for="fCont">Contenido</label><input class="in" id="fCont" placeholder="Planta, cortes y elevaciones"></div>
+          <div class="campo"><label for="fAutor">Dibujó</label><input class="in" id="fAutor" placeholder="Tu nombre"></div>
+          <button class="btn full" id="bLogo">Poner mi logo</button>
+          <input type="file" id="fLogo" accept="image/*" hidden>
+        </div>
+        <div class="sec"><h3>Exportar</h3>
+          <button class="btn btn-acc full" id="bPdf">PDF de esta lámina</button>
+          <button class="btn full" id="bPdfTodas">PDF con todas las láminas</button>
+          <button class="btn full" id="bDxf">DXF del recuadro (AutoCAD)</button>
+          <button class="btn full" id="bBorrarLam">Borrar esta lámina</button>
+          <p class="nota">El PDF sale en el formato elegido, horizontal y a escala real: lo que dice 1:50 se mide 1:50 al imprimir al 100 %.</p>
+        </div>
+      </aside>
+    </section>
+  </main>
+</section>
+<div class="tip" id="tip"></div>
+
+<script src="../oxen-auth.js"></script>
+<script>
+(function(){
+'use strict';
+const A = window.OxenAuth, $ = id => document.getElementById(id);
+const VER = '0.6';
+function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
+
+/* =====================================================================
+   MOTORES: el de dibujo (boceto) y el de 3D, sin su interfaz: la interfaz es la de ArkiPro
+   ===================================================================== */
+const MOTOR = {
+  oxen:   { url: '../index.html',  nombre: 'Boceto' },
+  flexio: { url: '../flexio/',     nombre: 'Modelo 3D' }
+};
+// Lo que se esconde dentro de cada motor: sus barras, su marca y los avisos de otras apps
+const CSS_MOTOR = {
+  oxen: `#barra{display:none!important}
+    #lateral{left:auto!important;right:calc(8px + var(--sa-r,0px))!important}
+    .gal-cab .marca,#galInv,#galFlexio,#mFlexio,#btnActualizar,#mActualizar,#galAct,#bAct,#btnNube{display:none!important}
+    .panel,.pop{top:calc(10px + var(--sa-t,0px))!important}
+    #escenario{touch-action:none}
+    #lateral #bDeshacer,#lateral #bRehacer{display:none!important}
+    .ark-zurdo #lateral{right:auto!important;left:calc(8px + var(--sa-l,0px))!important}
+    #tutorial{display:none!important}`,
+  flexio: `.barra-sup,#herramientas{display:none!important}
+    #herrNombre{left:12px!important}
+    .gal-cab .marca,#gInv,.rinv{display:none!important}
+    #escenas{top:calc(8px + var(--sa-t,0px))!important}
+    
+    .lateral{top:calc(10px + var(--sa-t,0px))!important;right:calc(10px + var(--sa-r,0px))!important}
+    .tuto,#tuto,[class^="tuto"]{display:none!important}
+    .barra-inf{left:12px!important}
+    #escenas{top:calc(66px + var(--sa-t,0px))!important;left:12px!important;right:80px!important}
+    #selBar{top:calc(112px + var(--sa-t,0px))!important}
+    .ark-zurdo #biblio,.ark-zurdo .lateral,.ark-zurdo #vcb,.ark-zurdo #teclado{right:auto!important;left:calc(10px + var(--sa-l,0px))!important}
+    .ark-zurdo #herrNombre{left:auto!important;right:12px!important}
+    .ark-zurdo .barra-inf{left:240px!important;right:12px!important}`
+};
+// Herramientas de Boceto: los botones reales del motor de dibujo, en el orden de ArkiPro
+const T_OXEN = [
+  ['bGaleria','Mis bocetos'],0,
+  ['bPincel','Pincel (toca otra vez para elegir pincel)'],['bBorrador','Borrador'],['bRelleno','Relleno con textura'],['bSeleccion','Seleccionar y transformar'],0,
+  ['bMuro','Muro editable'],['bCota','Cota a escala'],['bTexto','Texto'],['bPin','Nota en el plano'],['bSimbolo','Puertas, ventanas y mobiliario'],0,
+  ['bColor','Color'],['bCapas','Capas'],['bGotero2','Gotero'],0,
+  ['bGuias','Guías y perspectiva'],['bMenu','Acciones (exportar, importar, ajustes)']
+];
+// Herramientas de Modelo 3D: las de arriba del motor 3D + todas sus herramientas de modelado
+const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
+const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+// herramientas del 3D agrupadas (como Affinity): un botón por familia; toca otra vez para elegir dentro del grupo
+const GRUPOS_3D = { dibujo: ['Dibujar', ['linea','arco','rectangulo','circulo','poligono']], transformar: ['Mover, rotar y escalar', ['mover','rotar','escalar']], medir: ['Medir y acotar', ['medir','cota']], navegar: ['Órbita y desplazar', ['orbitar','desplazar']] };
+const OMITIR_3D = ['cortar']; // el plano de sección está en «Cortes» arriba
+const DE_GRUPO = {}; for (const k in GRUPOS_3D) for (const h of GRUPOS_3D[k][1]) DE_GRUPO[h] = k;
+let grupoActual = {}; try { grupoActual = JSON.parse(localStorage.getItem('arkipro-grupos') || '{}'); } catch (e) {}
+const actualDe = k => GRUPOS_3D[k][1].includes(grupoActual[k]) ? grupoActual[k] : GRUPOS_3D[k][1][0];
+const ICO_ESCALERA = '<svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20V16M7 16v-4M11 12V8M15 8V4"/></svg>';
+const ICO_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+document.querySelector('#vbar .vsol').innerHTML = ICO_SOL;
+const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
+const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
+
+const marcos = {}, observadores = [];
+let modo = 'oxen';
+
+// puente con Android: guardar y compartir para los motores, sin sus actualizaciones propias
+window.ArkiPro = {
+  capas: () => alternarCapas(),
+  escalera: () => pedirEscalera(),
+  capacitor(){
+    const C = window.Capacitor; if (!C) return undefined;
+    const P = {}; ['Filesystem','Share','App'].forEach(k=>{ try { if (C.Plugins && C.Plugins[k]) P[k] = C.Plugins[k]; } catch(e){} });
+    const S = Object.create(C); S.Plugins = P; return S;
+  }
+};
+
+function crearMotor(m){
+  const f = document.createElement('iframe');
+  f.className = 'motor'; f.title = MOTOR[m].nombre; f.allow = 'clipboard-read; clipboard-write; fullscreen';
+  f.addEventListener('load', () => {
+    try {
+      const d = f.contentDocument;
+      if (d && !d.getElementById('arkipro-css')) { const st = d.createElement('style'); st.id = 'arkipro-css'; st.textContent = CSS_MOTOR[m]; d.head.appendChild(st); }
+      if (m === 'oxen') copiarIconos(d);
+      d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo');
+      if (m === 'flexio') d.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true);
+      vigilar(m, d);
+    } catch (e) {}
+    if (m === modo) { $('cargando').classList.add('fuera'); pintarHerramientas(); }
+  });
+  f.src = MOTOR[m].url + '?arkipro=1';
+  $('stage').insertBefore(f, $('vLam'));
+  marcos[m] = f; return f;
+}
+const docDe = m => { try { return marcos[m] && marcos[m].contentDocument; } catch (e) { return null; } };
+const winDe = m => { try { return marcos[m] && marcos[m].contentWindow; } catch (e) { return null; } };
+
+// los íconos del motor de dibujo (los mismos de siempre) pasan a la barra de ArkiPro
+function copiarIconos(d){
+  if ($('sprites').childElementCount) return;
+  d.querySelectorAll('svg defs symbol').forEach(s => $('sprites').appendChild(document.importNode(s, true)));
+}
+
+// cuando el motor cambia (herramienta activa, pantalla de galería o editor, nombre), la barra de ArkiPro se actualiza
+function vigilar(m, d){
+  let cola = null;
+  // mientras el lápiz está sobre la hoja no se toca nada de la barra: todo el tiempo es para el trazo
+  let abajo = false, pend = false;
+  d.addEventListener('pointerdown', () => { abajo = true; }, true);
+  const fin = () => { abajo = false; if (pend) { pend = false; setTimeout(() => { if (m === modo) sincronizar(); }, 30); } };
+  d.addEventListener('pointerup', fin, true); d.addEventListener('pointercancel', fin, true);
+  const ob = new MutationObserver(() => { if (abajo) { pend = true; return; } if (cola) return; cola = requestAnimationFrame(() => { cola = null; if (m === modo) { sincronizar(); } }); });
+  ob.observe(d.body, { subtree: true, attributes: true, attributeFilter: ['class','disabled','style'], childList: true });
+  observadores.push(ob);
+}
+
+/* ===================== BARRA DE HERRAMIENTAS ===================== */
+let firma = '';
+function botonesDe(m){
+  const d = docDe(m); if (!d) return [];
+  if (m === 'oxen') return T_OXEN.map(x => x === 0 || x === '*' ? x : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) });
+  const lista = [...T_FLEXIO_ARRIBA.map(x => x === 0 ? 0 : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) })];
+  const vistos = new Set();
+  d.querySelectorAll('#herramientas > *').forEach(b => {
+    if (b.classList.contains('sep')) return lista.push(0);
+    const h = b.dataset.h; if (!h || OMITIR_3D.includes(h)) return;
+    const k = DE_GRUPO[h];
+    if (k) { if (vistos.has(k)) return; vistos.add(k); const a = d.querySelector('#herramientas [data-h="' + actualDe(k) + '"]') || b; return lista.push({ id: 'g:' + k, nombre: GRUPOS_3D[k][0], el: a, grupo: k }); }
+    lista.push({ id: 'h:' + h, nombre: (b.title || h).replace(/\s*\(.*\)\s*$/, ''), el: b });
+  });
+  return lista.concat(T_FLEXIO_ABAJO.map(x => x === 0 || x === '*' ? x : x[0].startsWith('x:') ? { id: x[0], nombre: x[1], el: true, propio: true } : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) }));
+}
+function enEditor(m){ const d = docDe(m); if (!d) return false; const e = d.getElementById('editor'); return !!e && !e.classList.contains('oculto'); }
+function pintarHerramientas(){
+  const t = $('tools');
+  if (modo === 'lam') { t.innerHTML = ''; firma = 'lam'; return; }
+  const ed = enEditor(modo);
+  // en la galería de proyectos la barra queda vacía; en el editor aparecen todas las herramientas
+  const vis = ed ? botonesDe(modo).filter(x => x === 0 || x === '*' || x.el) : [];
+  const f = modo + '|' + ed + '|' + vis.map(x => x && x.id || x).join(',');
+  if (f === firma) return sincronizar();
+  firma = f;
+  t.innerHTML = '';
+  let k = 0;
+  vis.forEach(x => {
+    if (x === 0) { if (t.lastChild && !t.lastChild.classList.contains('sep')) { const s = document.createElement('div'); s.className = 'sep'; t.appendChild(s); } return; }
+    if (x === '*') { const r = document.createElement('div'); r.className = 'relleno'; t.appendChild(r); return; }
+    const b = document.createElement('button');
+    b.className = 'tool'; b.dataset.id = x.id; b.setAttribute('aria-label', x.nombre); b.dataset.tip = x.nombre; b.style.animationDelay = (k++ * 18) + 'ms';
+    if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
+    else if (x.id === 'x:capas') b.innerHTML = ICO_CAPAS;
+    else if (x.id === 'x:escalera') b.innerHTML = ICO_ESCALERA;
+    else if (x.id === 'x:sol') b.innerHTML = ICO_SOL;
+    else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
+    else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
+    else b.innerHTML = x.el.innerHTML;
+    if (x.grupo) { b.classList.add('grupo'); b.dataset.cur = actualDe(x.grupo); }
+    b.onclick = () => {
+      if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); if (x.id === 'x:escalera') return pedirEscalera(); if (x.id === 'x:sol') return alternarSol();
+      if (x.grupo && b.classList.contains('on')) return abrirGrupo(b, x.grupo); // ya activo: elegir otra del grupo
+      const el = refrescar(x); if (el) { const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b); sincronizar(); }); }
+    };
+    if (x.grupo) { let lp = null; b.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = 'ya'; abrirGrupo(b, x.grupo); }, 450); }); b.addEventListener('pointerup', e => { if (lp === 'ya') { e.preventDefault(); b.dataset.saltar = '1'; } clearTimeout(lp); lp = null; }); b.addEventListener('click', e => { if (b.dataset.saltar) { e.stopImmediatePropagation(); delete b.dataset.saltar; } }, true); }
+    t.appendChild(b);
+  });
+  ajustarBarra();
+  sincronizar();
+}
+// dos columnas solo si hace falta (tablet en horizontal con muchas herramientas)
+function ajustarBarra(){
+  const t = $('tools'); t.classList.remove('compacta');
+  if (t.children.length && t.scrollHeight > t.clientHeight + 2) t.classList.add('compacta');
+}
+addEventListener('resize', () => requestAnimationFrame(ajustarBarra));
+// menús del motor (las tres líneas, vistas, acciones…): salen al lado del botón que tocaste, no al otro extremo
+const SEL_FLOT = '.menu, .panel, .pop';
+function flotantesAbiertos(){ const d = docDe(modo); if (!d) return new Set(); return new Set([...d.querySelectorAll(SEL_FLOT)].filter(e => !e.classList.contains('oculto') && e.offsetParent !== null)); }
+function anclarNuevos(antes, btn){
+  const d = docDe(modo); if (!d) return;
+  const nuevos = [...d.querySelectorAll(SEL_FLOT)].filter(e => !antes.has(e) && !e.classList.contains('oculto') && e.offsetParent !== null && !e.closest('#herramientas,#lateral,.lateral,#biblio'));
+  if (!nuevos.length) return;
+  const st = document.querySelector('.stage').getBoundingClientRect(), r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
+  for (const e of nuevos) {
+    const h = e.offsetHeight, top = Math.max(8, Math.min(r.top - st.top - 6, st.height - h - 8));
+    const S = e.style; S.setProperty('position', 'fixed', 'important'); S.setProperty('top', top + 'px', 'important'); S.setProperty('bottom', 'auto', 'important'); S.setProperty('transform', 'none', 'important');
+    if (zurdo) { S.setProperty('right', '8px', 'important'); S.setProperty('left', 'auto', 'important'); }
+    else { S.setProperty('left', '8px', 'important'); S.setProperty('right', 'auto', 'important'); }
+  }
+}
+function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('g:')) return d.querySelector('#herramientas [data-h="' + actualDe(x.id.slice(2)) + '"]'); if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
+function sincronizar(){
+  if (modo === 'lam') return;
+  const d = docDe(modo); if (!d) return;
+  // ¿cambió de galería a editor (o se rehizo la lista de herramientas)?
+  const ed = enEditor(modo);
+  if (!firma.startsWith(modo + '|' + ed + '|')) return pintarHerramientas();
+  if (modo === 'flexio' && ed) { const n = d.querySelectorAll('#herramientas [data-h]').length; if (n && !firma.includes('h:')) return pintarHerramientas(); }
+  $('tools').querySelectorAll('.tool').forEach(b => {
+    if (b.dataset.id.startsWith('x:')) return;
+    if (b.dataset.id.startsWith('g:')) {
+      // si se eligió otra herramienta del grupo (por ejemplo desde el teclado), el botón la muestra
+      const k = b.dataset.id.slice(2), on = GRUPOS_3D[k][1].find(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); return e && e.classList.contains('on'); });
+      if (on && on !== b.dataset.cur) { grupoActual[k] = on; b.dataset.cur = on; const e = d.querySelector('#herramientas [data-h="' + on + '"]'); b.innerHTML = e.innerHTML; }
+      b.classList.toggle('on', !!on); return;
+    }
+    const el = refrescar({ id: b.dataset.id }); if (!el) return;
+    b.classList.toggle('on', el.classList.contains('activo') || el.classList.contains('on'));
+    b.disabled = !!el.disabled;
+    b.classList.toggle('oculto', el.classList.contains('oculto'));
+    if (b.dataset.id === 'bColor') { const c = d.getElementById('colorActual'); if (c) b.querySelector('.sw').style.background = c.style.background || getComputedStyle(c).backgroundColor; }
+  });
+  flotantes();
+  // nombre del proyecto abierto
+  try {
+    const w = winDe(modo);
+    const n = modo === 'oxen' ? w.eval('typeof doc!=="undefined"&&doc?doc.nombre:""') : (w.R3D && w.R3D.nombre && w.R3D.nombre());
+    $('proyecto').textContent = ed && n ? n : (modo === 'oxen' ? 'Mis bocetos' : 'Mis modelos');
+  } catch (e) {}
+}
+// nombre de cada herramienta al dejar el dedo o pasar el mouse
+(function(){
+  let tm = null;
+  const ver = b => { const r = b.getBoundingClientRect(); const t = $('tip'); t.textContent = b.dataset.tip; t.style.left = (r.right + 10) + 'px'; t.style.top = (r.top + r.height / 2 - 14) + 'px'; t.classList.add('on'); };
+  $('tools').addEventListener('pointerover', e => { const b = e.target.closest('.tool'); if (b && e.pointerType === 'mouse') ver(b); });
+  $('tools').addEventListener('pointerout', () => $('tip').classList.remove('on'));
+  $('tools').addEventListener('pointerdown', e => { const b = e.target.closest('.tool'); clearTimeout(tm); if (b && e.pointerType !== 'mouse') tm = setTimeout(() => ver(b), 420); });
+  addEventListener('pointerup', () => { clearTimeout(tm); setTimeout(() => $('tip').classList.remove('on'), 700); });
+})();
+
+function abrirGrupo(btn, k){
+  cerrarGrupo(); $('tip').classList.remove('on'); const d = docDe('flexio'); if (!d) return;
+  const fl = document.createElement('div'); fl.className = 'flyout'; fl.id = 'flyout';
+  fl.innerHTML = GRUPOS_3D[k][1].map(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); if (!e) return ''; const nom = (e.title || h).replace(/\s*\(.*\)\s*$/, ''); return `<button data-h="${h}" class="${h === actualDe(k) ? 'on' : ''}">${e.innerHTML}<span>${nom}</span></button>`; }).join('');
+  document.body.appendChild(fl);
+  const r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
+  fl.style.top = Math.min(r.top, innerHeight - fl.offsetHeight - 10) + 'px';
+  fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
+  fl.onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; grupoActual[k] = b.dataset.h; try { localStorage.setItem('arkipro-grupos', JSON.stringify(grupoActual)); } catch (x) {} const el = d.querySelector('#herramientas [data-h="' + b.dataset.h + '"]'); btn.dataset.cur = b.dataset.h; btn.innerHTML = el.innerHTML; el.click(); cerrarGrupo(); requestAnimationFrame(sincronizar); };
+  setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
+}
+function cerrarFuera(e){ if (!e.target.closest('#flyout')) cerrarGrupo(); }
+function cerrarGrupo(){ const f = $('flyout'); if (f) f.remove(); removeEventListener('pointerdown', cerrarFuera, true); }
+
+/* ===================== BOTONES SUELTOS: deshacer, rehacer y notas ===================== */
+function flotantes(){
+  const ed = modo !== 'lam' && enEditor(modo), d = docDe(modo);
+  $('hist').classList.toggle('oculto', !ed);
+  $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
+  const ed3 = ed && modo === 'flexio';
+  $('vbar').classList.toggle('oculto', !ed3); $('chipCapa').classList.toggle('oculto', !ed3 || !$('pCapas').classList.contains('oculto')); if (ed3) pintarChipCapa(); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); $('pSol').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
+  if (!ed || !d) return;
+  const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
+  $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
+  const n = d.getElementById('bNotas'); if (n) $('fNotas').classList.toggle('on', n.classList.contains('activo'));
+}
+const tocar = id => { const d = docDe(modo), el = d && d.getElementById(id); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
+$('fDes').onclick = () => tocar('bDeshacer');
+$('fReh').onclick = () => tocar('bRehacer');
+$('fNotas').onclick = () => tocar('bNotas');
+
+/* ===================== DIESTRO O ZURDO ===================== */
+let mano = 'diestro'; try { mano = localStorage.getItem('arkipro-mano') || 'diestro'; } catch (e) {}
+// nube: cada boceto y modelo se respalda en tu cuenta RAIKI; aquí ves, subes o traes de otro equipo
+function abrirNube(){
+  try {
+    if (modo === 'flexio') { const r = R3(); if (r && r.nube) return r.nube(); }
+    const w = winDe('oxen'); if (w && w.Nube) { if (modo !== 'oxen') ir('oxen'); return w.Nube.pantalla(); }
+  } catch (e) {}
+  aviso('La nube se está cargando, intenta en un momento');
+}
+function aplicarMano(){
+  document.body.classList.toggle('zurdo', mano === 'zurdo');
+  document.querySelectorAll('#mMano button').forEach(b => b.classList.toggle('on', b.dataset.mano === mano));
+  Object.keys(marcos).forEach(m => { const d = docDe(m); if (d) d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo'); try { winDe(m).dispatchEvent(new Event('resize')); } catch (e) {} });
+  moverPill();
+}
+document.querySelectorAll('#mMano button').forEach(b => b.onclick = e => { e.stopPropagation(); mano = b.dataset.mano; try { localStorage.setItem('arkipro-mano', mano); } catch (x) {} aplicarMano(); aviso(mano === 'zurdo' ? 'Listo: herramientas a la derecha, para zurdos' : 'Listo: herramientas a la izquierda, para diestros'); });
+
+/* ===================== DEL BOCETO AL 3D ===================== */
+// ¿el boceto abierto tiene algo que se pueda modelar? (hojas a escala: planta, levantamiento, corte)
+// al pasar al 3D: si el modelo abierto salió de este boceto y el boceto cambió, ofrece actualizar; si no, ofrece traerlo
+let modoBanner = 'traer';
+async function ofrecerBoceto(){
+  const n = bocetoModelable(); if (!n) return;
+  let mu = null; try { mu = winDe('oxen').eval('murosModelo()'); } catch (e) {}
+  const r = R3(), o = r && enEditor('flexio') && r.origen && r.origen();
+  if (o && mu && !mu.error && o.id === mu.id) {
+    if (r.firmaMuros(mu) === o.firma) return; // el 3D ya está al día
+    modoBanner = 'actualizar'; $('banTit').textContent = 'Cambiaste «' + n + '» en el boceto';
+    $('banTxt').textContent = 'Actualiza los muros, puertas y ventanas del 3D. Lo que agregaste tú se queda.'; $('banSi').textContent = 'Actualizar 3D';
+  } else {
+    if (yaTraidos.has(n)) return;
+    modoBanner = 'traer'; $('banTit').textContent = '¿Traer «' + n + '» del boceto?';
+    $('banTxt').textContent = 'Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.'; $('banSi').textContent = 'Importar dibujo del boceto';
+  }
+  $('banImp').classList.remove('oculto');
+}
+function bocetoModelable(){
+  const w = winDe('oxen'); if (!w || !enEditor('oxen')) return null;
+  try { return w.eval('typeof aEscala==="function"&&aEscala()&&doc?doc.nombre||"Boceto":null'); } catch (e) { return null; }
+}
+async function esperarR3D(){ for (let i = 0; i < 80; i++) { const w = winDe('flexio'); if (w && w.R3D && w.R3D.importarPlano) return w; await new Promise(r => setTimeout(r, 150)); } return null; }
+const yaTraidos = new Set();
+async function importarBoceto(){
+  const desdeAviso = modoBanner === 'actualizar' && !$('banImp').classList.contains('oculto');
+  $('banImp').classList.add('oculto'); modoBanner = 'traer';
+  const wo = winDe('oxen');
+  if (!wo || !enEditor('oxen')) { aviso('Abre en Boceto una hoja de planta o levantamiento, y vuelve aquí'); return; }
+  // con muros: se levantan en 3D a la altura que escribes; sin muros: se traen las líneas del plano
+  let mu; try { mu = wo.eval('murosModelo()'); } catch (e) { mu = { error: 'x' }; }
+  if (mu && !mu.error) {
+    const r0 = R3(), o = r0 && enEditor('flexio') && r0.origen && r0.origen();
+    const mismo = o && o.id === mu.id;
+    const alt = mismo && desdeAviso ? o.alt : await pedirAlturas(mu, mismo ? o.alt : null); if (!alt) return;
+    if (modo !== 'flexio') ir('flexio');
+    const wf = await esperarR3D(); if (!wf) { aviso('El modelo 3D todavía está cargando. Intenta otra vez.'); return; }
+    yaTraidos.add(mu.nombre);
+    await wf.R3D.levantarMuros(mu, alt); pintarCapas(); return;
+  }
+  let r; try { r = wo.eval('dxfTexto()'); } catch (e) { r = { error: 'No se pudo leer el dibujo del boceto' }; }
+  if (!r || r.error) { aviso(r ? r.error : 'No se pudo leer el dibujo'); return; }
+  if (modo !== 'flexio') ir('flexio');
+  const wf = await esperarR3D(); if (!wf) { aviso('El modelo 3D todavía está cargando. Intenta otra vez.'); return; }
+  yaTraidos.add(r.nombre || 'Boceto');
+  const bytes = new TextEncoder().encode(r.txt);
+  await wf.R3D.importarPlano({ name: (r.nombre || 'Boceto') + '.dxf', arrayBuffer: async () => bytes.buffer }, 'dxf');
+}
+// alturas escritas a mano (se recuerdan para la próxima vez)
+function pedirAlturas(mu, previas){
+  let ult = { h: 2.6, hp: 2.1, alf: 0.9, aberturas: true, piso: true, techo: false }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-alturas') || '{}')); } catch (e) {}
+  if (previas) Object.assign(ult, previas);
+  const chk = (id, t, v) => `<label class="chk"><span>${t}</span><input id="${id}" type="checkbox"${v ? ' checked' : ''}></label>`;
+  const nv = mu.muros.reduce((a, w) => a + w.huecos.length, 0);
+  const campo = (id, t, sub, v) => `<label><span>${t}<small>${sub}</small></span><span class="med"><input id="${id}" type="text" inputmode="decimal" value="${v.toFixed(2)}"> m</span></label>`;
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm" role="dialog" aria-labelledby="dmT"><h3 id="dmT">Levantar ${mu.muros.length} muro${mu.muros.length > 1 ? 's' : ''} en 3D</h3>
+    <p>Escribe las alturas. Después puedes cambiar un muro con Empujar y escribiendo la medida.</p>
+    ${campo('aH', 'Altura de muros', 'Desde el piso', ult.h)}
+    ${nv ? campo('aP', 'Altura de puertas', 'Dintel de puertas y ventanas', ult.hp) + campo('aA', 'Alféizar de ventanas', 'Muro bajo la ventana', ult.alf) : ''}
+    <div class="chks">${nv ? chk('aAb', 'Poner puertas y ventanas', ult.aberturas) : ''}${chk('aPi', 'Piso', ult.piso)}${chk('aTe', 'Losa de techo', ult.techo)}</div>
+    <div class="fila"><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi">Levantar muros</button></div></div>`;
+  document.body.appendChild(velo);
+  const i = $('aH'); setTimeout(() => { i.focus(); i.select(); }, 30);
+  return new Promise(res => {
+    const fin = v => { velo.remove(); res(v); };
+    const leer = id => { const el = $(id); if (!el) return null; const n = parseFloat(el.value.replace(',', '.').replace(/[^\d.]/g, '')); return n > 0 && n < 50 ? n : NaN; };
+    const ok = () => {
+      const c = id => { const el = $(id); return el ? el.checked : !!ult[{ aAb: 'aberturas', aPi: 'piso', aTe: 'techo' }[id]]; };
+      const v = { h: leer('aH'), hp: leer('aP') ?? ult.hp, alf: leer('aA') ?? ult.alf, aberturas: c('aAb'), piso: c('aPi'), techo: c('aTe') };
+      if (Number.isNaN(v.h) || Number.isNaN(v.hp) || Number.isNaN(v.alf)) return aviso('Escribe medidas en metros, por ejemplo 2.60');
+      if (v.hp >= v.h) return aviso('La altura de puertas tiene que ser menor que la de los muros');
+      if (v.alf >= v.hp) return aviso('El alféizar tiene que ser menor que la altura de puertas');
+      try { localStorage.setItem('arkipro-alturas', JSON.stringify(v)); } catch (e) {}
+      fin(v);
+    };
+    $('aSi').onclick = ok; $('aNo').onclick = () => fin(null);
+    velo.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') fin(null); });
+    velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(null); });
+  });
+}
+
+/* ===================== 3D: SOL Y SOMBRAS ===================== */
+let sol = { on: false, hora: 10, dec: -23, norte: 0, lat: -12 };
+try { Object.assign(sol, JSON.parse(localStorage.getItem('arkipro-sol') || '{}')); } catch (e) {}
+function alternarSol(){
+  const p = $('pSol'); p.classList.toggle('oculto');
+  if (!p.classList.contains('oculto')) { if (!sol.on) { sol.on = true; } pintarSol(); aplicarSol(); }
+  marcarSolBtn();
+}
+function marcarSolBtn(){ $('vbar').querySelector('.vsol').classList.toggle('encendido', sol.on); }
+function pintarSol(){
+  $('solOn').checked = sol.on; $('solHora').value = sol.hora; $('solMes').value = String(sol.dec); $('solNorte').value = sol.norte; $('solLat').value = sol.lat;
+  const h = Math.floor(sol.hora), mi = Math.round((sol.hora - h) * 60);
+  $('solHoraT').textContent = h + ':' + String(mi).padStart(2, '0'); $('solNorteT').textContent = sol.norte + '°'; $('solLatT').textContent = sol.lat + '°' + (sol.lat === -12 ? ' (Lima)' : '');
+}
+function aplicarSol(){
+  const r = R3(); if (!r || !r.sol) return;
+  r.sol(sol.on ? { hora: sol.hora, dec: sol.dec, norte: sol.norte, lat: sol.lat } : null);
+  try { localStorage.setItem('arkipro-sol', JSON.stringify(sol)); } catch (e) {}
+  marcarSolBtn();
+}
+$('pSol').addEventListener('input', () => { sol.on = $('solOn').checked; sol.hora = +$('solHora').value; sol.dec = +$('solMes').value; sol.norte = +$('solNorte').value; sol.lat = +$('solLat').value; pintarSol(); aplicarSol(); });
+
+/* ===================== 3D: ESCALERA ===================== */
+function pedirEscalera(){
+  const r = R3(); if (!r || !r.escalera) return;
+  let ult = { alto: 2.8, ancho: 0.9, paso: 0.25 }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-escalera') || '{}')); } catch (e) {}
+  const campo = (id, t, sub, v) => `<label><span>${t}<small>${sub}</small></span><span class="med"><input id="${id}" type="text" inputmode="decimal" value="${v.toFixed(2)}"> m</span></label>`;
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm" role="dialog" aria-labelledby="deT"><h3 id="deT">Escalera recta</h3>
+    <p>Escribe las medidas. Los contrapasos salen todos iguales.</p>
+    ${campo('eA', 'Altura a subir', 'De piso a piso terminado', ult.alto)}${campo('eW', 'Ancho', 'Mínimo 0.90 en vivienda', ult.ancho)}${campo('eP', 'Paso (huella)', 'Lo cómodo: 0.25 a 0.30', ult.paso)}
+    <p id="eRes" style="margin:10px 0 0"></p>
+    <div class="fila"><button class="btn" id="eNo">Cancelar</button><button class="btn pri" id="eSi">Crear escalera</button></div></div>`;
+  document.body.appendChild(velo);
+  const leer = id => parseFloat($(id).value.replace(',', '.'));
+  const calc = () => {
+    const a = leer('eA'), p = leer('eP'); if (!(a > 0 && p > 0)) { $('eRes').textContent = ''; return null; }
+    const n = Math.max(2, Math.round(a / 0.175)), cp = a / n, bl = 2 * cp + p;
+    $('eRes').innerHTML = `<b>${n} contrapasos de ${(cp * 100).toFixed(1)} cm</b> · largo ${(n * p).toFixed(2)} m · 2CP+P = ${(bl * 100).toFixed(0)} cm ${bl >= 0.6 && bl <= 0.64 ? '(cómoda)' : '(lo cómodo es 60 a 64 cm)'}`;
+    return true;
+  };
+  velo.addEventListener('input', calc); calc();
+  const fin = () => velo.remove();
+  $('eNo').onclick = fin; velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(); });
+  $('eSi').onclick = () => {
+    const v = { alto: leer('eA'), ancho: leer('eW'), paso: leer('eP') };
+    if (!(v.alto > 0.3 && v.alto < 20 && v.ancho > 0.3 && v.paso > 0.15 && v.paso < 0.6)) return aviso('Revisa las medidas: alto, ancho y paso en metros');
+    try { localStorage.setItem('arkipro-escalera', JSON.stringify(v)); } catch (e) {}
+    fin(); r.escalera(v);
+  };
+}
+
+/* ===================== 3D: VISTAS (3D, planta, cortes, elevaciones) ===================== */
+const R3 = () => { const w = winDe('flexio'); return w && w.R3D; };
+document.querySelectorAll('#vbar button').forEach(b => b.onclick = () => {
+  const r = R3(); if (!r) return; const v = b.dataset.v;
+  if (v === 'sol') return alternarSol();
+  $('pElev').classList.toggle('oculto', v !== 'elev' || !$('pElev').classList.contains('oculto'));
+  if (v === '3d') r.ver3d();
+  else if (v === 'planta') r.cortePreset('planta');
+  else if (v === 'corte') { const d = docDe('flexio'), p = d && d.getElementById('pCortes'); if (p && p.classList.contains('oculto')) d.getElementById('bCortes').click(); }
+  setTimeout(marcarVista, 60);
+});
+document.querySelectorAll('#pElev button').forEach(b => b.onclick = () => { const r = R3(); if (r) r.elevacion(b.dataset.e); $('pElev').classList.add('oculto'); setTimeout(marcarVista, 60); });
+function marcarVista(){
+  const r = R3(); if (!r || !r.vistaActual) return; const v = r.vistaActual();
+  const k = v.corte ? (Math.abs(v.corte[2]) > 0.99 ? 'planta' : 'corte') : v.orto ? 'elev' : '3d';
+  document.querySelectorAll('#vbar button:not(.vsol)').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+}
+
+/* ===================== 3D: CAPAS ===================== */
+const ICO_OJO = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICO_OJO_NO = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
+const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+function cerrarFlotantes3D(t){
+  if (t && t.closest && t.closest('#pCapas,#chipCapa,#pSol,#pElev,#vbar,#bCapas,#bEscalera,#flyout,.velo')) return;
+  if (!$('pCapas').classList.contains('oculto')) alternarCapas();
+  if (!$('pSol').classList.contains('oculto')) $('pSol').classList.add('oculto');
+  $('pElev').classList.add('oculto');
+}
+document.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true);
+function cerrarCapas(){ if (!$('pCapas').classList.contains('oculto')) alternarCapas(); }
+function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); flotantes(); }
+function marcarCapasBtn(){ const d = docDe('flexio'), b = d && d.getElementById('bCapas'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
+$('capasX').onclick = alternarCapas;
+const ICO_CAND = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const ICO_CAND_NO = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
+function pintarCapas(){
+  const r = R3(), el = $('capasLista'); if (!r || !r.capas) { el.innerHTML = ''; return; }
+  const L = r.capas.lista();
+  el.innerHTML = L.map(c => `<div class="capa${c.ver ? '' : ' apagada'}${c.activa ? ' activa' : ''}" data-id="${c.id}">
+    <button class="ojo${c.ver ? ' on' : ''}" data-a="ver" aria-label="${c.ver ? 'Ocultar' : 'Mostrar'} ${esc(c.nombre)}" title="${c.ver ? 'Ocultar' : 'Mostrar'}">${c.ver ? ICO_OJO : ICO_OJO_NO}</button>
+    <button class="ac cand${c.bloq ? ' on' : ''}" data-a="bloq" aria-label="${c.bloq ? 'Desbloquear' : 'Bloquear'} ${esc(c.nombre)}" title="${c.bloq ? 'Desbloquear' : 'Bloquear (se ve, pero no se puede tocar)'}">${c.bloq ? ICO_CAND : ICO_CAND_NO}</button>
+    <div class="nom" data-a="activar" title="Toca para trabajar en esta capa · dos toques: ver solo esta"><b>${esc(c.nombre)}</b><span>${c.activa ? '<em>Trabajando aquí</em> · ' : ''}${c.cosas} ${c.cosas === 1 ? 'cosa' : 'cosas'}</span></div>
+    ${c.activa ? (c.id ? `<button class="ac" data-a="nombre" aria-label="Renombrar" title="Renombrar">${ICO_LAPIZ}</button><button class="ac" data-a="borrar" aria-label="Borrar capa" title="Borrar capa (lo que tiene pasa a General)">${ICO_BORRAR}</button>` : '')
+      : `<button class="ac" data-a="meter" aria-label="Pasar lo seleccionado a ${esc(c.nombre)}" title="Pasar lo seleccionado aquí">${ICO_METER}</button>`}
+  </div>`).join('');
+  pintarChipCapa();
+}
+function pintarChipCapa(){
+  const r = R3(); if (!r || !r.capas) return;
+  $('chipCapaNom').textContent = r.capas.activaNombre();
+}
+$('chipCapa').onclick = alternarCapas;
+$('capaTodas').onclick = () => { const r = R3(); if (r) { r.capas.todas(); pintarCapas(); } };
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+let toqueCapa = { id: null, t: 0 };
+$('capasLista').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'), fila = e.target.closest('.capa'); if (!b || !fila) return;
+  const r = R3(); if (!r) return; const id = +fila.dataset.id, c = r.capas.lista().find(x => x.id === id); if (!c) return;
+  const a = b.dataset.a;
+  if (a === 'activar') {
+    const ahora = Date.now();
+    clearTimeout(toqueCapa.cerrar);
+    if (toqueCapa.id === id && ahora - toqueCapa.t < 380) { r.capas.solo(id); aviso('Solo se ve «' + c.nombre + '». Toca «Mostrar todas» en Capas para ver el resto'); toqueCapa = { id: null, t: 0 }; pintarCapas(); cerrarCapas(); return; }
+    toqueCapa = { id, t: ahora }; if (!c.activa) { r.capas.activar(id); aviso('Trabajando en «' + c.nombre + '»'); }
+    toqueCapa.cerrar = setTimeout(cerrarCapas, 400); // espera un momento por si es doble toque
+  }
+  else if (a === 'ver') { if (r.capas.ver(id, !c.ver) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para poder ocultarla'); }
+  else if (a === 'bloq') { if (r.capas.bloquear(id, !c.bloq) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para bloquearla'); else aviso(c.bloq ? '«' + c.nombre + '» se puede tocar otra vez' : '«' + c.nombre + '» bloqueada: se ve, pero no se puede tocar'); }
+  else if (a === 'meter') { const n = r.capas.asignar(id); aviso(n ? 'Listo: pasó a «' + c.nombre + '»' : 'Primero selecciona en el modelo lo que quieres pasar a «' + c.nombre + '»'); }
+  else if (a === 'borrar') { r.capas.borrar(id); aviso('Capa borrada. Lo que tenía quedó en General'); }
+  else if (a === 'nombre') {
+    const nom = fila.querySelector('.nom'); nom.innerHTML = `<input value="${esc(c.nombre)}" aria-label="Nombre de la capa">`; const i = nom.querySelector('input'); i.focus(); i.select();
+    const fin = () => { const v = i.value.trim(); if (v) r.capas.renombrar(id, v); pintarCapas(); };
+    i.onblur = fin; i.onkeydown = ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.onblur = null; pintarCapas(); } };
+    return;
+  }
+  pintarCapas();
+});
+$('capaNueva').onclick = () => { const r = R3(); if (!r) return; r.capas.nueva(); pintarCapas(); const u = $('capasLista').querySelector('.capa.activa [data-a="nombre"]'); if (u) u.click(); };
+$('banSi').onclick = importarBoceto;
+$('banNo').onclick = () => $('banImp').classList.add('oculto');
+
+/* ===================== CAMBIO DE MODO ===================== */
+function moverPill(){ const b = document.querySelector('.modo.on'); if (!b) return; const box = $('modos').getBoundingClientRect(), r = b.getBoundingClientRect(); $('pill').style.width = r.width + 'px'; $('pill').style.transform = `translateX(${r.left - box.left - 3}px)`; }
+function ir(m){
+  const antes = modo;
+  modo = m; document.body.dataset.m = m;
+  $('banImp').classList.add('oculto');
+  if (m === 'flexio' && antes === 'oxen') ofrecerBoceto();
+  try { localStorage.setItem('arkipro-modo', m); } catch (e) {}
+  document.querySelectorAll('.modo').forEach(b => b.classList.toggle('on', b.dataset.m === m)); moverPill();
+  // solo el modo visible trabaja: el otro queda en pausa (así la tableta no se pone lenta)
+  Object.entries(marcos).forEach(([k, f]) => f.classList.toggle('on', k === m));
+  $('vLam').classList.toggle('on', m === 'lam');
+  if (m === 'lam') { $('cargando').classList.add('fuera'); pintarLamina(); $('proyecto').textContent = 'Láminas'; }
+  else if (!marcos[m]) { $('cargTxt').textContent = 'Abriendo ' + MOTOR[m].nombre + '…'; $('cargando').classList.remove('fuera'); crearMotor(m).classList.add('on'); }
+  else { $('cargando').classList.add('fuera'); try { winDe(m).dispatchEvent(new Event('resize')); } catch (e) {} }
+  $('bExportar').querySelector('span').textContent = m === 'lam' ? 'Exportar PDF' : 'Exportar';
+  firma = ''; pintarHerramientas(); flotantes();
+}
+document.querySelectorAll('.modo').forEach(b => b.onclick = () => ir(b.dataset.m));
+addEventListener('resize', moverPill);
+$('bExportar').onclick = () => {
+  if (modo === 'lam') return exportarPdf();
+  const d = docDe(modo); if (!d || !enEditor(modo)) return aviso('Abre un ' + (modo === 'oxen' ? 'boceto' : 'modelo') + ' para exportarlo');
+  const b = d.getElementById('bMenu'); if (b) b.click();
+  aviso(modo === 'oxen' ? 'Elige cómo exportar: PDF a escala, imagen o CAD (DXF)' : 'Elige cómo exportar o compartir el modelo');
+};
+
+/* ===================== LÁMINAS ===================== */
+// se guardan en este equipo (IndexedDB), con sus imágenes
+const BD = (() => {
+  let db = null;
+  const abrir = () => db ? Promise.resolve(db) : new Promise((ok, mal) => { const r = indexedDB.open('arkipro', 1); r.onupgradeneeded = () => r.result.createObjectStore('laminas', { keyPath: 'id' }); r.onsuccess = () => ok(db = r.result); r.onerror = () => mal(r.error); });
+  const tx = (modoTx, fn) => abrir().then(d => new Promise((ok, mal) => { const t = d.transaction('laminas', modoTx), s = t.objectStore('laminas'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error); }));
+  return { todas: () => tx('readonly', s => s.getAll()), poner: l => tx('readwrite', s => s.put(l)), quitar: id => tx('readwrite', s => s.delete(id)) };
+})();
+const FORMATOS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
+const DISTS = { 1: [[0, 0, 1, 1]], 2: [[0, 0, .5, 1], [.5, 0, .5, 1]], 3: [[0, 0, .59, 1], [.59, 0, .41, .5], [.59, .5, .41, .5]], 4: [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]] };
+const ESCALAS = [20, 25, 50, 75, 100, 125, 200, 250, 500, 1000];
+let LAM = [], actual = null, vpSel = 0;
+const vpVacio = () => ({ img: null, tit: '', esc: 'auto', mPorPx: null, caja: null, cotas: true, fuente: null });
+const nueva = n => ({ id: 'L' + Date.now(), num: 'A-' + String(n).padStart(2, '0'), proy: '', cont: '', autor: '', logo: null, formato: 'A3', dist: '3', vps: [vpVacio(), vpVacio(), vpVacio(), vpVacio()], creado: Date.now() });
+// láminas de la versión anterior (planta, 3D y corte fijos)
+function migrar(l){
+  if (l.vps) return l;
+  const v = [vpVacio(), vpVacio(), vpVacio(), vpVacio()];
+  if (l.planta) Object.assign(v[0], { img: l.planta, tit: 'Planta', esc: '' });
+  if (l.v3d) Object.assign(v[1], { img: l.v3d, tit: 'Vista 3D', esc: '' });
+  if (l.corte_img) Object.assign(v[2], { img: l.corte_img, tit: l.corte || 'Corte', esc: '' });
+  return Object.assign(l, { formato: 'A3', dist: '3', vps: v, cont: l.cont || '', autor: '' });
+}
+async function cargarLaminas(){
+  try { LAM = (await BD.todas()).map(migrar).sort((a, b) => a.creado - b.creado); } catch (e) { LAM = []; }
+  if (!LAM.length) { const l = nueva(1); LAM = [l]; try { await BD.poner(l); } catch (e) {} }
+  if (!actual || !LAM.find(l => l.id === actual.id)) actual = LAM[0];
+  else actual = LAM.find(l => l.id === actual.id);
+}
+async function guardarLamina(){ try { await BD.poner(actual); } catch (e) { aviso('No se pudo guardar la lámina'); } }
+const imgCache = new Map();
+const imgDe = url => { if (!url) return Promise.resolve(null); if (imgCache.has(url)) return imgCache.get(url); const p = leerImg(url); imgCache.set(url, p); if (imgCache.size > 30) imgCache.delete(imgCache.keys().next().value); return p; };
+
+// ----- geometría de la lámina (todo en mm) -----
+function marcoLamina(L){
+  const [W, H] = FORMATOS[L.formato] || FORMATOS.A3, mg = L.formato === 'A4' ? 8 : 10, rot = L.formato === 'A4' ? 16 : 20;
+  const X0 = mg, Y0 = mg, AW = W - 2 * mg, AH = H - 2 * mg - rot, g = 3;
+  const rects = (DISTS[L.dist] || DISTS[3]).map(([fx, fy, fw, fh]) => [X0 + fx * AW + g, Y0 + fy * AH + g, fw * AW - 2 * g, fh * AH - 2 * g]);
+  return { W, H, mg, rot, X0, Y0, AW, AH, rects };
+}
+// cómo va la imagen en su recuadro: { x, y, mm por píxel, escala }
+function ubicar(v, r, img){
+  const pad = 4, rw = r[2] - 2 * pad, rh = r[3] - 2 * pad - 8; // abajo queda el título
+  const c = v.caja || [0, 0, img.width, img.height], cw = Math.max(1, c[2] - c[0]), ch = Math.max(1, c[3] - c[1]);
+  let E = null, k;
+  if (v.mPorPx && v.esc !== '') {
+    if (v.esc === 'auto') { E = ESCALAS.find(e => cw * v.mPorPx * 1000 / e <= rw && ch * v.mPorPx * 1000 / e <= rh) || 1000; }
+    else E = +String(v.esc).replace('1:', '') || 50;
+    k = v.mPorPx * 1000 / E;
+  } else k = Math.min(rw / cw, rh / ch);
+  const x = r[0] + pad + (rw - cw * k) / 2 - c[0] * k, y = r[1] + pad + (rh - ch * k) / 2 - c[1] * k;
+  return { x, y, k, E, grande: E && (cw * k > rw + 0.5 || ch * k > rh + 0.5) };
+}
+// dibuja la lámina en un lienzo (mm → px con «s»)
+async function dibujarLamina(x, L, s, conSel){
+  const M = marcoLamina(L), mm = v => v * s, T = (t, px, py, tam, peso, col, al) => { x.font = `${peso || 400} ${mm(tam)}px Inter, system-ui, sans-serif`; x.fillStyle = col || '#1D2226'; x.textAlign = al || 'left'; x.fillText(t, mm(px), mm(py)); x.textAlign = 'left'; };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, mm(M.W), mm(M.H));
+  x.strokeStyle = '#1D2226'; x.lineWidth = mm(.5); x.strokeRect(mm(M.X0), mm(M.Y0), mm(M.AW), mm(M.AH + M.rot));
+  for (let i = 0; i < M.rects.length; i++) {
+    const r = M.rects[i], v = L.vps[i] || vpVacio(), img = await imgDe(v.img);
+    x.save(); x.beginPath(); x.rect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); x.clip();
+    let E = null;
+    if (img) {
+      const u = ubicar(v, r, img); E = u.E;
+      x.drawImage(img, mm(u.x), mm(u.y), mm(img.width * u.k), mm(img.height * u.k));
+      if (v.cotas && v.caja && v.mPorPx) cotasGenerales(x, v, u, s);
+      if (u.grande && conSel) T('No entra a esta escala: elige una menor', r[0] + 4, r[1] + 6, 3, 600, '#c0392b');
+    } else if (conSel) {
+      x.fillStyle = '#f4f5f2'; x.fillRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3]));
+      T('Recuadro ' + (i + 1), r[0] + r[2] / 2, r[1] + r[3] / 2 - 2, 4, 700, '#8a9196', 'center');
+      T('Elige qué poner, en el panel de la derecha', r[0] + r[2] / 2, r[1] + r[3] / 2 + 4, 3, 400, '#8a9196', 'center');
+    }
+    x.restore();
+    // título de la vista, como en un plano: nombre subrayado y escala
+    const tit = (v.tit || (img ? 'Vista ' + (i + 1) : '')).toUpperCase();
+    if (img && tit) {
+      const ty = r[1] + r[3] - 2.5; T(tit, r[0] + 4, ty, 3.4, 700);
+      x.font = `700 ${mm(3.4)}px Inter, system-ui, sans-serif`; const tw = x.measureText(tit).width / s;
+      x.lineWidth = mm(.35); x.beginPath(); x.moveTo(mm(r[0] + 4), mm(ty + 1.2)); x.lineTo(mm(r[0] + 4 + tw), mm(ty + 1.2)); x.stroke();
+      T(E ? 'ESC. 1:' + E : 'SIN ESCALA', r[0] + 7 + tw, ty, 2.6, 400, '#555');
+    }
+    if (conSel && i === vpSel) { x.strokeStyle = '#F2B33D'; x.lineWidth = Math.max(2, mm(.8)); x.strokeRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); }
+    else if (conSel) { x.strokeStyle = 'rgba(29,34,38,.18)'; x.lineWidth = 1; x.strokeRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); }
+  }
+  // rótulo
+  const ry = M.Y0 + M.AH, cols = [[.11, null], [.3, 'PROYECTO', L.proy || 'Sin nombre'], [.24, 'CONTENIDO', L.cont || '—'], [.12, 'DIBUJÓ', L.autor || '—'], [.09, 'FORMATO', L.formato], [.08, 'FECHA', new Date(L.creado).toLocaleDateString('es-PE')], [.06, 'LÁMINA', L.num]];
+  x.strokeStyle = '#1D2226'; x.lineWidth = mm(.5); x.beginPath(); x.moveTo(mm(M.X0), mm(ry)); x.lineTo(mm(M.X0 + M.AW), mm(ry)); x.stroke();
+  let cx = M.X0; const tot = cols.reduce((a, c) => a + c[0], 0);
+  for (const [f, et, val] of cols) {
+    const cw = M.AW * f / tot;
+    if (cx > M.X0) { x.lineWidth = mm(.25); x.beginPath(); x.moveTo(mm(cx), mm(ry)); x.lineTo(mm(cx), mm(ry + M.rot)); x.stroke(); }
+    if (et === null) { const lg = await imgDe(L.logo); if (lg) { const k = Math.min((cw - 4) / lg.width, (M.rot - 4) / lg.height); x.drawImage(lg, mm(cx + (cw - lg.width * k) / 2), mm(ry + (M.rot - lg.height * k) / 2), mm(lg.width * k), mm(lg.height * k)); } }
+    else {
+      T(et, cx + 2.5, ry + 5.5, 2.2, 600, '#777');
+      let t = String(val), tam = et === 'LÁMINA' ? 6 : 3.6; x.font = `700 ${mm(tam)}px Inter, system-ui, sans-serif`;
+      while (x.measureText(t).width > mm(cw - 5) && t.length > 3) t = t.slice(0, -2) + '…';
+      T(t, cx + 2.5, ry + M.rot - 5, tam, 700);
+    }
+    cx += cw;
+  }
+  return M;
+}
+// cotas generales: largo abajo y alto/ancho a la izquierda de lo dibujado
+function cotasGenerales(x, v, u, s){
+  const c = v.caja, mm = q => q * s, X = px => u.x + px * u.k, Y = py => u.y + py * u.k;
+  const x0 = X(c[0]), x1 = X(c[2]), y0 = Y(c[1]), y1 = Y(c[3]), off = 6, tk = 1.2;
+  const linea = (a, b, c2, d) => { x.beginPath(); x.moveTo(mm(a), mm(b)); x.lineTo(mm(c2), mm(d)); x.stroke(); };
+  const tic = (px, py) => linea(px - tk, py + tk, px + tk, py - tk);
+  x.strokeStyle = '#1D2226'; x.fillStyle = '#1D2226'; x.lineWidth = mm(.2);
+  const yh = y1 + off; linea(x0, y1 + 1, x0, yh + 1.5); linea(x1, y1 + 1, x1, yh + 1.5); linea(x0 - 1.5, yh, x1 + 1.5, yh); tic(x0, yh); tic(x1, yh);
+  x.font = `${mm(2.8)}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.fillText(((c[2] - c[0]) * v.mPorPx).toFixed(2), mm((x0 + x1) / 2), mm(yh - 1)); 
+  const xv = x0 - off; linea(x0 - 1, y0, xv - 1.5, y0); linea(x0 - 1, y1, xv - 1.5, y1); linea(xv, y0 - 1.5, xv, y1 + 1.5); tic(xv, y0); tic(xv, y1);
+  x.save(); x.translate(mm(xv - 1), mm((y0 + y1) / 2)); x.rotate(-Math.PI / 2); x.fillText(((c[3] - c[1]) * v.mPorPx).toFixed(2), 0, 0); x.restore(); x.textAlign = 'left';
+}
+
+// ----- pantalla -----
+let rectsPx = [];
+async function pintarLamina(){
+  await cargarLaminas();
+  if (vpSel >= (DISTS[actual.dist] || DISTS[3]).length) vpSel = 0;
+  $('pags').innerHTML = LAM.map(l => `<button class="pag${l.id === actual.id ? ' on' : ''}" data-id="${l.id}">${l.num}</button>`).join('') + '<button class="pag mas" id="pagMas" aria-label="Nueva lámina">+</button>';
+  $('pags').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { actual = LAM.find(l => l.id === b.dataset.id); vpSel = 0; pintarLamina(); });
+  $('pagMas').onclick = async () => { const l = nueva(LAM.length + 1); Object.assign(l, { proy: actual.proy, logo: actual.logo, autor: actual.autor, formato: actual.formato }); LAM.push(l); actual = l; vpSel = 0; await guardarLamina(); pintarLamina(); };
+  document.querySelectorAll('#segFormato button').forEach(b => b.classList.toggle('on', b.dataset.v === actual.formato));
+  document.querySelectorAll('#segDist button').forEach(b => b.classList.toggle('on', b.dataset.v === String(actual.dist)));
+  $('fProy').value = actual.proy || ''; $('fCont').value = actual.cont || ''; $('fAutor').value = actual.autor || '';
+  pintarPanelVp(); await pintarHoja();
+}
+async function pintarHoja(){
+  const cv = $('hojaCv'), L = actual, [W, H] = FORMATOS[L.formato] || FORMATOS.A3;
+  const cssW = $('hojaWrap').clientWidth || 1000, dpr = Math.min(2, devicePixelRatio || 1), s = cssW * dpr / W;
+  cv.width = Math.round(W * s); cv.height = Math.round(H * s); cv.style.height = (cssW * H / W) + 'px';
+  const M = await dibujarLamina(cv.getContext('2d'), L, s, true);
+  rectsPx = M.rects.map(r => r.map(q => q * s / dpr));
+}
+$('hojaCv').onclick = e => {
+  const b = $('hojaCv').getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
+  const i = rectsPx.findIndex(r => px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]);
+  if (i >= 0 && i !== vpSel) { vpSel = i; pintarPanelVp(); pintarHoja(); }
+};
+addEventListener('resize', () => { if (modo === 'lam' && actual) pintarHoja(); });
+async function pintarPanelVp(){
+  const v = actual.vps[vpSel] || (actual.vps[vpSel] = vpVacio());
+  $('vpN').textContent = vpSel + 1; $('vTit').value = v.tit || '';
+  $('vEsc').innerHTML = (v.mPorPx ? `<option value="auto">Automática (la mayor que entra)</option>${ESCALAS.map(e => `<option value="1:${e}">1:${e}</option>`).join('')}` : '') + '<option value="">Ajustar al recuadro (sin escala)</option>';
+  $('vEsc').value = v.mPorPx ? (v.esc || '') : ''; $('vEsc').disabled = !v.img;
+  $('vCotas').checked = !!v.cotas; $('vCotas').disabled = !(v.caja && v.mPorPx); $('vCotas').parentElement.style.opacity = v.caja && v.mPorPx ? 1 : .45;
+  $('vNota').textContent = !v.img ? 'Este recuadro está vacío.' : v.mPorPx ? 'Imagen a escala real.' : 'Esta imagen no tiene escala: pon en Modelo 3D una planta, un corte o una elevación (vista paralela) para tenerla a escala.';
+  // vistas guardadas del modelo (planta, cortes, elevaciones)
+  const r = R3(), L = r && r.escenas && enEditor('flexio') ? r.escenas() : [];
+  $('tEscenas').innerHTML = L.length ? '<div class="et2">Vistas guardadas del modelo</div>' + L.map(e => `<button class="vpbtn esc" data-esc="${e.id}"><i></i><div><b>${esc(e.nombre)}</b><span>${e.orto ? 'A escala' : 'En perspectiva'}</span></div></button>`).join('') : '<p class="nota">Abre un modelo en Modelo 3D y crea planta, cortes o elevaciones con la barra de arriba: aparecerán aquí para ponerlos a escala.</p>';
+  $('tEscenas').querySelectorAll('[data-esc]').forEach(b => b.onclick = () => tomar3d(+b.dataset.esc, b.querySelector('b').textContent));
+}
+document.querySelectorAll('#segFormato button').forEach(b => b.onclick = async () => { actual.formato = b.dataset.v; await guardarLamina(); pintarLamina(); });
+document.querySelectorAll('#segDist button').forEach(b => b.onclick = async () => { actual.dist = b.dataset.v; while (actual.vps.length < 4) actual.vps.push(vpVacio()); await guardarLamina(); pintarLamina(); });
+const vpAct = () => actual.vps[vpSel];
+$('vTit').oninput = () => { vpAct().tit = $('vTit').value; clearTimeout($('vTit')._t); $('vTit')._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 250); };
+$('vEsc').onchange = async () => { vpAct().esc = $('vEsc').value; await guardarLamina(); pintarHoja(); };
+$('vCotas').onchange = async () => { vpAct().cotas = $('vCotas').checked; await guardarLamina(); pintarHoja(); };
+$('vQuitar').onclick = async () => { actual.vps[vpSel] = vpVacio(); await guardarLamina(); pintarLamina(); };
+[['fProy','proy'],['fCont','cont'],['fAutor','autor']].forEach(([id, k]) => $(id).oninput = () => { actual[k] = $(id).value; clearTimeout($(id)._t); $(id)._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 300); });
+$('bLogo').onclick = () => $('fLogo').click();
+$('fLogo').onchange = async () => { const f = $('fLogo').files[0]; if (!f) return; actual.logo = await reducir(await leerImg(f), 500, 'image/png'); await guardarLamina(); pintarHoja(); };
+$('bBorrarLam').onclick = async () => { if (!confirm('¿Borrar la lámina ' + actual.num + '?')) return; await BD.quitar(actual.id); actual = null; pintarLamina(); };
+const leerImg = f => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = typeof f === 'string' ? f : URL.createObjectURL(f); });
+function reducir(img, max, tipo){ const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); const x = c.getContext('2d'); if (tipo !== 'image/png') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(tipo, .92); }
+// boceto abierto: imagen a la escala del dibujo
+$('tBoceto').onclick = async () => {
+  try {
+    const w = winDe('oxen');
+    if (!w || !enEditor('oxen')) { aviso('Primero abre un boceto en Boceto'); return ir('oxen'); }
+    const k = w.eval('Math.min(2, 3000 / Math.max(doc.w, doc.h))'), cv = w.eval(`componer(${k})`);
+    const escala = w.eval('typeof aEscala==="function"&&aEscala()'), pm = escala ? w.eval('pxDeMetros(1)') : null;
+    const v = vpAct();
+    Object.assign(v, { img: cv.toDataURL('image/jpeg', .92), mPorPx: pm ? 1 / (pm * k) : null, caja: null, cotas: false, fuente: 'boceto', tit: v.tit || w.eval('doc.nombre') || 'Planta' });
+    if (pm) { const e = w.eval('doc.escala'); v.esc = e ? '1:' + e : 'auto'; } else v.esc = '';
+    if (v.esc && v.esc !== 'auto') { const im = await leerImg(v.img), u = ubicar(v, marcoLamina(actual).rects[vpSel], im); if (u.grande) v.esc = 'auto'; } // si no entra a su escala, la mayor que entre
+    await guardarLamina(); pintarLamina(); aviso('Boceto puesto en el recuadro ' + (vpSel + 1));
+  } catch (e) { console.error(e); aviso('No se pudo tomar el boceto. Ábrelo otra vez e intenta de nuevo.'); }
+};
+$('t3d').onclick = () => tomar3d(0, '');
+async function tomar3d(escena, nombre){
+  try {
+    const r = R3();
+    if (!r || !enEditor('flexio')) { aviso('Primero abre un modelo en Modelo 3D'); return ir('flexio'); }
+    // el 3D tiene que tener su tamaño para dibujar: se muestra invisible un momento
+    const marco = marcos.flexio, oculto = marco && !marco.classList.contains('on');
+    if (oculto) { marco.style.visibility = 'hidden'; marco.classList.add('on'); try { winDe('flexio').dispatchEvent(new Event('resize')); } catch (e) {} for (let k = 0; k < 3; k++) await new Promise(q => requestAnimationFrame(q)); }
+    let info; try { info = await r.capturaVista(escena || 0, 2000); } finally { if (oculto) { marco.classList.remove('on'); marco.style.visibility = ''; } }
+    const url = await reducir(await leerImg(info.blob), 2000, 'image/jpeg');
+    const v = vpAct();
+    Object.assign(v, { img: url, mPorPx: info.mPorPx, caja: info.caja || null, cotas: !!info.caja, fuente: { escena }, esc: info.mPorPx ? 'auto' : '', tit: nombre || v.tit || (info.orto ? 'Vista' : 'Vista 3D') });
+    await guardarLamina(); pintarLamina(); aviso((nombre || 'Vista') + ' puesta en el recuadro ' + (vpSel + 1));
+  } catch (e) { console.error(e); aviso('No se pudo tomar la vista. Ábrela otra vez e intenta de nuevo.'); }
+}
+// DXF del recuadro: del boceto, sus muros y cotas; del 3D, las líneas de esa vista por capas
+$('bDxf').onclick = async () => {
+  const v = vpAct(); if (!v || !v.img) return aviso('Primero pon una vista en el recuadro');
+  try {
+    let txt = null, nom = (v.tit || 'Vista').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'Vista';
+    if (v.fuente === 'boceto') { const w = winDe('oxen'); const r = w && enEditor('oxen') ? w.eval('dxfTexto()') : { error: 'Abre ese boceto en Boceto y vuelve' }; if (r.error) return aviso(r.error); txt = r.txt; }
+    else { const r = R3(); if (!r || !enEditor('flexio')) return aviso('Abre el modelo en Modelo 3D y vuelve'); txt = r.dxfVista(v.fuente && v.fuente.escena || 0); if (!txt) return aviso('Esa vista no tiene líneas para pasar a CAD'); }
+    await entregar(new Blob([txt], { type: 'application/dxf' }), nom.replace(/\s+/g, '_') + '.dxf');
+  } catch (e) { console.error(e); aviso('No se pudo crear el DXF'); }
+};
+// ----- PDF (una o varias láminas, cada una en su formato) -----
+async function pdfDe(laminas){
+  const enc = new TextEncoder(), partes = [], ofs = []; let n = 0;
+  const poner = v => { const b = typeof v === 'string' ? enc.encode(v) : v; partes.push(b); n += b.length; };
+  const obj = (i, cuerpo) => { ofs[i] = n; poner(`${i} 0 obj\n`); cuerpo(); poner('\nendobj\n'); };
+  poner('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const N = laminas.length, kids = laminas.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  obj(1, () => poner('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => poner(`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`));
+  for (let i = 0; i < N; i++) {
+    const L = laminas[i], [Wm, Hm] = FORMATOS[L.formato] || FORMATOS.A3, dpi = Wm > 500 ? 150 : 200, s = dpi / 25.4;
+    const cv = document.createElement('canvas'); cv.width = Math.round(Wm * s); cv.height = Math.round(Hm * s);
+    await dibujarLamina(cv.getContext('2d'), L, s, false);
+    const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9))).arrayBuffer());
+    const W = (Wm / 25.4 * 72).toFixed(2), H = (Hm / 25.4 * 72).toFixed(2), b = 3 + i * 3, cont = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(b, () => poner(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${b + 1} 0 R >> >> /Contents ${b + 2} 0 R >>`));
+    obj(b + 1, () => { poner(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); poner(jpg); poner('\nendstream'); });
+    obj(b + 2, () => poner(`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`));
+    cv.width = cv.height = 1;
+  }
+  const info = 3 + N * 3, tit = `(${(laminas[0].proy || 'ArkiPro').replace(/[()\\]/g, '')})`;
+  obj(info, () => poner(`<< /Title ${tit} /Creator (ArkiPro) /Producer (ArkiPro) >>`));
+  const xr = n, tot = info + 1;
+  let tabla = `xref\n0 ${tot}\n0000000000 65535 f \n`; for (let i = 1; i < tot; i++) tabla += String(ofs[i]).padStart(10, '0') + ' 00000 n \n';
+  poner(`${tabla}trailer\n<< /Size ${tot} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+const nombrePdf = extra => ((actual.proy || 'Lamina').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim().replace(/\s+/g, '_') || 'Lamina') + '_' + extra + '.pdf';
+async function exportarPdf(){
+  if (!actual.vps.some(v => v && v.img)) return aviso('Primero pon al menos una vista en la lámina');
+  aviso('Preparando el PDF…'); await entregar(await pdfDe([actual]), nombrePdf(actual.num));
+}
+$('bPdf').onclick = exportarPdf;
+$('bPdfTodas').onclick = async () => { const L = LAM.filter(l => l.vps.some(v => v && v.img)); if (!L.length) return aviso('Todavía no hay láminas con vistas'); aviso('Preparando ' + L.length + ' láminas…'); await entregar(await pdfDe(L), nombrePdf('laminas')); };
+// guardar y compartir (en Android con el puente de la app; en el navegador, descarga)
+async function entregar(blob, nombre){
+  const C = window.Capacitor, P = C && C.Plugins;
+  if (C && C.isNativePlatform && C.isNativePlatform() && P && P.Filesystem) {
+    try {
+      const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
+      let ok = false; try { await P.Filesystem.writeFile({ path: 'ArkiPro/' + nombre, data, directory: 'DOCUMENTS', recursive: true }); ok = true; } catch (e) {}
+      const r = await P.Filesystem.writeFile({ path: nombre, data, directory: 'CACHE' });
+      aviso(ok ? 'Guardado en Documentos/ArkiPro' : 'PDF listo');
+      if (P.Share) await P.Share.share({ title: nombre, files: [r.uri], dialogTitle: 'Compartir lámina' }).catch(() => {});
+      return;
+    } catch (e) { console.error(e); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); aviso('PDF descargado');
+}
+
+/* ===================== CUENTA ===================== */
+function verEntrar(msg){ $('vApp').classList.add('oculto'); $('vEntrar').classList.remove('oculto'); $('eErr').textContent = msg || ''; setTimeout(() => $('eMail').focus(), 50); }
+async function entrar(){
+  const m = $('eMail').value.trim().toLowerCase(), c = $('eClave').value;
+  if (!m || !c) { $('eErr').textContent = 'Escribe tu correo y tu contraseña.'; return; }
+  $('eEntrar').disabled = true; $('eErr').textContent = '';
+  try { await A.entrar(m, c); $('eClave').value = ''; abrirApp(); }
+  catch (e) { $('eErr').textContent = A.traducir(e); }
+  $('eEntrar').disabled = false;
+}
+$('eEntrar').onclick = entrar;
+$('eMail').onkeydown = e => { if (e.key === 'Enter') $('eClave').focus(); };
+$('eClave').onkeydown = e => { if (e.key === 'Enter') entrar(); };
+// acceso a ArkiPro: cuando el servidor ya maneja ArkiPro como app propia, se exige ese acceso
+// (si no hay internet se usa lo último comprobado, hasta 7 días)
+async function revisarAcceso(){
+  let r = null; try { r = await A.rpc('mis_apps'); } catch (e) {}
+  if (r && r.acceso) {
+    const nueva = 'arkipro' in r.acceso, ok = !nueva || !!r.acceso.arkipro;
+    try { localStorage.setItem('arkipro-acceso', JSON.stringify({ nueva, ok, t: Date.now() })); } catch (e) {}
+    return { nueva, ok };
+  }
+  try { const c = JSON.parse(localStorage.getItem('arkipro-acceso') || 'null'); if (c && Date.now() - c.t < 7 * 864e5) return c; } catch (e) {}
+  return { nueva: false, ok: true };
+}
+async function abrirApp(){
+  const s = A.sesion(); if (!s) return verEntrar();
+  const ac = await revisarAcceso(); window.ArkiPro.licNueva = ac.nueva;
+  if (!ac.ok) {
+    const msg = encodeURIComponent('Hola, quiero activar ArkiPro. Mi correo es ' + s.email);
+    verEntrar(''); $('eErr').innerHTML = `Tu cuenta <b>${esc(s.email)}</b> todavía no tiene ArkiPro activo. <a href="https://wa.me/51927907173?text=${msg}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Escríbenos por WhatsApp</a> y te lo activamos.`;
+    return;
+  }
+  $('vEntrar').classList.add('oculto'); $('vApp').classList.remove('oculto');
+  $('bYo').textContent = (s.email || '?')[0].toUpperCase(); $('mCorreo').textContent = s.email;
+  let m = 'oxen'; try { m = localStorage.getItem('arkipro-modo') || 'oxen'; } catch (e) {}
+  ir(['oxen','flexio','lam'].includes(m) ? m : 'oxen');
+}
+function cerrarMotores(){ observadores.splice(0).forEach(o => o.disconnect()); Object.keys(marcos).forEach(k => { marcos[k].remove(); delete marcos[k]; }); firma = ''; }
+$('bYo').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('oculto'); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').classList.add('oculto'); });
+$('mRecargar').onclick = () => { $('menu').classList.add('oculto'); if (modo === 'lam') return pintarLamina(); const f = marcos[modo]; if (f) { f.remove(); delete marcos[modo]; } firma = ''; ir(modo); };
+$('mSalir').onclick = async () => {
+  if (!confirm('¿Cerrar sesión en ArkiPro?\nTus bocetos, modelos y láminas de este equipo se quedan.')) return;
+  $('menu').classList.add('oculto'); await A.salir(); cerrarMotores(); verEntrar('Sesión cerrada.');
+};
+addEventListener('storage', e => { if (e.key === 'raiki-sesion' && !e.newValue && !$('vApp').classList.contains('oculto')) { cerrarMotores(); verEntrar('Tu sesión se cerró. Vuelve a entrar.'); } });
+const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nube').querySelector('span').textContent = navigator.onLine ? 'Guardado y en la nube' : 'Sin internet: se sube al volver'; };
+$('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
+addEventListener('online', red); addEventListener('offline', red); red();
+$('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
+
+aplicarMano();
+A.sesion() ? abrirApp() : verEntrar();
+})();
+</script>
+</body>
+</html>
