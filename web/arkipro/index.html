@@ -170,8 +170,8 @@ body.zurdo .hist{left:auto;right:16px}
 .pelev{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:13px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .pelev button{padding:11px 14px;border-radius:9px;font-size:13.5px;font-weight:600;text-align:left}
 .pelev button:hover{background:var(--ui3)}
-.pcapas{position:absolute;left:10px;top:10px;bottom:90px;z-index:7;width:290px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
-body.zurdo .pcapas{left:auto;right:10px}
+.pcapas{position:absolute;right:76px;top:66px;bottom:90px;z-index:7;width:290px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
+body.zurdo .pcapas{right:auto;left:76px}
 .pcapas .cab{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 16px}
 .pcapas .cab b{font-size:15px}
 .pcapas .ayuda{padding:0 16px 8px;color:var(--tx2);font-size:12.5px;line-height:1.4}
@@ -376,7 +376,7 @@ const T_OXEN = [
 ];
 // Herramientas de Modelo 3D: las de arriba del motor 3D + todas sus herramientas de modelado
 const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
-const T_FLEXIO_ABAJO = [0,['x:capas','Capas'],['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
 const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
@@ -385,6 +385,7 @@ let modo = 'oxen';
 
 // puente con Android: guardar y compartir para los motores, sin sus actualizaciones propias
 window.ArkiPro = {
+  capas: () => alternarCapas(),
   capacitor(){
     const C = window.Capacitor; if (!C) return undefined;
     const P = {}; ['Filesystem','Share','App'].forEach(k=>{ try { if (C.Plugins && C.Plugins[k]) P[k] = C.Plugins[k]; } catch(e){} });
@@ -505,7 +506,7 @@ function flotantes(){
   $('hist').classList.toggle('oculto', !ed);
   $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
   const ed3 = ed && modo === 'flexio';
-  $('vbar').classList.toggle('oculto', !ed3); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); } else marcarVista();
+  $('vbar').classList.toggle('oculto', !ed3); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
   if (!ed || !d) return;
   const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
   $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
@@ -609,7 +610,7 @@ const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5
 const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
 const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
 function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); }
-function marcarCapasBtn(){ const b = document.querySelector('.tool[data-id="x:capas"]'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
+function marcarCapasBtn(){ const d = docDe('flexio'), b = d && d.getElementById('bCapas'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
 $('capasX').onclick = alternarCapas;
 function pintarCapas(){
   const r = R3(), el = $('capasLista'); if (!r || !r.capas) { el.innerHTML = ''; return; }
