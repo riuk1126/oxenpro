@@ -421,7 +421,10 @@
         const mat = b.mat, lado = b.lado;
         gl.cullFace(lado > 0 ? gl.BACK : gl.FRONT);
         gl.uniform1f(p.u.uFlip, lado);
-        gl.uniform1f(p.u.uPoche, ct && lado < 0 && !this.rayos ? 1 : 0);
+        const poche = ct && lado < 0 && !this.rayos;
+        gl.uniform1f(p.u.uPoche, poche ? 1 : 0);
+        // lo cortado gana si coincide con otra cara (un mueble pegado al muro): si no, el muro lo tapa
+        if (poche) gl.polygonOffset(-1, -1); else gl.polygonOffset(1, 1);
         const c = hexRGB(lado < 0 && mat.id === 0 ? mat.reverso : mat.color);
         gl.uniform4f(p.u.uC, c[0], c[1], c[2], mat.alfa || 1);
         if (mat.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex(mat.tex)); gl.uniform1i(p.u.uTex, 0); gl.uniform1f(p.u.uUsaTex, 1); } else gl.uniform1f(p.u.uUsaTex, 0);

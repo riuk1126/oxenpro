@@ -1,4 +1,4 @@
-// Flexio — mobiliario de fábrica (sillones) para la biblioteca: modelos 3D hechos por código.
+// Flexio — mobiliario de fábrica para la biblioteca (sillones, cocina y baño): modelos 3D hechos por código.
 // Cada pieza es un sólido cerrado con las caras hacia afuera, así en un corte se rellena como lo cortado
 // y en planta se ve desde arriba. Se generan una sola vez (al abrir la categoría Muebles) y pesan poco.
 (function (G) {
@@ -190,6 +190,55 @@
     return P; // el último segmento (del interior al exterior por el fondo) es plano
   }
 
+  // Loft: une anillos horizontales (superelipses) de abajo hacia arriba, o subiendo por fuera y bajando por dentro
+  // (lavatorios, tazas de inodoro). Anillo: { a, b (medias medidas), z, cx, cy, e (exponente: 2 = elipse, más = más cuadrado), s: 0 = arista viva }.
+  // Un anillo con a = b = 0 es un polo (punta). Si el primero o el último no es polo se tapa con una cara plana.
+  function loft(M, anillos, N, mat, xf) {
+    xf = xf || (p => p);
+    const filas = anillos.map(r => {
+      const cx = r.cx || 0, cy = r.cy || 0;
+      if (r.a <= 1e-6 && r.b <= 1e-6) { const id = M.v(xf([cx, cy, r.z])); return new Array(N).fill(id); }
+      const L = []; for (let i = 0; i < N; i++) { const [ux, uy] = superE(-Math.PI / 2 + i / N * Math.PI * 2, r.e || 2); L.push(M.v(xf([cx + r.a * ux, cy + r.b * uy, r.z]))); }
+      return L;
+    });
+    for (let i = 0; i + 1 < filas.length; i++) {
+      const A = filas[i], B = filas[i + 1];
+      for (let j = 0; j < N; j++) { const k = (j + 1) % N; M.f([A[j], A[k], B[k], B[j]], mat, 1); }
+    }
+    // s: 0 → el anillo se dibuja como línea (canto vivo)
+    anillos.forEach((r, i) => { if (r.s === 0 && (r.a > 1e-6 || r.b > 1e-6)) for (let j = 0; j < N; j++) M.marcarDuro(filas[i][j], filas[i][(j + 1) % N]); });
+    const pr = anillos[0], ul = anillos[anillos.length - 1];
+    if (pr.a > 1e-6 || pr.b > 1e-6) M.f(filas[0].slice().reverse(), mat, 0);
+    if (ul.a > 1e-6 || ul.b > 1e-6) M.f(filas[filas.length - 1].slice(), mat, 0);
+    M.pieza();
+  }
+  // Tubo redondo por una polilínea (barras de ducha, mangueras, jaladores). Tapas planas en los extremos.
+  function tubo(M, pts, r, mat, n) {
+    n = n || 10;
+    const dirs = pts.map((p, i) => norm(sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)])));
+    let u = norm(cross(dirs[0], Math.abs(dirs[0][2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+    const filas = [];
+    for (let i = 0; i < pts.length; i++) {
+      const d = dirs[i]; u = norm(sub(u, mul(d, u[0] * d[0] + u[1] * d[1] + u[2] * d[2]))); const w = cross(d, u);
+      const L = []; for (let j = 0; j < n; j++) { const t = j / n * Math.PI * 2; L.push(M.v(add(pts[i], add(mul(u, Math.cos(t) * r), mul(w, Math.sin(t) * r))))); }
+      filas.push(L);
+    }
+    rejilla(M, filas, true, mat, 1);
+    M.f(filas[0].slice().reverse(), mat, 0); M.f(filas[filas.length - 1].slice(), mat, 0);
+    M.pieza();
+  }
+  // Caja de aristas vivas (cuerpos de electrodomésticos, puertas, placas).
+  function caja(M, x0, y0, z0, x1, y1, z1, mat) {
+    const q = (i, j, k) => M.v([i ? x1 : x0, j ? y1 : y0, k ? z1 : z0]);
+    const v = [q(0, 0, 0), q(1, 0, 0), q(1, 1, 0), q(0, 1, 0), q(0, 0, 1), q(1, 0, 1), q(1, 1, 1), q(0, 1, 1)];
+    for (const L of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]) M.f(L.map(i => v[i]), mat, 0);
+    M.pieza();
+  }
+  // Cilindro (perilla, disco, pata recta) de A a B
+  const cilindro = (M, A, B, r, mat, n) => pata(M, A, B, r, r, mat, n || 16);
+  // Arco de puntos (para mangueras y brazos curvos): curva de Bézier cuadrática
+  function bezier(a, b, c, n) { n = n || 14; const L = []; for (let i = 0; i <= n; i++) { const t = i / n, s = 1 - t; L.push([s * s * a[0] + 2 * s * t * b[0] + t * t * c[0], s * s * a[1] + 2 * s * t * b[1] + t * t * c[1], s * s * a[2] + 2 * s * t * b[2] + t * t * c[2]]); } return L; }
+
   // ---------------- los sillones ----------------
   // Sistema: x a lo ancho, y de adelante (negativo) hacia atrás, z hacia arriba. Al final se apoya en el origen.
   const C = {
@@ -277,20 +326,218 @@
       pata(M, [xb, yb, 0], [xt, yt, 0.27], 0.013, 0.024, C.teca, 12);
   }
 
+  // ======================= COCINA =======================
+  const K = { inox: '#c3c6c9', inox2: '#a9adb1', negro: '#1d1f22', hierro: '#2c2d30', cromo: '#dadde0', quemador: '#8d9196', plastico: '#eceae6', gris: '#6d7074', vidrio: 'vidrio' };
+
+  // Encimera a gas de 4 hornillas (vidrio negro, parrillas de fierro). Va sobre el mesón.
+  function encimera(M) {
+    caja(M, -0.3, -0.26, 0, 0.3, 0.26, 0.008, K.negro);
+    const H = [[-0.14, 0.15, 0.072], [0.14, 0.15, 0.055], [-0.14, -0.035, 0.06], [0.14, -0.035, 0.06]];
+    for (const [x, y, r] of H) {
+      cilindro(M, [x, y, 0.008], [x, y, 0.02], r, K.quemador, 20);
+      cilindro(M, [x, y, 0.02], [x, y, 0.032], r * 0.55, K.cromo, 18);
+      // parrilla: marco cuadrado y cuatro dedos hacia el centro
+      const hx = 0.13, hy = 0.088, z = 0.05, g = 0.012;
+      const P = [[x - hx, y - hy], [x + hx, y - hy], [x + hx, y + hy], [x - hx, y + hy]];
+      for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4]; liston(M, [a[0], a[1], z], [b[0], b[1], z], g, g, g, g, [0, 0, 1], K.hierro); }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) liston(M, [x + dx * hx, y + dy * hy, z], [x + dx * r * 0.7, y + dy * r * 0.7, z + 0.004], g, g, g, g, [0, 0, 1], K.hierro);
+      for (const [a, b] of P) cilindro(M, [a, b, 0.008], [a, b, z], 0.006, K.hierro, 6);
+    }
+    for (const x of [-0.105, -0.035, 0.035, 0.105]) cilindro(M, [x, -0.2, 0.008], [x, -0.2, 0.03], 0.018, K.cromo, 18);
+  }
+
+  // Cocina de pie con horno, 5 hornillas, plancha, panel de perillas, puerta con visor y cajón.
+  function cocinaHorno(M) {
+    for (const [x, y] of [[-0.34, -0.27], [0.34, -0.27], [-0.34, 0.27], [0.34, 0.27]]) caja(M, x - 0.03, y - 0.03, 0, x + 0.03, y + 0.03, 0.03, K.negro);
+    caja(M, -0.38, -0.31, 0.03, 0.38, 0.31, 0.9, K.inox);
+    caja(M, -0.38, 0.27, 0.9, 0.38, 0.31, 1.1, K.inox);                 // respaldo
+    caja(M, -0.36, -0.29, 0.9, 0.36, 0.27, 0.905, K.inox2);              // mesa de hornillas
+    caja(M, -0.12, 0.0, 0.905, 0.12, 0.25, 0.925, K.inox2);              // plancha
+    for (const [x, y, r] of [[-0.24, 0.13, 0.05], [0.24, 0.13, 0.05], [-0.24, -0.15, 0.055], [0.24, -0.15, 0.05], [0, -0.16, 0.06]]) {
+      cilindro(M, [x, y, 0.905], [x, y, 0.92], r, K.quemador, 18);
+      cilindro(M, [x, y, 0.92], [x, y, 0.932], r * 0.6, K.cromo, 16);
+      for (const a of [0.785, -0.785]) { const c = Math.cos(a) * 0.095, s = Math.sin(a) * 0.095; liston(M, [x - c, y - s, 0.94], [x + c, y + s, 0.94], 0.012, 0.012, 0.012, 0.012, [0, 0, 1], K.hierro); }
+    }
+    for (let i = 0; i < 7; i++) { const x = -0.27 + i * 0.09; cilindro(M, [x, -0.31, 0.83], [x, -0.345, 0.83], 0.021, K.negro, 16); }
+    caja(M, -0.34, -0.325, 0.26, 0.34, -0.31, 0.76, K.inox);              // puerta del horno
+    caja(M, -0.25, -0.332, 0.35, 0.25, -0.325, 0.66, K.negro);            // visor
+    tubo(M, [[-0.29, -0.325, 0.71], [-0.29, -0.36, 0.71], [0.29, -0.36, 0.71], [0.29, -0.325, 0.71]], 0.011, K.cromo, 10);
+    caja(M, -0.34, -0.325, 0.06, 0.34, -0.31, 0.24, K.inox);              // cajón
+    caja(M, -0.08, -0.34, 0.19, 0.08, -0.325, 0.215, K.inox2);
+  }
+
+  function microondas(M) {
+    cajaRedonda(M, [0.25, 0.19, 0.145], 0.015, [0, 0, 0], K.inox, p => add(p, [0, 0, 0.145]), [0, 0.5, 1]);
+    caja(M, -0.235, -0.198, 0.03, 0.11, -0.19, 0.26, K.negro);           // puerta
+    caja(M, -0.205, -0.202, 0.06, 0.07, -0.198, 0.23, K.gris);           // visor
+    caja(M, 0.13, -0.196, 0.03, 0.235, -0.19, 0.26, K.inox2);             // panel
+    for (const z of [0.2, 0.13]) cilindro(M, [0.182, -0.196, z], [0.182, -0.21, z], 0.018, K.negro, 14);
+    tubo(M, [[0.095, -0.198, 0.07], [0.095, -0.215, 0.08], [0.095, -0.215, 0.21], [0.095, -0.198, 0.22]], 0.006, K.cromo, 8);
+  }
+
+  function licuadora(M) {
+    cajaRedonda(M, [0.085, 0.095, 0.065], 0.03, [0, 0, 0], K.plastico, p => add(p, [0, 0, 0.065]), [0, 0.5, 1]);
+    cilindro(M, [0, -0.095, 0.07], [0, -0.11, 0.07], 0.018, K.inox, 14);
+    loft(M, [{ a: 0.055, b: 0.055, z: 0.13, e: 3 }, { a: 0.06, b: 0.06, z: 0.15, e: 3 }, { a: 0.085, b: 0.085, z: 0.38, e: 3 }], 28, K.vidrio);
+    loft(M, [{ a: 0.088, b: 0.088, z: 0.38, e: 3 }, { a: 0.088, b: 0.088, z: 0.4, e: 3 }, { a: 0.06, b: 0.06, z: 0.405, e: 3 }], 28, K.negro);
+    tubo(M, [[0.08, 0, 0.34], [0.13, 0, 0.33], [0.13, 0, 0.2], [0.07, 0, 0.18]], 0.012, K.plastico, 10);
+  }
+
+  function cafetera(M) {
+    caja(M, -0.11, -0.14, 0, 0.11, 0.14, 0.02, K.negro);                  // base
+    caja(M, -0.11, 0.04, 0.02, 0.11, 0.14, 0.36, K.plastico);             // torre
+    caja(M, -0.11, -0.12, 0.29, 0.11, 0.04, 0.36, K.plastico);            // cabezal
+    caja(M, -0.09, -0.115, 0.32, -0.02, -0.12, 0.345, K.negro);           // panel
+    loft(M, [{ a: 0.06, b: 0.06, z: 0.022 }, { a: 0.075, b: 0.075, z: 0.08 }, { a: 0.07, b: 0.07, z: 0.17 }, { a: 0.06, b: 0.06, z: 0.2 }], 24, K.vidrio, p => add(p, [0, -0.04, 0]));
+    loft(M, [{ a: 0.062, b: 0.062, z: 0.2 }, { a: 0.062, b: 0.062, z: 0.215 }, { a: 0.02, b: 0.02, z: 0.225 }], 24, K.negro, p => add(p, [0, -0.04, 0]));
+    tubo(M, [[0.07, -0.04, 0.17], [0.11, -0.04, 0.16], [0.11, -0.04, 0.07], [0.075, -0.04, 0.06]], 0.011, K.negro, 10);
+  }
+
+  function hervidor(M) {
+    cilindro(M, [0, 0, 0], [0, 0, 0.02], 0.085, K.negro, 24);
+    loft(M, [{ a: 0.08, b: 0.08, z: 0.02 }, { a: 0.085, b: 0.085, z: 0.08 }, { a: 0.075, b: 0.075, z: 0.2 }, { a: 0.06, b: 0.06, z: 0.225 }, { a: 0.03, b: 0.03, z: 0.235 }, { a: 0, b: 0, z: 0.238 }], 28, K.inox);
+    tubo(M, [[0.055, 0, 0.215], [0.12, 0, 0.2], [0.125, 0, 0.08], [0.075, 0, 0.05]], 0.014, K.negro, 10);
+    tubo(M, [[-0.07, 0, 0.17], [-0.105, 0, 0.2], [-0.115, 0, 0.215]], 0.012, K.inox, 8);   // pico
+  }
+
+  // Refrigeradora de dos puertas (congelador arriba)
+  function refriDos(M) {
+    for (const [x, y] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) caja(M, x - 0.025, y - 0.025, 0, x + 0.025, y + 0.025, 0.03, K.negro);
+    cajaRedonda(M, [0.35, 0.33, 0.835], 0.02, [0, 0, 0], K.inox2, p => add(p, [0, 0.01, 0.865]), [0, 0.5, 1]);
+    caja(M, -0.35, -0.345, 1.19, 0.35, -0.32, 1.69, K.inox);
+    caja(M, -0.35, -0.345, 0.04, 0.35, -0.32, 1.175, K.inox);
+    tubo(M, [[-0.28, -0.345, 1.25], [-0.28, -0.375, 1.26], [-0.28, -0.375, 1.44], [-0.28, -0.345, 1.45]], 0.012, K.cromo, 10);
+    tubo(M, [[-0.28, -0.345, 0.82], [-0.28, -0.375, 0.83], [-0.28, -0.375, 1.11], [-0.28, -0.345, 1.12]], 0.012, K.cromo, 10);
+  }
+
+  // Refrigeradora de puertas francesas con dispensador y cajón congelador abajo
+  function refriFrancesa(M) {
+    for (const [x, y] of [[-0.4, -0.33], [0.4, -0.33], [-0.4, 0.33], [0.4, 0.33]]) caja(M, x - 0.03, y - 0.03, 0, x + 0.03, y + 0.03, 0.03, K.negro);
+    cajaRedonda(M, [0.45, 0.36, 0.875], 0.02, [0, 0, 0], K.inox2, p => add(p, [0, 0.01, 0.905]), [0, 0.5, 1]);
+    caja(M, -0.45, -0.38, 0.65, -0.004, -0.35, 1.77, K.inox);
+    caja(M, 0.004, -0.38, 0.65, 0.45, -0.35, 1.77, K.inox);
+    caja(M, -0.45, -0.38, 0.04, 0.45, -0.35, 0.635, K.inox);
+    caja(M, -0.34, -0.384, 1.08, -0.2, -0.38, 1.33, K.inox2);               // dispensador
+    caja(M, -0.32, -0.386, 1.1, -0.22, -0.384, 1.24, K.hierro);
+    caja(M, -0.31, -0.388, 1.27, -0.23, -0.384, 1.31, K.negro);
+    for (const x of [-0.04, 0.04]) tubo(M, [[x, -0.38, 0.98], [x, -0.415, 0.99], [x, -0.415, 1.58], [x, -0.38, 1.59]], 0.012, K.cromo, 10);
+    tubo(M, [[-0.32, -0.38, 0.56], [-0.31, -0.415, 0.56], [0.31, -0.415, 0.56], [0.32, -0.38, 0.56]], 0.012, K.cromo, 10);
+  }
+
+  // ======================= BAÑO =======================
+  const B = { loza: '#f4f4f2', loza2: '#e9e9e6', cromo: '#d6d9dc', dorado: '#c9a14a', negro: '#2b2c30', grisMate: '#6b6d70', beige: '#ead3b0', caraDucha: '#cbbf98' };
+
+  // taza de inodoro: sube por fuera hasta el borde y baja por dentro
+  const tazaAbierta = (cy) => [
+    { a: 0.11, b: 0.17, cy: cy + 0.1, z: 0, s: 0 }, { a: 0.11, b: 0.17, cy: cy + 0.1, z: 0.02 }, { a: 0.1, b: 0.15, cy: cy + 0.07, z: 0.17 },
+    { a: 0.15, b: 0.21, cy: cy - 0.01, z: 0.31 }, { a: 0.18, b: 0.245, cy: cy - 0.035, z: 0.38 }, { a: 0.18, b: 0.245, cy: cy - 0.035, z: 0.395 },
+    { a: 0.165, b: 0.23, cy: cy - 0.035, z: 0.405 }, { a: 0.145, b: 0.205, cy: cy - 0.035, z: 0.4 }, { a: 0.12, b: 0.16, cy: cy - 0.025, z: 0.32 },
+    { a: 0.065, b: 0.08, cy: cy, z: 0.22 }, { a: 0, b: 0, cy: cy + 0.01, z: 0.2 }];
+  const tazaCerrada = (cy, e) => [
+    { a: 0.11, b: 0.17, cy: cy + 0.1, z: 0, s: 0, e }, { a: 0.11, b: 0.17, cy: cy + 0.1, z: 0.02, e }, { a: 0.1, b: 0.15, cy: cy + 0.07, z: 0.17, e },
+    { a: 0.15, b: 0.21, cy: cy - 0.01, z: 0.31, e }, { a: 0.18, b: 0.245, cy: cy - 0.035, z: 0.38, e }, { a: 0.18, b: 0.245, cy: cy - 0.035, z: 0.395, e }];
+  const tapa = (M, a, b, cy, z, e, col) => loft(M, [{ a, b, cy, z, e, s: 0 }, { a, b, cy, z: z + 0.012, e }, { a: a * 0.96, b: b * 0.96, cy, z: z + 0.025, e }, { a: a * 0.8, b: b * 0.8, cy, z: z + 0.03, e }], 36, col || B.loza);
+
+  function inodoroDos(M) {
+    loft(M, tazaAbierta(0), 36, B.loza);
+    cajaRedonda(M, [0.24, 0.095, 0.18], 0.035, [0, 0.012, 0], B.loza, p => add(p, [0, 0.245, 0.6]), [0, 0.5, 1]);
+    cajaRedonda(M, [0.25, 0.105, 0.016], 0.014, [0, 0, 0.004], B.loza, p => add(p, [0, 0.245, 0.795]), [0, 0.5, 1]);
+    tubo(M, [[-0.17, 0.148, 0.71], [-0.17, 0.13, 0.71], [-0.12, 0.125, 0.705]], 0.008, B.cromo, 8);
+  }
+  function inodoroUna(M) {
+    loft(M, tazaCerrada(0, 2), 36, B.loza);
+    tapa(M, 0.175, 0.24, -0.035, 0.395, 2);
+    // cuerpo de atrás que une la taza con el tanque bajo
+    loft(M, [{ a: 0.15, b: 0.1, cy: 0.2, z: 0.05, e: 2.6 }, { a: 0.18, b: 0.11, cy: 0.21, z: 0.3, e: 2.6 }, { a: 0.2, b: 0.11, cy: 0.22, z: 0.44, e: 3 }], 36, B.loza);
+    cajaRedonda(M, [0.21, 0.105, 0.11], 0.05, [0, 0, 0.012], B.loza, p => add(p, [0, 0.225, 0.55]), [0, 0.5, 1]);
+    cilindro(M, [0, 0.23, 0.66], [0, 0.23, 0.675], 0.03, B.cromo, 18);
+  }
+  function inodoroHuevo(M) {
+    const cuerpo = [{ a: 0.14, b: 0.2, cy: 0.05, z: 0, s: 0 }, { a: 0.14, b: 0.2, cy: 0.05, z: 0.01 }, { a: 0.19, b: 0.27, cy: 0.02, z: 0.1 }, { a: 0.215, b: 0.305, cy: 0, z: 0.24 }, { a: 0.21, b: 0.3, cy: 0, z: 0.36 }, { a: 0.2, b: 0.29, cy: 0, z: 0.4 }];
+    loft(M, cuerpo, 40, B.loza);
+    tapa(M, 0.185, 0.26, -0.02, 0.4, 2);
+    // domo de atrás (tanque)
+    const domo = [{ a: 0.2, b: 0.13, cy: 0.16, z: 0.395 }, { a: 0.205, b: 0.135, cy: 0.165, z: 0.52 }, { a: 0.185, b: 0.12, cy: 0.17, z: 0.64 }, { a: 0.13, b: 0.085, cy: 0.18, z: 0.73 }, { a: 0.05, b: 0.035, cy: 0.185, z: 0.775 }, { a: 0, b: 0, cy: 0.185, z: 0.782 }];
+    loft(M, domo, 40, B.loza);
+    // filete dorado (una sola línea, como el modelo): baja por el borde del domo y sigue por el costado del cuerpo
+    const en = (an, z, t, fuera) => { let i = 0; while (i + 2 < an.length && an[i + 1].z < z) i++; const A = an[i], C = an[i + 1], k = Math.max(0, Math.min(1, (z - A.z) / (C.z - A.z))); const a = lerp(A.a, C.a, k), b = lerp(A.b, C.b, k), cy = lerp(A.cy, C.cy, k); return [(a + fuera) * Math.cos(t), cy + (b + fuera) * Math.sin(t), z]; };
+    for (const s of [1]) {
+      const P = [];
+      for (let i = 0; i <= 8; i++) { const z = lerp(0.77, 0.42, i / 8); P.push(en(domo, z, -Math.PI / 2 + s * (0.25 + 1.0 * i / 8), 0.004)); }
+      for (let i = 1; i <= 6; i++) { const z = lerp(0.4, 0.1, i / 6); P.push(en(cuerpo, z, -Math.PI / 2 + s * (1.25 - 0.55 * i / 6), 0.004)); }
+      tubo(M, P, 0.005, B.dorado, 8);
+    }
+  }
+  // inodoro suspendido (va colgado del muro); con placa de descarga en el muro
+  function inodoroSusp(M, e, curvo) {
+    const an = curvo
+      ? [{ a: 0.1, b: 0.1, cy: 0.17, z: 0, e }, { a: 0.15, b: 0.2, cy: 0.07, z: 0.08, e }, { a: 0.18, b: 0.26, cy: 0.01, z: 0.24, e }, { a: 0.18, b: 0.265, cy: 0.005, z: 0.33, e }]
+      : [{ a: 0.13, b: 0.16, cy: 0.11, z: 0, e }, { a: 0.165, b: 0.23, cy: 0.04, z: 0.1, e }, { a: 0.18, b: 0.265, cy: 0.005, z: 0.28, e }, { a: 0.18, b: 0.265, cy: 0.005, z: 0.33, e }];
+    an[0].s = 0;
+    loft(M, an, 40, B.loza);
+    tapa(M, 0.175, 0.26, 0.005, 0.33, e, B.loza2);
+    caja(M, -0.12, 0.262, 0.68, 0.12, 0.272, 0.84, B.cromo);
+    for (const x of [-0.035, 0.035]) cilindro(M, [x, 0.262, 0.76], [x, 0.258, 0.76], 0.028, B.loza2, 18);
+  }
+  // lavatorio de sobreponer (va sobre el mesón)
+  function lavatorio(M, ext, int, col) {
+    loft(M, ext.concat(int), 44, col);
+    const zf = int[int.length - 1].z;
+    cilindro(M, [0, 0, zf], [0, 0, zf + 0.006], 0.026, B.cromo, 18);
+  }
+  function lavOvalado(M) {
+    lavatorio(M, [{ a: 0.17, b: 0.1, z: 0, s: 0 }, { a: 0.17, b: 0.1, z: 0.01 }, { a: 0.27, b: 0.165, z: 0.07 }, { a: 0.3, b: 0.19, z: 0.125 }, { a: 0.297, b: 0.187, z: 0.135 }],
+      [{ a: 0.285, b: 0.175, z: 0.133 }, { a: 0.255, b: 0.145, z: 0.07 }, { a: 0.19, b: 0.09, z: 0.025 }, { a: 0, b: 0, z: 0.02 }], B.negro);
+  }
+  function lavRedondo(M) {
+    lavatorio(M, [{ a: 0.1, b: 0.1, z: 0, s: 0 }, { a: 0.1, b: 0.1, z: 0.02 }, { a: 0.165, b: 0.165, z: 0.05 }, { a: 0.2, b: 0.2, z: 0.12 }, { a: 0.205, b: 0.205, z: 0.15 }, { a: 0.2, b: 0.2, z: 0.155 }],
+      [{ a: 0.188, b: 0.188, z: 0.15 }, { a: 0.17, b: 0.17, z: 0.08 }, { a: 0.1, b: 0.1, z: 0.035 }, { a: 0, b: 0, z: 0.03 }], B.grisMate);
+  }
+  function lavCilindro(M) {
+    lavatorio(M, [{ a: 0.2, b: 0.2, z: 0, s: 0 }, { a: 0.2, b: 0.2, z: 0.145 }, { a: 0.197, b: 0.197, z: 0.15 }],
+      [{ a: 0.183, b: 0.183, z: 0.148 }, { a: 0.18, b: 0.18, z: 0.06 }, { a: 0.14, b: 0.14, z: 0.025 }, { a: 0, b: 0, z: 0.02 }], B.beige);
+    cilindro(M, [-0.09, 0.14, 0.148], [-0.09, 0.14, 0.152], 0.016, B.negro, 14);    // agujero de grifería
+  }
+  // duchas: van en el muro (la parte de atrás es la que toca el muro)
+  function duchaColumna(M) {
+    tubo(M, [[-0.16, 0, 0], [0.16, 0, 0]], 0.028, B.cromo, 18);                               // mezcladora
+    for (const x of [-0.16, 0.16]) cilindro(M, [x, 0, 0], [x, 0.06, 0], 0.025, B.cromo, 14);  // codos al muro
+    tubo(M, [[0.13, 0, 0.03], [0.13, 0, 1.08], [0.13, -0.03, 1.14], [0.13, -0.09, 1.16], [0.13, -0.3, 1.16]], 0.013, B.cromo, 12);
+    cilindro(M, [0.13, 0, 0.75], [0.13, 0.06, 0.75], 0.012, B.cromo, 10);                      // soporte al muro
+    cilindro(M, [0.13, -0.3, 1.16], [0.13, -0.3, 1.13], 0.011, B.cromo, 10);
+    cilindro(M, [0.13, -0.3, 1.13], [0.13, -0.3, 1.115], 0.11, B.cromo, 32);                  // cabezal
+    caja(M, 0.11, -0.035, 0.62, 0.15, -0.012, 0.66, B.cromo);                                  // deslizador
+    tubo(M, [[0.11, -0.04, 0.55], [0.105, -0.045, 0.72], [0.09, -0.06, 0.78]], 0.013, B.cromo, 10); // mango
+    cilindro(M, [0.09, -0.06, 0.78], [0.085, -0.085, 0.8], 0.038, B.cromo, 20);               // teléfono
+    tubo(M, bezier([0.11, -0.04, 0.55], [0.06, -0.06, -0.35], [-0.05, -0.02, -0.025]), 0.008, B.cromo, 8); // manguera
+  }
+  function duchaCabezal(M) {
+    cilindro(M, [0, 0.03, 0.1], [0, 0.0, 0.1], 0.04, B.cromo, 22);                              // roseta en el muro
+    tubo(M, [[0, 0.0, 0.1]].concat(bezier([0, -0.02, 0.1], [0, -0.3, 0.2], [0, -0.33, 0.04], 8)), 0.012, B.cromo, 12);
+    cilindro(M, [0, -0.33, 0.045], [0, -0.33, 0.022], 0.035, B.cromo, 18);
+    cilindro(M, [0, -0.33, 0.022], [0, -0.33, 0.004], 0.1, B.cromo, 36);                        // cabezal
+    cilindro(M, [0, -0.33, 0.004], [0, -0.33, 0.0], 0.088, B.caraDucha, 36);                    // cara con los chorros
+  }
+
   // ---------------- a formato de componente ----------------
   function aDatos(M) {
     M.orientar(M.parte);
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     for (const p of M.P) for (let k = 0; k < 3; k++) { if (p[k] < mn[k]) mn[k] = p[k]; if (p[k] > mx[k]) mx[k] = p[k]; }
     const mats = [], matId = new Map();
-    const mid = col => { if (!matId.has(col)) { const id = 101 + mats.length; matId.set(col, id); mats.push({ id, nombre: col, color: col }); } return matId.get(col); };
+    const mid = col => { if (col === 'vidrio') return 13; if (!matId.has(col)) { const id = 101 + mats.length; matId.set(col, id); mats.push({ id, nombre: col, color: col }); } return matId.get(col); };
     const v = M.P.map((p, i) => [i + 1, +(p[0] - mn[0]).toFixed(5), +(p[1] - mn[1]).toFixed(5), +(p[2] - mn[2]).toFixed(5), 0]);
     // arista suave si todas sus caras son suaves y de la misma pieza (y no está marcada como dura)
-    const E = new Map();
-    for (const f of M.F) for (let i = 0; i < f.L.length; i++) {
-      const a = f.L[i], b = f.L[(i + 1) % f.L.length], k = a < b ? a + ',' + b : b + ',' + a;
-      let e = E.get(k); if (!e) E.set(k, e = { a, b, suave: true, parte: f.parte });
-      if (!f.sg || e.parte !== f.parte) e.suave = false;
+    // o si las caras casi no forman ángulo (menos de 25°): así los cilindros y bandas no se llenan de rayas
+    const E = new Map(), nrm = f => { let x = 0, y = 0, z = 0; const P = f.L.map(i => M.P[i]); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; x += (p[1] - q[1]) * (p[2] + q[2]); y += (p[2] - q[2]) * (p[0] + q[0]); z += (p[0] - q[0]) * (p[1] + q[1]); } const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+    for (const f of M.F) {
+      const n = nrm(f);
+      for (let i = 0; i < f.L.length; i++) {
+        const a = f.L[i], b = f.L[(i + 1) % f.L.length], k = a < b ? a + ',' + b : b + ',' + a;
+        let e = E.get(k); if (!e) { E.set(k, { a, b, suave: !!f.sg, parte: f.parte, n }); continue; }
+        const plano = e.n[0] * n[0] + e.n[1] * n[1] + e.n[2] * n[2] > 0.906;
+        e.suave = e.parte === f.parte && ((e.suave && f.sg) || plano);
+      }
     }
     const e = []; let id = M.P.length + 1;
     for (const [k, x] of E) e.push([id++, x.a + 1, x.b + 1, 0, x.suave && !M.duro.has(k) ? 1 : 0, 0]);
@@ -331,10 +578,29 @@
   }
 
   // ---------------- registro en la biblioteca ----------------
+  // alt: altura sobre el piso al ponerlo en el piso o contra un muro · apoyo: si se toca un mesón, va encima de él
   const MODELOS = [
-    { id: 'f-sillon-nube', nombre: 'Sillón Nube', fn: sillonNube },
-    { id: 'f-butaca-ocre', nombre: 'Butaca Ocre', fn: butacaOcre },
-    { id: 'f-sillon-huevo', nombre: 'Sillón Huevo', fn: sillonHuevo }
+    { id: 'f-sillon-nube', cat: 'muebles', nombre: 'Sillón Nube', fn: sillonNube },
+    { id: 'f-butaca-ocre', cat: 'muebles', nombre: 'Butaca Ocre', fn: butacaOcre },
+    { id: 'f-sillon-huevo', cat: 'muebles', nombre: 'Sillón Huevo', fn: sillonHuevo },
+    { id: 'f-encimera', cat: 'cocina', nombre: 'Encimera a gas 4 hornillas', fn: encimera, alt: 0.9, apoyo: true },
+    { id: 'f-cocina-horno', cat: 'cocina', nombre: 'Cocina con horno', fn: cocinaHorno },
+    { id: 'f-refri-dos', cat: 'cocina', nombre: 'Refrigeradora 2 puertas', fn: refriDos },
+    { id: 'f-refri-francesa', cat: 'cocina', nombre: 'Refrigeradora puertas francesas', fn: refriFrancesa },
+    { id: 'f-microondas', cat: 'cocina', nombre: 'Microondas', fn: microondas, alt: 0.9, apoyo: true },
+    { id: 'f-licuadora', cat: 'cocina', nombre: 'Licuadora', fn: licuadora, alt: 0.9, apoyo: true },
+    { id: 'f-cafetera', cat: 'cocina', nombre: 'Cafetera', fn: cafetera, alt: 0.9, apoyo: true },
+    { id: 'f-hervidor', cat: 'cocina', nombre: 'Hervidor eléctrico', fn: hervidor, alt: 0.9, apoyo: true },
+    { id: 'f-inodoro-dos', cat: 'bano', nombre: 'Inodoro dos piezas', fn: inodoroDos },
+    { id: 'f-inodoro-una', cat: 'bano', nombre: 'Inodoro una pieza', fn: inodoroUna },
+    { id: 'f-inodoro-huevo', cat: 'bano', nombre: 'Inodoro huevo con filete dorado', fn: inodoroHuevo },
+    { id: 'f-inodoro-susp', cat: 'bano', nombre: 'Inodoro suspendido', fn: M => inodoroSusp(M, 3, false), alt: 0.08 },
+    { id: 'f-inodoro-susp-r', cat: 'bano', nombre: 'Inodoro suspendido redondeado', fn: M => inodoroSusp(M, 2.2, true), alt: 0.08 },
+    { id: 'f-lav-ovalado', cat: 'bano', nombre: 'Lavatorio ovalado negro', fn: lavOvalado, alt: 0.85, apoyo: true },
+    { id: 'f-lav-redondo', cat: 'bano', nombre: 'Lavatorio redondo gris', fn: lavRedondo, alt: 0.85, apoyo: true },
+    { id: 'f-lav-cilindro', cat: 'bano', nombre: 'Lavatorio cilíndrico beige', fn: lavCilindro, alt: 0.85, apoyo: true },
+    { id: 'f-ducha-columna', cat: 'bano', nombre: 'Ducha de columna con teléfono', fn: duchaColumna, alt: 0.95 },
+    { id: 'f-ducha-cabezal', cat: 'bano', nombre: 'Ducha cabezal con brazo', fn: duchaCabezal, alt: 1.95 }
   ];
   function generar(it) {
     if (it._g) return it._g;
@@ -343,7 +609,7 @@
     return (it._g = r);
   }
   for (const x of MODELOS) {
-    const it = { id: x.id, cat: 'muebles', nombre: x.nombre, fabrica: true, vano: false, mueble: true, _fn: x.fn };
+    const it = { id: x.id, cat: x.cat, nombre: x.nombre, fabrica: true, vano: false, mueble: true, alt: x.alt || 0, apoyo: !!x.apoyo, _fn: x.fn };
     Object.defineProperty(it, 'dim', { get() { return generar(this).dim; } });
     Object.defineProperty(it, 'datos', { get() { return generar(this).datos; } });
     Object.defineProperty(it, 'mini', { get() { return generar(this).mini; } });
