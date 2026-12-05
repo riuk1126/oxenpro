@@ -1,0 +1,11 @@
+{
+  "appId": "com.raiki.arkipro",
+  "appName": "ArkiPro",
+  "webDir": "www",
+  "server": {
+    "url": "https://riuk1126.github.io/oxenpro/arkipro/",
+    "androidScheme": "https",
+    "errorPath": "sin-conexion.html"
+  },
+  "android": { "backgroundColor": "#1D2226" }
+}

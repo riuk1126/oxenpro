@@ -1,0 +1,59 @@
+# ArkiPro — OXEN PRO (Boceto) y Flexio (Modelo 3D) en una sola app de Android.
+# • La app carga web/arkipro/ desde GitHub Pages, y adentro abre OXEN PRO y Flexio tal como están publicados,
+#   así que cada mejora de cualquiera de las dos llega sola a la tableta.
+# • El APK se arma a mano desde Actions → "Construir ArkiPro" → Run workflow
+#   (sube "version" en arkipro-movil/package.json para sacar uno nuevo).
+# • Se publica en Releases con la etiqueta arkipro-vX.Y.Z SIN marcarla como "latest", para no tocar los enlaces de OXEN PRO.
+name: Construir ArkiPro
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Preparar la app
+        working-directory: arkipro-movil
+        run: |
+          npm install
+          rm -rf www android && mkdir www
+          cp sin-conexion.html www/ && cp sin-conexion.html www/index.html
+          V=$(node -p "require('./package.json').version")
+          npx cap add android
+          cp native/*.java android/app/src/main/java/com/raiki/arkipro/
+          cp -r res/* android/app/src/main/res/
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          for f in $(find android/app/src/main/res -name 'splash.png'); do
+            W=$(identify -format '%w' "$f" || echo 0); H=$(identify -format '%h' "$f" || echo 0); [ "$W" = 0 ] && continue; M=$(( W<H ? W : H )); L=$(( M*34/100 ))
+            convert -size ${W}x${H} xc:'#1D2226' \( splash-logo.png -resize ${L}x${L} \) -gravity center -composite "$f" || echo "splash sin cambiar: $f"
+          done
+          CODE=$(node -p "const [a,b,c]=require('./package.json').version.split('.').map(Number);a*10000+b*100+c")
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" android/app/build.gradle
+          npx cap sync android
+      - name: Compilar
+        working-directory: arkipro-movil/android
+        run: ./gradlew assembleRelease --no-daemon -q
+      - name: Firmar y publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          $BT/zipalign -p -f 4 arkipro-movil/android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks arkipro-movil/arkipro.jks --ks-key-alias arkipro --ks-pass pass:arkipro-raiki-2026 --key-pass pass:arkipro-raiki-2026 --out ArkiPro.apk aligned.apk
+          $BT/apksigner verify ArkiPro.apk && ls -la ArkiPro.apk
+          V=$(node -p "require('./arkipro-movil/package.json').version")
+          gh release view "arkipro-v$V" >/dev/null 2>&1 || gh release create "arkipro-v$V" --target "${{ github.sha }}" --latest=false --title "ArkiPro $V" --notes "ArkiPro $V — Boceto (OXEN PRO) y Modelo 3D (Flexio) en una sola app. Descarga ArkiPro.apk, instálalo en tu tableta Android y entra con tu cuenta RAIKI."
+          gh release upload "arkipro-v$V" ArkiPro.apk --clobber

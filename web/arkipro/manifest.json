@@ -1,0 +1,17 @@
+{
+  "id": "arkipro",
+  "name": "ArkiPro",
+  "short_name": "ArkiPro",
+  "description": "Boceto (OXEN PRO) y modelo 3D (Flexio) en una sola app para arquitectos",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1D2226",
+  "theme_color": "#1D2226",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
