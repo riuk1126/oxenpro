@@ -760,6 +760,16 @@ function moverTrazo(e, soloPrediccion) {
       const u = evs[evs.length - 1], dx = e.clientX - u.clientX, dy = e.clientY - u.clientY;
       if (Math.abs(dx) > 0.75 || Math.abs(dy) > 0.75) evs = evs.map(ev => corrido(ev, dx, dy));
     }
+    // y por si acaso: un punto corrido justo lo que mide el borde del marco se devuelve a su sitio
+    if (enMarco) {
+      let fo = null; try { const r = window.frameElement.getBoundingClientRect(); fo = [r.left, r.top]; } catch (x) {}
+      if (fo && (fo[0] || fo[1])) evs = (evs && evs.length ? evs : [e]).map(ev => {
+        if (t.ultX == null) return ev;
+        const dx = ev.clientX - t.ultX, dy = ev.clientY - t.ultY;
+        if (Math.abs(dx - fo[0]) < 6 && Math.abs(dy - fo[1]) < 6) return corrido(ev, -fo[0], -fo[1]);
+        return ev;
+      });
+    }
     // llegan por pointerrawupdate y por pointermove: se usan una sola vez (por su hora)
     const lista = (evs && evs.length ? evs : [e]).filter(ev => {
       const nuevo = ev.timeStamp > (t.ultTs || 0) || ev.timeStamp === t.ultTs && (ev.clientX !== t.ultX || ev.clientY !== t.ultY);
