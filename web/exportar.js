@@ -35,8 +35,9 @@ function nombreArchivo(ext) { return (doc.nombre || 'Boceto').replace(/[^\w\- á
 // =====================================================================
 // AutoCAD (DXF R12) no entiende tildes ni "²" tal cual: van como \U+00E1
 const aDxf = t => String(t).replace(/\n/g, ' ').replace(/[^\x20-\x7e]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-function exportarDxf() {
-  if (!aEscala()) return avisar('El DXF se exporta desde hojas a escala (levantamiento, planta, corte)');
+// El texto DXF de la hoja (también lo usa ArkiPro para pasar el dibujo al modelo 3D)
+function dxfTexto() {
+  if (!aEscala()) return { error: 'El dibujo se pasa a CAD o al 3D desde hojas a escala (levantamiento, planta, corte)' };
   const X = px => +metros(px).toFixed(4), Y = py => +(-metros(py)).toFixed(4), out = [], cuenta = {};
   const capas = { MUROS: 7, EJES: 8, VANOS: 4, COTAS: 2, ESTRUCTURA: 1, TEXTO: 7, AMBIENTES: 3, LINEAS: 7 };
   const g = (...kv) => { for (let i = 0; i < kv.length; i += 2) out.push(String(kv[i]), String(kv[i + 1])); };
@@ -100,14 +101,19 @@ function exportarDxf() {
     }
   }
   for (const L of lineas.values()) if (lineaUsable(L) && !doc.objetos.some(o => o.tipo === 'cota' && o.lid === L.id)) linea('LINEAS', L.p, L.q);
-  if (!out.length) return avisar('No hay muros, cotas ni símbolos para pasar a CAD (los trazos a mano alzada no se exportan)');
+  if (!out.length) return { error: 'No hay muros, cotas ni símbolos para pasar a CAD (los trazos a mano alzada no se exportan)' };
   const cab = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$INSUNITS', '70', '6', '9', '$DWGCODEPAGE', '3', 'ANSI_1252', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(Object.keys(capas).length)];
   for (const [n, col] of Object.entries(capas)) cab.push('0', 'LAYER', '2', n, '70', '0', '62', String(col), '6', 'CONTINUOUS');
   cab.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
   const txt = cab.concat(out, ['0', 'ENDSEC', '0', 'EOF']).join('\r\n');
-  entregarArchivo(new Blob([txt], { type: 'application/dxf' }), nombreArchivo('dxf'));
-  avisar('DXF en metros (1 unidad = 1 m) · capas: ' + Object.keys(cuenta).join(', '));
+  return { txt, capas: Object.keys(cuenta), nombre: doc.nombre || 'Boceto' };
+}
+function exportarDxf() {
+  const r = dxfTexto();
+  if (r.error) return avisar(r.error);
+  entregarArchivo(new Blob([r.txt], { type: 'application/dxf' }), nombreArchivo('dxf'));
+  avisar('DXF en metros (1 unidad = 1 m) · capas: ' + r.capas.join(', '));
 }
 
 // =====================================================================

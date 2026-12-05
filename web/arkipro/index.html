@@ -132,6 +132,36 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .full{width:100%;justify-content:center;margin-top:8px}
 .nota{font-size:12px;color:var(--tx3);margin:8px 0 0}
 
+/* ===== zurdos: la barra y los paneles cambian de lado ===== */
+body.zurdo #vApp{grid-template-columns:1fr calc(58px + env(safe-area-inset-right,0px))}
+body.zurdo .tools{grid-column:2;grid-row:2;border-right:0;border-left:1px solid var(--line);padding:8px env(safe-area-inset-right,0px) 8px 0}
+body.zurdo .stage{grid-column:1;grid-row:2}
+body.zurdo .tool.on{box-shadow:inset -3px 0 0 var(--acc)}
+body.zurdo #vLam{grid-template-columns:290px 1fr}
+body.zurdo #vLam .lado{order:-1;border-left:0;border-right:1px solid var(--line)}
+
+/* ===== botones que van sueltos sobre la hoja ===== */
+.hist{position:absolute;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:6px;padding:6px;border-radius:18px;background:rgba(29,34,38,.92);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+body.zurdo .hist{left:auto;right:16px}
+.hist button{width:54px;height:54px;border-radius:13px;display:grid;place-items:center;color:var(--tx);transition:background-color .15s,opacity .15s}
+.hist button:active{background:var(--ui3);transform:scale(.96)}
+.hist button[disabled]{opacity:.3}
+.hist svg{width:26px;height:26px}
+.chip-notas{position:absolute;right:16px;top:14px;z-index:5;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:13px;background:rgba(29,34,38,.92);color:var(--tx);font-weight:650;box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.chip-notas svg{width:21px;height:21px}
+.chip-notas.on{background:var(--acc);color:var(--ink)}
+.banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ui);color:var(--tx);box-shadow:0 0 0 1.5px var(--violet),0 16px 40px -10px rgba(0,0,0,.5);max-width:calc(100% - 32px);animation:baja .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes baja{from{opacity:0;transform:translate(-50%,-10px)}}
+.banner svg{width:26px;height:26px;color:var(--green);flex-shrink:0}
+.banner b{display:block;font-size:14px}
+.banner span{color:var(--tx2);font-size:12.5px}
+.banner .btn{background:var(--violet);color:#fff;border-color:transparent;height:40px}
+.banner .x{width:36px;height:36px;border-radius:9px;color:var(--tx2);font-size:20px}
+.mano{display:flex;gap:4px;padding:4px 6px 8px}
+.mano button{flex:1;padding:9px 6px;border-radius:9px;background:var(--ui3);font-size:13px;font-weight:650;justify-content:center}
+.mano button.on{background:var(--green);color:var(--ink)}
+.menu .et{padding:8px 10px 2px;font-size:12px;color:var(--tx2)}
+
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:11px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;box-shadow:0 0 0 1.5px var(--acc);max-width:min(560px,90vw);text-align:center}
 
 @media (max-width:900px){.marca small,.nube span{display:none}.modo{padding:0 12px}#vLam{grid-template-columns:1fr}.lado{display:none}#vLam.lado-on .lado{display:block;position:absolute;right:0;top:0;bottom:0;width:290px;z-index:4}}
@@ -174,16 +204,28 @@ button{cursor:pointer;border:0;background:none;padding:0}
     </div>
     <div class="menu oculto" id="menu">
       <div class="quien"><b>Cuenta RAIKI</b><span id="mCorreo"></span></div>
+      <div class="et">Uso el lápiz con la mano</div>
+      <div class="mano" id="mMano"><button data-mano="diestro">Derecha (diestro)</button><button data-mano="zurdo">Izquierda (zurdo)</button></div>
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
       <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
-      <div class="ver" id="mVer">ArkiPro 0.2 · se actualiza solo</div>
+      <div class="ver" id="mVer">ArkiPro 0.3 · se actualiza solo</div>
     </div>
   </header>
 
   <aside class="tools" id="tools" aria-label="Herramientas"></aside>
 
   <main class="stage" id="stage">
+    <div class="hist oculto" id="hist">
+      <button id="fDes" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button id="fReh" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    </div>
+    <button class="chip-notas oculto" id="fNotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Notas</button>
+    <div class="banner oculto" id="banImp" role="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
+      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span>Los muros, vanos y líneas entran al modelo para levantarlos con Empujar.</span></div>
+      <button class="btn" id="banSi">Importar dibujo del boceto</button><button class="x" id="banNo" aria-label="Ahora no">×</button>
+    </div>
     <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
 
     <!-- LÁMINAS -->
@@ -237,7 +279,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.2';
+const VER = '0.3';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -254,6 +296,8 @@ const CSS_MOTOR = {
     .gal-cab .marca,#galInv,#galFlexio,#mFlexio,#btnActualizar,#mActualizar,#galAct,#bAct,#btnNube{display:none!important}
     .panel,.pop{top:calc(10px + var(--sa-t,0px))!important}
     #escenario{touch-action:none}
+    #lateral #bDeshacer,#lateral #bRehacer{display:none!important}
+    .ark-zurdo #lateral{right:auto!important;left:calc(8px + var(--sa-l,0px))!important}
     #tutorial{display:none!important}`,
   flexio: `.barra-sup,#herramientas{display:none!important}
     #herrNombre{left:12px!important}
@@ -261,7 +305,11 @@ const CSS_MOTOR = {
     #escenas{top:calc(8px + var(--sa-t,0px))!important}
     
     .lateral{top:calc(10px + var(--sa-t,0px))!important;right:calc(10px + var(--sa-r,0px))!important}
-    .tuto,#tuto,[class^="tuto"]{display:none!important}`
+    .tuto,#tuto,[class^="tuto"]{display:none!important}
+    .barra-inf{left:12px!important}
+    .ark-zurdo #biblio,.ark-zurdo .lateral,.ark-zurdo #vcb,.ark-zurdo #teclado{right:auto!important;left:calc(10px + var(--sa-l,0px))!important}
+    .ark-zurdo #herrNombre{left:auto!important;right:12px!important}
+    .ark-zurdo .barra-inf{left:240px!important;right:12px!important}`
 };
 // Herramientas de Boceto: los botones reales del motor de dibujo, en el orden de ArkiPro
 const T_OXEN = [
@@ -269,12 +317,12 @@ const T_OXEN = [
   ['bPincel','Pincel (toca otra vez para elegir pincel)'],['bBorrador','Borrador'],['bRelleno','Relleno con textura'],['bSeleccion','Seleccionar y transformar'],0,
   ['bMuro','Muro editable'],['bCota','Cota a escala'],['bTexto','Texto'],['bPin','Nota en el plano'],['bSimbolo','Puertas, ventanas y mobiliario'],0,
   ['bColor','Color'],['bCapas','Capas'],['bGotero2','Gotero'],0,
-  ['bGuias','Guías y perspectiva'],['bNotas','Hoja, escala y rótulo'],['bMenu','Acciones (exportar, importar, ajustes)'],'*',
-  ['bDeshacer','Deshacer'],['bRehacer','Rehacer']
+  ['bGuias','Guías y perspectiva'],['bMenu','Acciones (exportar, importar, ajustes)']
 ];
 // Herramientas de Modelo 3D: las de arriba del motor 3D + todas sus herramientas de modelado
 const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
-const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],'*',['bDeshacer','Deshacer'],['bRehacer','Rehacer']];
+const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
 const marcos = {}, observadores = [];
 let modo = 'oxen';
@@ -296,6 +344,7 @@ function crearMotor(m){
       const d = f.contentDocument;
       if (d && !d.getElementById('arkipro-css')) { const st = d.createElement('style'); st.id = 'arkipro-css'; st.textContent = CSS_MOTOR[m]; d.head.appendChild(st); }
       if (m === 'oxen') copiarIconos(d);
+      d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo');
       vigilar(m, d);
     } catch (e) {}
     if (m === modo) { $('cargando').classList.add('fuera'); pintarHerramientas(); }
@@ -331,7 +380,7 @@ function botonesDe(m){
     if (b.classList.contains('sep')) lista.push(0);
     else if (b.dataset.h) lista.push({ id: 'h:' + b.dataset.h, nombre: (b.title || b.dataset.h).replace(/\s*\(.*\)\s*$/, ''), el: b });
   });
-  return lista.concat(T_FLEXIO_ABAJO.map(x => x === 0 || x === '*' ? x : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) }));
+  return lista.concat(T_FLEXIO_ABAJO.map(x => x === 0 || x === '*' ? x : x[0].startsWith('x:') ? { id: x[0], nombre: x[1], el: true, propio: true } : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) }));
 }
 function enEditor(m){ const d = docDe(m); if (!d) return false; const e = d.getElementById('editor'); return !!e && !e.classList.contains('oculto'); }
 function pintarHerramientas(){
@@ -350,10 +399,11 @@ function pintarHerramientas(){
     if (x === '*') { const r = document.createElement('div'); r.className = 'relleno'; t.appendChild(r); return; }
     const b = document.createElement('button');
     b.className = 'tool'; b.dataset.id = x.id; b.setAttribute('aria-label', x.nombre); b.dataset.tip = x.nombre; b.style.animationDelay = (k++ * 18) + 'ms';
-    if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
+    if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
+    else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
-    b.onclick = () => { const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
+    b.onclick = () => { if (x.id === 'x:importar') return importarBoceto(); const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
     t.appendChild(b);
   });
   sincronizar();
@@ -365,14 +415,16 @@ function sincronizar(){
   // ¿cambió de galería a editor (o se rehizo la lista de herramientas)?
   const ed = enEditor(modo);
   if (!firma.startsWith(modo + '|' + ed + '|')) return pintarHerramientas();
-  if (modo === 'flexio') { const n = d.querySelectorAll('#herramientas [data-h]').length; if (n && !firma.includes('h:')) return pintarHerramientas(); }
+  if (modo === 'flexio' && ed) { const n = d.querySelectorAll('#herramientas [data-h]').length; if (n && !firma.includes('h:')) return pintarHerramientas(); }
   $('tools').querySelectorAll('.tool').forEach(b => {
+    if (b.dataset.id.startsWith('x:')) return;
     const el = refrescar({ id: b.dataset.id }); if (!el) return;
     b.classList.toggle('on', el.classList.contains('activo') || el.classList.contains('on'));
     b.disabled = !!el.disabled;
     b.classList.toggle('oculto', el.classList.contains('oculto'));
     if (b.dataset.id === 'bColor') { const c = d.getElementById('colorActual'); if (c) b.querySelector('.sw').style.background = c.style.background || getComputedStyle(c).backgroundColor; }
   });
+  flotantes();
   // nombre del proyecto abierto
   try {
     const w = winDe(modo);
@@ -390,10 +442,61 @@ function sincronizar(){
   addEventListener('pointerup', () => { clearTimeout(tm); setTimeout(() => $('tip').classList.remove('on'), 700); });
 })();
 
+/* ===================== BOTONES SUELTOS: deshacer, rehacer y notas ===================== */
+function flotantes(){
+  const ed = modo !== 'lam' && enEditor(modo), d = docDe(modo);
+  $('hist').classList.toggle('oculto', !ed);
+  $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
+  if (!ed || !d) return;
+  const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
+  $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
+  const n = d.getElementById('bNotas'); if (n) $('fNotas').classList.toggle('on', n.classList.contains('activo'));
+}
+const tocar = id => { const d = docDe(modo), el = d && d.getElementById(id); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
+$('fDes').onclick = () => tocar('bDeshacer');
+$('fReh').onclick = () => tocar('bRehacer');
+$('fNotas').onclick = () => tocar('bNotas');
+
+/* ===================== DIESTRO O ZURDO ===================== */
+let mano = 'diestro'; try { mano = localStorage.getItem('arkipro-mano') || 'diestro'; } catch (e) {}
+function aplicarMano(){
+  document.body.classList.toggle('zurdo', mano === 'zurdo');
+  document.querySelectorAll('#mMano button').forEach(b => b.classList.toggle('on', b.dataset.mano === mano));
+  Object.keys(marcos).forEach(m => { const d = docDe(m); if (d) d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo'); try { winDe(m).dispatchEvent(new Event('resize')); } catch (e) {} });
+  moverPill();
+}
+document.querySelectorAll('#mMano button').forEach(b => b.onclick = e => { e.stopPropagation(); mano = b.dataset.mano; try { localStorage.setItem('arkipro-mano', mano); } catch (x) {} aplicarMano(); aviso(mano === 'zurdo' ? 'Listo: herramientas a la derecha, para zurdos' : 'Listo: herramientas a la izquierda, para diestros'); });
+
+/* ===================== DEL BOCETO AL 3D ===================== */
+// ¿el boceto abierto tiene algo que se pueda modelar? (hojas a escala: planta, levantamiento, corte)
+function bocetoModelable(){
+  const w = winDe('oxen'); if (!w || !enEditor('oxen')) return null;
+  try { return w.eval('typeof aEscala==="function"&&aEscala()&&doc?doc.nombre||"Boceto":null'); } catch (e) { return null; }
+}
+async function esperarR3D(){ for (let i = 0; i < 80; i++) { const w = winDe('flexio'); if (w && w.R3D && w.R3D.importarPlano) return w; await new Promise(r => setTimeout(r, 150)); } return null; }
+const yaTraidos = new Set();
+async function importarBoceto(){
+  $('banImp').classList.add('oculto');
+  const wo = winDe('oxen');
+  if (!wo || !enEditor('oxen')) { aviso('Abre en Boceto una hoja de planta o levantamiento, y vuelve aquí'); return; }
+  let r; try { r = wo.eval('dxfTexto()'); } catch (e) { r = { error: 'No se pudo leer el dibujo del boceto' }; }
+  if (!r || r.error) { aviso(r ? r.error : 'No se pudo leer el dibujo'); return; }
+  if (modo !== 'flexio') ir('flexio');
+  const wf = await esperarR3D(); if (!wf) { aviso('El modelo 3D todavía está cargando. Intenta otra vez.'); return; }
+  yaTraidos.add(r.nombre || 'Boceto');
+  const bytes = new TextEncoder().encode(r.txt);
+  await wf.R3D.importarPlano({ name: (r.nombre || 'Boceto') + '.dxf', arrayBuffer: async () => bytes.buffer }, 'dxf');
+}
+$('banSi').onclick = importarBoceto;
+$('banNo').onclick = () => $('banImp').classList.add('oculto');
+
 /* ===================== CAMBIO DE MODO ===================== */
 function moverPill(){ const b = document.querySelector('.modo.on'); if (!b) return; const box = $('modos').getBoundingClientRect(), r = b.getBoundingClientRect(); $('pill').style.width = r.width + 'px'; $('pill').style.transform = `translateX(${r.left - box.left - 3}px)`; }
 function ir(m){
+  const antes = modo;
   modo = m; document.body.dataset.m = m;
+  $('banImp').classList.add('oculto');
+  if (m === 'flexio' && antes === 'oxen') { const n = bocetoModelable(); if (n && !yaTraidos.has(n)) { $('banTit').textContent = '¿Traer «' + n + '» del boceto?'; $('banImp').classList.remove('oculto'); } }
   try { localStorage.setItem('arkipro-modo', m); } catch (e) {}
   document.querySelectorAll('.modo').forEach(b => b.classList.toggle('on', b.dataset.m === m)); moverPill();
   // solo el modo visible trabaja: el otro queda en pausa (así la tableta no se pone lenta)
@@ -403,7 +506,7 @@ function ir(m){
   else if (!marcos[m]) { $('cargTxt').textContent = 'Abriendo ' + MOTOR[m].nombre + '…'; $('cargando').classList.remove('fuera'); crearMotor(m).classList.add('on'); }
   else { $('cargando').classList.add('fuera'); try { winDe(m).dispatchEvent(new Event('resize')); } catch (e) {} }
   $('bExportar').querySelector('span').textContent = m === 'lam' ? 'Exportar PDF' : 'Exportar';
-  firma = ''; pintarHerramientas();
+  firma = ''; pintarHerramientas(); flotantes();
 }
 document.querySelectorAll('.modo').forEach(b => b.onclick = () => ir(b.dataset.m));
 addEventListener('resize', moverPill);
@@ -571,6 +674,7 @@ const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nub
 addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
 
+aplicarMano();
 A.sesion() ? abrirApp() : verEntrar();
 })();
 </script>

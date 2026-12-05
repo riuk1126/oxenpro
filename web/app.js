@@ -3831,7 +3831,7 @@ function mostrarEstadoAct(manual) {
 }
 async function aplicarActualizacion() {
   if (UPD.apk) return actualizarApk();
-  avisar('Actualizando OXEN PRO…');
+  avisar(window.EN_ARKIPRO ? 'Actualizando…' : 'Actualizando OXEN PRO…');
   try { if (doc) { if (trazo) cancelarTrazo(); await guardar(); } } catch (e) {}
   try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) {}
   try { sessionStorage.setItem('oxen-reabrir', doc ? doc.id : ''); } catch (e) {}
