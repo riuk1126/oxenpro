@@ -162,6 +162,47 @@ body.zurdo .hist{left:auto;right:16px}
 .mano button.on{background:var(--green);color:var(--ink)}
 .menu .et{padding:8px 10px 2px;font-size:12px;color:var(--tx2)}
 
+/* ===== 3D: barra de vistas, capas y diálogo de muros ===== */
+.vbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;display:flex;gap:2px;padding:4px;border-radius:13px;background:rgba(29,34,38,.92);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
+.vbar button{height:38px;padding:0 14px;border-radius:9px;color:var(--tx2);font-weight:650;font-size:13.5px}
+.vbar button.on{background:var(--violet);color:#fff}
+.vbar button:not(.on):hover{color:var(--tx)}
+.pelev{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:13px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.pelev button{padding:11px 14px;border-radius:9px;font-size:13.5px;font-weight:600;text-align:left}
+.pelev button:hover{background:var(--ui3)}
+.pcapas{position:absolute;left:10px;top:10px;bottom:90px;z-index:7;width:290px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
+body.zurdo .pcapas{left:auto;right:10px}
+.pcapas .cab{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 16px}
+.pcapas .cab b{font-size:15px}
+.pcapas .ayuda{padding:0 16px 8px;color:var(--tx2);font-size:12.5px;line-height:1.4}
+.pcapas .lista{flex:1;overflow:auto;padding:4px 8px}
+.capa{display:flex;align-items:center;gap:4px;padding:4px;border-radius:10px}
+.capa:hover{background:var(--ui2)}
+.capa .ojo,.capa .ac{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--tx2);flex-shrink:0}
+.capa .ojo.on{color:var(--violet)}
+.capa .ac:hover,.capa .ojo:hover{background:var(--ui3);color:var(--tx)}
+.capa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.capa .nom{flex:1;min-width:0;padding:0 4px}
+.capa .nom b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa .nom span{font-size:12px;color:var(--tx3)}
+.capa.apagada .nom b{color:var(--tx3)}
+.capa input{width:100%;height:32px;padding:0 8px;border-radius:7px;border:1px solid var(--violet);background:var(--ui2);color:var(--tx);font:inherit;font-size:14px}
+.pcapas .pie{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.pcapas .pie .btn{flex:1;justify-content:center;height:40px}
+.pcapas .pie .pri{background:var(--violet);color:#fff;border-color:transparent}
+.velo{position:fixed;inset:0;z-index:80;background:rgba(10,12,14,.55);display:grid;place-items:center;padding:20px}
+.dlgm{width:min(400px,100%);background:var(--ui);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.dlgm h3{margin:0 0 4px;font-size:18px}
+.dlgm p{margin:0 0 14px;color:var(--tx2);font-size:13.5px;line-height:1.45}
+.dlgm label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}
+.dlgm label span small{display:block;color:var(--tx3);font-size:12px}
+.dlgm .med{display:flex;align-items:center;gap:6px}
+.dlgm input{width:96px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);font:inherit;font-size:17px;font-weight:650;text-align:right}
+.dlgm input:focus{outline:2px solid var(--violet);border-color:transparent}
+.dlgm .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.dlgm .fila .btn{height:42px}
+.dlgm .fila .pri{background:var(--violet);color:#fff;border-color:transparent}
+
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:11px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;box-shadow:0 0 0 1.5px var(--acc);max-width:min(560px,90vw);text-align:center}
 
 @media (max-width:900px){.marca small,.nube span{display:none}.modo{padding:0 12px}#vLam{grid-template-columns:1fr}.lado{display:none}#vLam.lado-on .lado{display:block;position:absolute;right:0;top:0;bottom:0;width:290px;z-index:4}}
@@ -209,7 +250,7 @@ body.zurdo .hist{left:auto;right:16px}
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
       <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
-      <div class="ver" id="mVer">ArkiPro 0.3 · se actualiza solo</div>
+      <div class="ver" id="mVer">ArkiPro 0.4 · se actualiza solo</div>
     </div>
   </header>
 
@@ -221,9 +262,21 @@ body.zurdo .hist{left:auto;right:16px}
       <button id="fReh" aria-label="Rehacer" title="Rehacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
     </div>
     <button class="chip-notas oculto" id="fNotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Notas</button>
+    <div class="vbar oculto" id="vbar" role="tablist" aria-label="Cómo ver el modelo">
+      <button data-v="3d">3D</button><button data-v="planta">Planta</button><button data-v="corte">Cortes</button><button data-v="elev">Elevaciones</button>
+    </div>
+    <div class="pelev oculto" id="pElev">
+      <button data-e="frontal">Frontal</button><button data-e="posterior">Posterior</button><button data-e="izquierda">Izquierda</button><button data-e="derecha">Derecha</button>
+    </div>
+    <div class="pcapas oculto" id="pCapas" aria-label="Capas">
+      <div class="cab"><b>Capas</b><button class="btn" id="capasX" aria-label="Cerrar">Cerrar</button></div>
+      <div class="ayuda">Apaga una capa para ocultarla mientras modelas. Para pasar algo a una capa, selecciónalo y toca la flecha de esa capa.</div>
+      <div class="lista" id="capasLista"></div>
+      <div class="pie"><button class="btn pri" id="capaNueva">Nueva capa</button></div>
+    </div>
     <div class="banner oculto" id="banImp" role="status">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
-      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span>Los muros, vanos y líneas entran al modelo para levantarlos con Empujar.</span></div>
+      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span>Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
       <button class="btn" id="banSi">Importar dibujo del boceto</button><button class="x" id="banNo" aria-label="Ahora no">×</button>
     </div>
     <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
@@ -279,7 +332,7 @@ body.zurdo .hist{left:auto;right:16px}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.3';
+const VER = '0.4';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -307,6 +360,8 @@ const CSS_MOTOR = {
     .lateral{top:calc(10px + var(--sa-t,0px))!important;right:calc(10px + var(--sa-r,0px))!important}
     .tuto,#tuto,[class^="tuto"]{display:none!important}
     .barra-inf{left:12px!important}
+    #escenas{top:calc(66px + var(--sa-t,0px))!important;left:12px!important;right:80px!important}
+    #selBar{top:calc(112px + var(--sa-t,0px))!important}
     .ark-zurdo #biblio,.ark-zurdo .lateral,.ark-zurdo #vcb,.ark-zurdo #teclado{right:auto!important;left:calc(10px + var(--sa-l,0px))!important}
     .ark-zurdo #herrNombre{left:auto!important;right:12px!important}
     .ark-zurdo .barra-inf{left:240px!important;right:12px!important}`
@@ -321,7 +376,8 @@ const T_OXEN = [
 ];
 // Herramientas de Modelo 3D: las de arriba del motor 3D + todas sus herramientas de modelado
 const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
-const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+const T_FLEXIO_ABAJO = [0,['x:capas','Capas'],['bVistas','Vistas'],['bCortes','Cortes y elevaciones'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMat','Materiales'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
+const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
 const marcos = {}, observadores = [];
@@ -400,10 +456,11 @@ function pintarHerramientas(){
     const b = document.createElement('button');
     b.className = 'tool'; b.dataset.id = x.id; b.setAttribute('aria-label', x.nombre); b.dataset.tip = x.nombre; b.style.animationDelay = (k++ * 18) + 'ms';
     if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
+    else if (x.id === 'x:capas') b.innerHTML = ICO_CAPAS;
     else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
-    b.onclick = () => { if (x.id === 'x:importar') return importarBoceto(); const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
+    b.onclick = () => { if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); } };
     t.appendChild(b);
   });
   sincronizar();
@@ -447,6 +504,8 @@ function flotantes(){
   const ed = modo !== 'lam' && enEditor(modo), d = docDe(modo);
   $('hist').classList.toggle('oculto', !ed);
   $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
+  const ed3 = ed && modo === 'flexio';
+  $('vbar').classList.toggle('oculto', !ed3); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); } else marcarVista();
   if (!ed || !d) return;
   const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
   $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
@@ -479,6 +538,15 @@ async function importarBoceto(){
   $('banImp').classList.add('oculto');
   const wo = winDe('oxen');
   if (!wo || !enEditor('oxen')) { aviso('Abre en Boceto una hoja de planta o levantamiento, y vuelve aquí'); return; }
+  // con muros: se levantan en 3D a la altura que escribes; sin muros: se traen las líneas del plano
+  let mu; try { mu = wo.eval('murosModelo()'); } catch (e) { mu = { error: 'x' }; }
+  if (mu && !mu.error) {
+    const alt = await pedirAlturas(mu); if (!alt) return;
+    if (modo !== 'flexio') ir('flexio');
+    const wf = await esperarR3D(); if (!wf) { aviso('El modelo 3D todavía está cargando. Intenta otra vez.'); return; }
+    yaTraidos.add(mu.nombre);
+    await wf.R3D.levantarMuros(mu, alt); pintarCapas(); return;
+  }
   let r; try { r = wo.eval('dxfTexto()'); } catch (e) { r = { error: 'No se pudo leer el dibujo del boceto' }; }
   if (!r || r.error) { aviso(r ? r.error : 'No se pudo leer el dibujo'); return; }
   if (modo !== 'flexio') ir('flexio');
@@ -487,6 +555,90 @@ async function importarBoceto(){
   const bytes = new TextEncoder().encode(r.txt);
   await wf.R3D.importarPlano({ name: (r.nombre || 'Boceto') + '.dxf', arrayBuffer: async () => bytes.buffer }, 'dxf');
 }
+// alturas escritas a mano (se recuerdan para la próxima vez)
+function pedirAlturas(mu){
+  let ult = { h: 2.6, hp: 2.1, alf: 0.9 }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-alturas') || '{}')); } catch (e) {}
+  const nv = mu.muros.reduce((a, w) => a + w.huecos.length, 0);
+  const campo = (id, t, sub, v) => `<label><span>${t}<small>${sub}</small></span><span class="med"><input id="${id}" type="text" inputmode="decimal" value="${v.toFixed(2)}"> m</span></label>`;
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm" role="dialog" aria-labelledby="dmT"><h3 id="dmT">Levantar ${mu.muros.length} muro${mu.muros.length > 1 ? 's' : ''} en 3D</h3>
+    <p>Escribe las alturas. Después puedes cambiar un muro con Empujar y escribiendo la medida.</p>
+    ${campo('aH', 'Altura de muros', 'Desde el piso', ult.h)}
+    ${nv ? campo('aP', 'Altura de puertas', 'Dintel de puertas y ventanas', ult.hp) + campo('aA', 'Alféizar de ventanas', 'Muro bajo la ventana', ult.alf) : ''}
+    <div class="fila"><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi">Levantar muros</button></div></div>`;
+  document.body.appendChild(velo);
+  const i = $('aH'); setTimeout(() => { i.focus(); i.select(); }, 30);
+  return new Promise(res => {
+    const fin = v => { velo.remove(); res(v); };
+    const leer = id => { const el = $(id); if (!el) return null; const n = parseFloat(el.value.replace(',', '.').replace(/[^\d.]/g, '')); return n > 0 && n < 50 ? n : NaN; };
+    const ok = () => {
+      const v = { h: leer('aH'), hp: leer('aP') ?? ult.hp, alf: leer('aA') ?? ult.alf };
+      if (Number.isNaN(v.h) || Number.isNaN(v.hp) || Number.isNaN(v.alf)) return aviso('Escribe medidas en metros, por ejemplo 2.60');
+      if (v.hp >= v.h) return aviso('La altura de puertas tiene que ser menor que la de los muros');
+      if (v.alf >= v.hp) return aviso('El alféizar tiene que ser menor que la altura de puertas');
+      try { localStorage.setItem('arkipro-alturas', JSON.stringify(v)); } catch (e) {}
+      fin(v);
+    };
+    $('aSi').onclick = ok; $('aNo').onclick = () => fin(null);
+    velo.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') fin(null); });
+    velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(null); });
+  });
+}
+
+/* ===================== 3D: VISTAS (3D, planta, cortes, elevaciones) ===================== */
+const R3 = () => { const w = winDe('flexio'); return w && w.R3D; };
+document.querySelectorAll('#vbar button').forEach(b => b.onclick = () => {
+  const r = R3(); if (!r) return; const v = b.dataset.v;
+  $('pElev').classList.toggle('oculto', v !== 'elev' || !$('pElev').classList.contains('oculto'));
+  if (v === '3d') r.ver3d();
+  else if (v === 'planta') r.cortePreset('planta');
+  else if (v === 'corte') { const d = docDe('flexio'), p = d && d.getElementById('pCortes'); if (p && p.classList.contains('oculto')) d.getElementById('bCortes').click(); }
+  setTimeout(marcarVista, 60);
+});
+document.querySelectorAll('#pElev button').forEach(b => b.onclick = () => { const r = R3(); if (r) r.elevacion(b.dataset.e); $('pElev').classList.add('oculto'); setTimeout(marcarVista, 60); });
+function marcarVista(){
+  const r = R3(); if (!r || !r.vistaActual) return; const v = r.vistaActual();
+  const k = v.corte ? (Math.abs(v.corte[2]) > 0.99 ? 'planta' : 'corte') : v.orto ? 'elev' : '3d';
+  document.querySelectorAll('#vbar button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+}
+
+/* ===================== 3D: CAPAS ===================== */
+const ICO_OJO = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const ICO_OJO_NO = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
+const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); }
+function marcarCapasBtn(){ const b = document.querySelector('.tool[data-id="x:capas"]'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
+$('capasX').onclick = alternarCapas;
+function pintarCapas(){
+  const r = R3(), el = $('capasLista'); if (!r || !r.capas) { el.innerHTML = ''; return; }
+  const L = r.capas.lista();
+  el.innerHTML = L.map(c => `<div class="capa${c.ver ? '' : ' apagada'}" data-id="${c.id}">
+    <button class="ojo${c.ver ? ' on' : ''}" data-a="ver" aria-label="${c.ver ? 'Ocultar' : 'Mostrar'} ${esc(c.nombre)}">${c.ver ? ICO_OJO : ICO_OJO_NO}</button>
+    <div class="nom" data-a="solo" title="Dos toques: ver solo esta capa"><b>${esc(c.nombre)}</b><span>${c.grupos} ${c.grupos === 1 ? 'grupo' : 'grupos'}</span></div>
+    <button class="ac" data-a="meter" aria-label="Pasar lo seleccionado a ${esc(c.nombre)}" title="Pasar lo seleccionado aquí">${ICO_METER}</button>
+    ${c.id ? `<button class="ac" data-a="nombre" aria-label="Renombrar" title="Renombrar">${ICO_LAPIZ}</button><button class="ac" data-a="borrar" aria-label="Borrar capa" title="Borrar capa (lo que tiene pasa a General)">${ICO_BORRAR}</button>` : ''}
+  </div>`).join('');
+}
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+$('capasLista').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'), fila = e.target.closest('.capa'); if (!b || !fila) return;
+  const r = R3(); if (!r) return; const id = +fila.dataset.id, c = r.capas.lista().find(x => x.id === id); if (!c) return;
+  const a = b.dataset.a;
+  if (a === 'ver') r.capas.ver(id, !c.ver);
+  else if (a === 'meter') { const n = r.capas.asignar(id); aviso(n ? 'Listo: pasó a «' + c.nombre + '»' : 'Primero selecciona en el modelo lo que quieres pasar a «' + c.nombre + '»'); }
+  else if (a === 'borrar') { r.capas.borrar(id); aviso('Capa borrada. Lo que tenía quedó en General'); }
+  else if (a === 'nombre') {
+    const nom = fila.querySelector('.nom'); nom.innerHTML = `<input value="${esc(c.nombre)}" aria-label="Nombre de la capa">`; const i = nom.querySelector('input'); i.focus(); i.select();
+    const fin = () => { const v = i.value.trim(); if (v) r.capas.renombrar(id, v); pintarCapas(); };
+    i.onblur = fin; i.onkeydown = ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.onblur = null; pintarCapas(); } };
+    return;
+  }
+  pintarCapas();
+});
+$('capasLista').addEventListener('dblclick', e => { const n = e.target.closest('[data-a="solo"]'), f = e.target.closest('.capa'); if (!n || !f) return; const r = R3(); if (r) { r.capas.solo(+f.dataset.id); aviso('Solo se ve esa capa. Toca los ojos para ver las demás'); pintarCapas(); } });
+$('capaNueva').onclick = () => { const r = R3(); if (!r) return; r.capas.nueva(); pintarCapas(); const u = $('capasLista').lastElementChild; if (u) u.querySelector('[data-a="nombre"]').click(); };
 $('banSi').onclick = importarBoceto;
 $('banNo').onclick = () => $('banImp').classList.add('oculto');
 

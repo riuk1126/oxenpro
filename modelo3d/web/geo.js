@@ -153,7 +153,7 @@
     constructor() { this.limpiar(); }
     limpiar() {
       this.v = new Map(); this.e = new Map(); this.f = new Map();
-      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1;
+      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1; this.capas = []; this._oc = null;
       this.ek = new Map(); this.vh = new Map(); this.ve = new Map(); this.ef = new Map();
       this.cambio = 0; this.sucio = new Set(); this.todoSucio = true;
     }
@@ -984,6 +984,9 @@
       }
       return hay ? [mn, mx] : null;
     }
+    // capas: cada grupo puede ir en una capa (0 = General); las capas apagadas no se dibujan ni se pueden tocar
+    oculto(g) { const o = this._oc; if (!o || !o.size) return false; const G = g && this.grupos.get(g); return o.has((G && G.capa) || 0); }
+    refrescarCapas() { this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id)); this.todoSucio = true; this.cambio++; }
     serializar() {
       return {
         formato: 'flexio', version: 1, sig: this.sig,
@@ -991,7 +994,8 @@
         e: [...this.e.values()].map(e => [e.id, e.a, e.b, e.g, e.s, e.c]),
         f: [...this.f.values()].map(f => [f.id, f.loops, f.g, f.mat, f.matB, f.sg]),
         grupos: [...this.grupos.values()].map(g => g.vano ? [g.id, g.nombre, g.vano] : [g.id, g.nombre]),
-        cotas: this.cotas, mats: this.mats, cortes: this.cortes, corteActivo: this.corteActivo, escenas: this.escenas
+        cotas: this.cotas, mats: this.mats, cortes: this.cortes, corteActivo: this.corteActivo, escenas: this.escenas,
+        capas: this.capas, gcapa: [...this.grupos.values()].filter(g => g.capa).map(g => [g.id, g.capa])
       };
     }
     cargar(d) {
@@ -1013,6 +1017,7 @@
       }
       for (const [id, nombre, vano] of d.grupos || []) this.grupos.set(id, vano ? { id, nombre, vano } : { id, nombre });
       this.cotas = d.cotas || []; this.mats = d.mats || []; this.cortes = d.cortes || []; this.corteActivo = d.corteActivo || 0; this.escenas = d.escenas || [];
+      this.capas = d.capas || []; for (const [g, c] of d.gcapa || []) { const G = this.grupos.get(g); if (G) G.capa = c; } this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id));
       // sin "..." sobre listas grandes: con modelos pesados el navegador da "Maximum call stack size exceeded"
       let sig = d.sig || 1;
       for (const M of [this.v, this.e, this.f, this.grupos]) for (const k of M.keys()) if (k + 1 > sig) sig = k + 1;

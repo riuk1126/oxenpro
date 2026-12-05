@@ -36,6 +36,24 @@ function nombreArchivo(ext) { return (doc.nombre || 'Boceto').replace(/[^\w\- á
 // AutoCAD (DXF R12) no entiende tildes ni "²" tal cual: van como \U+00E1
 const aDxf = t => String(t).replace(/\n/g, ' ').replace(/[^\x20-\x7e]/g, ch => '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
 // El texto DXF de la hoja (también lo usa ArkiPro para pasar el dibujo al modelo 3D)
+// muros del boceto para levantarlos en el 3D (ArkiPro): ejes en metros, espesor y vanos a lo largo de cada muro
+function murosModelo() {
+  if (!aEscala()) return { error: 'Para levantar muros en 3D abre una hoja a escala (levantamiento, planta)' };
+  const muros = murosDoc(); if (!muros.length) return { error: 'Tu boceto no tiene muros. Dibújalos con la herramienta Muro (hoja de levantamiento arquitectónico)' };
+  const abert = doc.objetos.filter(s => s.tipo === 'simbolo' && muroDeAbertura(s, muros)), M = px => +metros(px).toFixed(4);
+  const lista = muros.map(m => {
+    const e = ejeExtendido(m, muros), L = Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y);
+    const ea = Math.hypot(e.a.x - m.a.x, e.a.y - m.a.y), eb = Math.hypot(e.b.x - m.b.x, e.b.y - m.b.y);
+    const huecos = [];
+    for (const s of abert) if (muroDeAbertura(s, muros) === m) {
+      const w = pxDeMetros(s.w || Simbolos.de(s.sid).def), t0 = (s.x - m.a.x) * e.ux + (s.y - m.a.y) * e.uy, t1 = t0 + w * Math.cos((s.ang || 0) - Math.atan2(e.uy, e.ux));
+      const id = s.sid || '', tipo = id.startsWith('ventana') ? 'ventana' : 'puerta';
+      huecos.push([M(Math.min(t0, t1)), M(Math.max(t0, t1)), tipo]);
+    }
+    return { a: [M(m.a.x), -M(m.a.y)], u: [e.ux, -e.uy], L: M(L), ini: -M(ea), fin: M(L + eb), e: M(ePx(m)), huecos: huecos.sort((x, y) => x[0] - y[0]) };
+  });
+  return { nombre: doc.nombre || 'Boceto', muros: lista };
+}
 function dxfTexto() {
   if (!aEscala()) return { error: 'El dibujo se pasa a CAD o al 3D desde hojas a escala (levantamiento, planta, corte)' };
   const X = px => +metros(px).toFixed(4), Y = py => +(-metros(py)).toFixed(4), out = [], cuenta = {};

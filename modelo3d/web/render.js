@@ -282,6 +282,7 @@
       // claves numéricas (más rápidas que armar textos por cada cara)
       const grupo = (k, lados) => { let g = grupos.get(k); if (!g) grupos.set(k, g = { lados, caras: [], n: 0, tam: 1 }); return g; };
       for (const f of m.f.values()) {
+        if (m.oculto(f.g)) continue;
         const tri = m.triangulos(f), nt = tri.length; if (!nt) continue;
         const A = matDe(f.mat), B = matDe(f.matB), ta = A.tam || 1, tb = B.tam || 1;
         if (ta === tb) { const g = grupo(A.id * 100003 + B.id, null); if (!g.lados) g.lados = [[1, A], [-1, B]]; g.tam = ta; g.caras.push(f); g.n += nt; }
@@ -294,7 +295,7 @@
       // por vértice); los vértices compartidos por dos grupos distintos van aparte.
       const S = m.sig + 1, sgV = new Int32Array(S), nS = new Float32Array(S * 3); let extra = null;
       for (const f of m.f.values()) {
-        const sg = f.sg; if (!sg) continue; const n = f.n;
+        const sg = f.sg; if (!sg || m.oculto(f.g)) continue; const n = f.n;
         for (const L of f.loops) for (const v of L) {
           if (v >= S) continue;
           const s0 = sgV[v];
@@ -371,7 +372,7 @@
       // aristas
       const selE = est.selAristas;
       // modo liviano (modelos muy pesados): solo las aristas elegidas
-      const verArista = e => !(e.s && !est.verSuaves) && (!this.liviano || selE.has(e.id) || (est.selGrupos && est.selGrupos.has(e.g)));
+      const verArista = e => !(e.s && !est.verSuaves) && !m.oculto(e.g) && (!this.liviano || selE.has(e.id) || (est.selGrupos && est.selGrupos.has(e.g)));
       let ne = 0; for (const e of m.e.values()) if (verArista(e)) ne++;
       const s = new Float32Array(ne * 10); let o = 0;
       for (const e of m.e.values()) {
@@ -472,6 +473,7 @@
   function segmentosCorte(m, ct) {
     const n = ct.n, d = ct.d, s = [], W = 2.3, eps = 1e-7;
     for (const f of m.f.values()) {
+      if (m.oculto(f.g)) continue;
       const dir = V.cross(f.n, n); const Ld = V.len(dir); if (Ld < 1e-6) continue; // cara paralela al plano
       const u = V.mul(dir, 1 / Ld), pts = [];
       for (const L of f.loops) for (let i = 0; i < L.length; i++) {

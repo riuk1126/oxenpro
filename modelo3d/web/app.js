@@ -161,7 +161,7 @@
   function golpeCara(ray, excluir) {
     let best = null, bt = Infinity;
     for (const f of m.f.values()) {
-      if (excluir && excluir.has(f.id)) continue;
+      if ((excluir && excluir.has(f.id)) || m.oculto(f.g)) continue;
       const den = V.dot(f.n, ray.d); if (Math.abs(den) < 1e-9) continue;
       const t = (f.d - V.dot(f.n, ray.o)) / den; if (t <= 1e-6 || t >= bt) continue;
       const p = V.add(ray.o, V.mul(ray.d, t)); cacheCara(f);
@@ -183,7 +183,7 @@
     const X = PV.x, Y = PV.y, W = cam.w, Hh = cam.h;
     for (const v of m.v.values()) {
       const p = v.p, w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
-      if (w <= 1e-6) { X[v.id] = NaN; continue; }
+      if (w <= 1e-6 || m.oculto(v.g)) { X[v.id] = NaN; continue; }
       X[v.id] = ((vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w + 1) / 2 * W;
       Y[v.id] = (1 - (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w) / 2 * Hh;
     }
@@ -2091,6 +2091,62 @@
       };
     });
   }
+  // ---------------- muros desde el boceto (ArkiPro): cada muro se levanta a la altura que escribes ----------------
+  // datos.muros: [{ a:[x,y], u:[ux,uy], ini, fin, e, huecos:[[t0,t1,'puerta'|'ventana']] }] en metros
+  // op: { h: altura de muros, hp: altura de puertas (dintel), alf: alféizar de ventanas }
+  async function levantarMuros(datos, op) {
+    const H = op.h, hp = Math.min(op.hp, H), alf = Math.min(op.alf, hp);
+    if (!doc.id) await abrirNuevo(datos.nombre || 'Boceto', null);
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    for (const w of datos.muros) for (const t of [w.ini, w.fin]) { const x = w.a[0] + w.u[0] * t, y = w.a[1] + w.u[1] * t; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); }
+    const cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2;
+    let n = 0, capa = 0;
+    operacion(() => {
+      capa = capaPorNombre('Muros');
+      const pieza = (w, t0, t1, z0, z1, nombre) => {
+        if (t1 - t0 < 0.005 || z1 - z0 < 0.005) return;
+        const nx = -w.u[1] * w.e / 2, ny = w.u[0] * w.e / 2, P = t => [w.a[0] + w.u[0] * t - cx, w.a[1] + w.u[1] * t - cy];
+        const A = P(t0), B = P(t1), poly = [[A[0] + nx, A[1] + ny, z0], [B[0] + nx, B[1] + ny, z0], [B[0] - nx, B[1] - ny, z0], [A[0] - nx, A[1] - ny, z0]];
+        const g = m.id(); m.grupos.set(g, { id: g, nombre, capa });
+        const es = []; for (let i = 0; i < 4; i++) es.push(...m.linea(poly[i], poly[(i + 1) % 4], g, { forzar: true }));
+        const f = m.buscarCaras(es, g, [0, 0, -1])[0]; if (!f) return;
+        const F = m.f.get(f); m.empujar(f, (F.n[2] >= 0 ? 1 : -1) * (z1 - z0)); n++;
+      };
+      datos.muros.forEach((w, i) => {
+        let ini = w.ini;
+        for (const [h0, h1, tipo] of w.huecos) {
+          pieza(w, ini, h0, 0, H, 'Muro ' + (i + 1));
+          if (tipo === 'ventana') pieza(w, h0, h1, 0, alf, 'Alféizar');
+          pieza(w, h0, h1, hp, H, 'Dintel');
+          ini = Math.max(ini, h1);
+        }
+        pieza(w, ini, w.fin, 0, H, 'Muro ' + (i + 1));
+      });
+    });
+    vista('iso'); verTodo(); await guardar();
+    avisar(`${datos.muros.length} muros levantados a ${fmt(H)} · capa «Muros»`);
+    return n;
+  }
+  // ---------------- capas ----------------
+  function capasLista() { if (!m.capas.some(c => c.id === 0)) m.capas.unshift({ id: 0, nombre: 'General', ver: true }); return m.capas; }
+  function capaPorNombre(nombre) { const L = capasLista(); let c = L.find(x => x.nombre === nombre); if (!c) { c = { id: Math.max(0, ...L.map(x => x.id)) + 1, nombre, ver: true }; L.push(c); } return c.id; }
+  const capas = {
+    lista() { const cuenta = new Map(); for (const G of m.grupos.values()) cuenta.set(G.capa || 0, (cuenta.get(G.capa || 0) || 0) + 1); return capasLista().map(c => ({ id: c.id, nombre: c.nombre, ver: c.ver !== false, grupos: cuenta.get(c.id) || 0 })); },
+    nueva(nombre) { const id = capaPorNombre(nombre || 'Capa ' + capasLista().length); guardar(); return id; },
+    ver(id, si) { const c = capasLista().find(x => x.id === id); if (!c) return; c.ver = !!si; if (!si) limpiarSel(); m.refrescarCapas(); pedir(); guardar(); },
+    solo(id) { for (const c of capasLista()) c.ver = c.id === id; limpiarSel(); m.refrescarCapas(); pedir(); guardar(); },
+    renombrar(id, nombre) { const c = capasLista().find(x => x.id === id); if (c && nombre) { c.nombre = nombre; guardar(); } },
+    borrar(id) { if (!id) return; for (const G of m.grupos.values()) if (G.capa === id) delete G.capa; m.capas = m.capas.filter(c => c.id !== id); m.refrescarCapas(); pedir(); guardar(); },
+    // lo seleccionado pasa a la capa: grupos tal cual; las caras sueltas se juntan antes en un grupo
+    asignar(id) {
+      let n = 0; const gs = new Set(est.selGrupos);
+      for (const g of gs) { const G = m.grupos.get(g); if (G) { if (id) G.capa = id; else delete G.capa; n++; } }
+      const sc = [...est.selCaras].filter(f => m.f.has(f) && !m.f.get(f).g), sa = [...est.selAristas].filter(e => m.e.has(e) && !m.e.get(e).g);
+      if ((sc.length || sa.length) && !est.contexto) operacion(() => { const g = m.hacerGrupo(sc, sa); const G = g && m.grupos.get(g); if (G) { if (id) G.capa = id; n++; } });
+      if (n) { m.refrescarCapas(); limpiarSel(); pedir(); guardar(); }
+      return n;
+    }
+  };
   function fusionarModelo(otro) {
     const d = otro.serializar(), mapa = new Map(); const nid = x => { if (!mapa.has(x)) mapa.set(x, m.id()); return mapa.get(x); };
     for (const g of d.grupos) m.grupos.set(nid(g[0]), { id: nid(g[0]), nombre: g[1] });
@@ -2680,5 +2736,5 @@
     let disp = leerLS('r3d-dispositivo'); if (!disp) { disp = (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2)); try { localStorage.setItem('r3d-dispositivo', JSON.stringify(disp)); } catch (e) {} }
     RaikiInvitar.iniciar({ app: 'flexio', rpc: (n, x) => RaikiAuth.rpc(n, x), contenedor: () => $('gInv'), dispositivo: disp, version: window.R3D_VERSION, nativo: N, avisar, email: () => (RaikiAuth.sesion() || {}).email || '' });
   }, { once: true });
-  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
+  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, capas, cortePreset, elevacion, ver3d() { m.corteActivo = 0; cam.orto = false; escenaActual = 0; vista('iso'); estVer++; pintarCortes(); pintarEscenas(); pedir(); }, vistaActual: () => ({ orto: cam.orto, corte: m.corteActivo ? ((m.cortes.find(c => c.id === m.corteActivo) || {}).n || [0, 0, 0]) : null }), nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
 })();
