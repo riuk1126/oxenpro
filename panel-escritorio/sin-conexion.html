@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel RAIKI</title>
+<style>
+  html,body{margin:0;height:100%;background:#1D2226;color:#fff;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+  .c{height:100%;display:grid;place-items:center;text-align:center;padding:24px}
+  h1{font-size:22px;margin:0 0 6px}
+  p{color:rgba(255,255,255,.7);margin:0 0 22px;max-width:36ch}
+  button{background:#8ACF00;color:#1D2226;border:0;border-radius:11px;padding:12px 22px;font:700 15px inherit;cursor:pointer}
+  button:hover{background:#9ADC12}
+</style>
+</head>
+<body>
+  <div class="c"><div>
+    <h1>No hay conexión a internet</h1>
+    <p>El panel necesita internet para ver a tus clientes. Revisa tu wifi y vuelve a intentar.</p>
+    <button id="r">Reintentar</button>
+  </div></div>
+  <script>
+    const r = () => window.raikiEscritorio && window.raikiEscritorio.reintentar();
+    document.getElementById('r').onclick = r;
+    window.addEventListener('online', r);
+    setInterval(() => { if (navigator.onLine) r(); }, 15000);
+  </script>
+</body>
+</html>

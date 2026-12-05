@@ -1,0 +1,45 @@
+# Panel RAIKI — instalador para Windows (Panel-RAIKI-Setup.exe).
+# • El programa abre el panel publicado (web/panel.html), así que las mejoras del panel llegan solas sin reinstalar.
+# • El instalador se arma al crear una etiqueta panel-vX.Y.Z o a mano desde Actions → "Panel RAIKI (Windows)" → Run workflow.
+# • Se publica en Releases SIN marcarlo como "latest", para no tocar los enlaces de descarga de OXEN PRO.
+name: Panel RAIKI (Windows)
+
+on:
+  push:
+    tags: ['panel-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: panel-escritorio
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          TAG="panel-v$V"
+          ls -la dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Panel-RAIKI-Setup.exe --clobber
+          else
+            gh release create "$TAG" dist/Panel-RAIKI-Setup.exe --latest=false \
+              --title "Panel RAIKI $V (Windows)" \
+              --notes "Programa de escritorio del Panel RAIKI: clientes, pagos, precios, cuentas e instalaciones de OXEN PRO, Flexio y Kivo. Descarga Panel-RAIKI-Setup.exe, ábrelo y listo. Se actualiza solo."
+          fi

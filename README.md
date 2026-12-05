@@ -19,7 +19,7 @@ App aparte de modelado 3D con la misma cuenta RAIKI: ver [modelo3d/README.md](mo
 - En el **panel** registras al cliente y se genera su **contraseña temporal**; la primera vez que entra, la app le pide crear la suya.
 - Sin internet sigue funcionando **7 días** desde la última comprobación.
 - Cada cuenta se puede usar en un número limitado de equipos (por defecto 2).
-- **Panel de clientes:** [riuk1126.github.io/oxenpro/panel.html](https://riuk1126.github.io/oxenpro/panel.html) (se puede instalar como programa) — crear clientes, renovar, bloquear, generar contraseñas, liberar equipos y ver pagos.
+- **Panel RAIKI:** programa para Windows → [Panel-RAIKI-Setup.exe](https://github.com/riuk1126/oxenpro/releases/download/panel-v2.0.0/Panel-RAIKI-Setup.exe) · o en el navegador: [riuk1126.github.io/oxenpro/panel.html](https://riuk1126.github.io/oxenpro/panel.html). Clientes, pagos, instalaciones, cuentas y precios de OXEN PRO, Flexio y Kivo. El programa abre el panel publicado, así que se actualiza solo (código en `panel-escritorio/`).
 - **Equipos:** desde el panel defines cuántas personas puede tener cada cliente. En la app, *Mi cuenta → Mi equipo* agrega personas por correo (entran con el plan del dueño y reciben una contraseña temporal).
 - **Bocetos compartidos:** menú ⋯ del boceto → *Compartir con…* y eliges a qué personas del equipo (o a todo el equipo). En la galería, debajo del boceto, aparece con quiénes lo compartes; desde el mismo menú puedes cambiar las personas. Cada vez que sales del boceto se sube la última versión; el equipo la ve en *Compartidos por mi equipo* (zoom, exportar o hacer una copia).
 - Los datos viven en Supabase (proyecto *oxenpro*). El número de WhatsApp para comprar/renovar se pone en `web/acceso.js` (`WHATSAPP`).

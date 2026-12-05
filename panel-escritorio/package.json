@@ -1,0 +1,38 @@
+{
+  "name": "panel-raiki",
+  "productName": "Panel RAIKI",
+  "version": "2.0.0",
+  "description": "Clientes, pagos y accesos de OXEN PRO, Flexio y Kivo",
+  "main": "main.js",
+  "author": "RAIKI",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.raiki.panel",
+    "productName": "Panel RAIKI",
+    "copyright": "© RAIKI",
+    "directories": { "buildResources": "build", "output": "dist" },
+    "files": ["main.js", "preload.js", "sin-conexion.html", "build/icon.png"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "Panel-RAIKI-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Panel RAIKI",
+      "runAfterFinish": true
+    }
+  }
+}
