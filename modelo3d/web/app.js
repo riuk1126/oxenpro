@@ -52,7 +52,7 @@
   }
 
   // ---------------- historial ----------------
-  function guardarDeshacer(antes) { pila.push(antes); if (pila.length > 60) pila.shift(); rehacer.length = 0; cambio(); }
+  function guardarDeshacer(antes) { m.asignarNuevos(); pila.push(antes); if (pila.length > 60) pila.shift(); rehacer.length = 0; cambio(); }
   function operacion(fn) { const antes = m.clonarDatos(); try { fn(); } catch (e) { console.error(e); m.cargar(JSON.parse(antes)); avisar('No se pudo: ' + e.message); return; } guardarDeshacer(antes); }
   function deshacer() { if (herr && herr.activa && herr.activa()) { herr.cancelar(); return; } if (!pila.length) return avisar('Nada que deshacer'); rehacer.push(m.clonarDatos()); m.cargar(JSON.parse(pila.pop())); registrarMatsModelo(); limpiarSel(); cambio(); avisar('Deshecho'); }
   function rehacerOp() { if (!rehacer.length) return; pila.push(m.clonarDatos()); m.cargar(JSON.parse(rehacer.pop())); registrarMatsModelo(); limpiarSel(); cambio(); avisar('Rehecho'); }
@@ -161,7 +161,7 @@
   function golpeCara(ray, excluir) {
     let best = null, bt = Infinity;
     for (const f of m.f.values()) {
-      if ((excluir && excluir.has(f.id)) || m.oculto(f.g)) continue;
+      if ((excluir && excluir.has(f.id)) || m.oculto(f)) continue;
       const den = V.dot(f.n, ray.d); if (Math.abs(den) < 1e-9) continue;
       const t = (f.d - V.dot(f.n, ray.o)) / den; if (t <= 1e-6 || t >= bt) continue;
       const p = V.add(ray.o, V.mul(ray.d, t)); cacheCara(f);
@@ -183,7 +183,7 @@
     const X = PV.x, Y = PV.y, W = cam.w, Hh = cam.h;
     for (const v of m.v.values()) {
       const p = v.p, w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
-      if (w <= 1e-6 || m.oculto(v.g)) { X[v.id] = NaN; continue; }
+      if (w <= 1e-6 || m.oculto(v)) { X[v.id] = NaN; continue; }
       X[v.id] = ((vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w + 1) / 2 * W;
       Y[v.id] = (1 - (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w) / 2 * Hh;
     }
@@ -308,6 +308,7 @@
       bd = d; best = { tipo: 'arista', id: e.id, g: e.g };
     }
     if (!best && golpe && !soloAristas) best = { tipo: 'cara', id: golpe.f.id, g: golpe.f.g, atras: golpe.atras, p: golpe.p };
+    if (best && m.bloqueado(best.tipo === 'arista' ? m.e.get(best.id) : m.f.get(best.id))) return null; // capa bloqueada: se ve pero no se toca
     if (best && best.g && best.g !== est.contexto) return { tipo: 'grupo', id: best.g, sub: best };
     if (best && est.contexto && best.g !== est.contexto) return null;
     return best;
@@ -411,14 +412,16 @@
     const vIn = new Map(); for (const v of m.v.values()) vIn.set(v.id, dentro(v.p));
     const segCruza = (a, b) => { const A = pr(a), B = pr(b); if (!A || !B) return false; if (vIn.get) {} return lineaRect(A, B, x0, y0, x1, y1); };
     const gruposOk = new Map();
+    const fuera = x => m.oculto(x) || m.bloqueado(x);
     for (const e of m.e.values()) {
+      if (fuera(e)) continue;
       const ok = ventana ? (vIn.get(e.a) && vIn.get(e.b)) : (vIn.get(e.a) || vIn.get(e.b) || segCruza(m.P(e.a), m.P(e.b)));
       if (e.g && e.g !== est.contexto) { if (!gruposOk.has(e.g)) gruposOk.set(e.g, ventana); gruposOk.set(e.g, ventana ? gruposOk.get(e.g) && ok : gruposOk.get(e.g) || ok); continue; }
       if (est.contexto && e.g !== est.contexto) continue;
       if (ok) est.selAristas.add(e.id);
     }
     for (const f of m.f.values()) {
-      if (f.g && f.g !== est.contexto) continue; if (est.contexto && f.g !== est.contexto) continue;
+      if (f.g && f.g !== est.contexto) continue; if (est.contexto && f.g !== est.contexto) continue; if (fuera(f)) continue;
       const vs = m.vertsCara(f); const ok = ventana ? vs.every(v => vIn.get(v)) : vs.some(v => vIn.get(v));
       if (ok) est.selCaras.add(f.id);
     }
@@ -433,9 +436,10 @@
   }
   function seleccionarTodo() {
     limpiarSel();
-    for (const f of m.f.values()) if (f.g === est.contexto) est.selCaras.add(f.id);
-    for (const e of m.e.values()) if (e.g === est.contexto) est.selAristas.add(e.id);
-    if (!est.contexto) for (const g of m.grupos.keys()) est.selGrupos.add(g);
+    const fuera = x => m.oculto(x) || m.bloqueado(x);
+    for (const f of m.f.values()) if (f.g === est.contexto && !fuera(f)) est.selCaras.add(f.id);
+    for (const e of m.e.values()) if (e.g === est.contexto && !fuera(e)) est.selAristas.add(e.id);
+    if (!est.contexto) for (const G of m.grupos.values()) if (!fuera({ g: G.id })) est.selGrupos.add(G.id);
     estVer++; pintarSelBar(); pedir();
   }
   function entrarContexto(g) { est.contexto = g; limpiarSel(); $('contexto').classList.remove('oculto'); $('ctxNombre').textContent = (m.grupos.get(g) || {}).nombre || 'Grupo'; estVer++; pista(); pedir(); }
@@ -624,10 +628,10 @@
     etiqueta: 'Distancia',
     fid: 0, base: null, dist: 0, ultimoToque: 0, recien: false,
     activa() { return !!this.fid; },
-    hover(inf) { const c = inf.golpe && inf.golpe.f; const id = c && (c.g === est.contexto) ? c.id : 0; if (id !== est.hoverCara) { est.hoverCara = id; estVer++; pedir(); } },
+    hover(inf) { const c = inf.golpe && inf.golpe.f; const id = c && (c.g === est.contexto) && !m.bloqueado(c) ? c.id : 0; if (id !== est.hoverCara) { est.hoverCara = id; estVer++; pedir(); } },
     abajo(inf) {
       if (this.fid) { this.recien = false; return; }
-      const c = inf.golpe && inf.golpe.f; if (!c || c.g !== est.contexto) return;
+      const c = inf.golpe && inf.golpe.f; if (!c || c.g !== est.contexto || m.bloqueado(c)) return;
       const t = Date.now();
       if (t - this.ultimoToque < 380 && this.uf === c.id && ultimoEmpuje) { this.uf = 0; return; }
       this.ultimoToque = t; this.uf = c.id;
@@ -915,9 +919,9 @@
     pista() { return this.fid ? 'Mueve hacia adentro o afuera y toca · escribe la distancia' : 'Toca una cara para hacer su contorno equidistante'; },
     etiqueta: 'Distancia', fid: 0, d: 0,
     activa() { return !!this.fid; },
-    abajo(inf) { if (this.fid) { this.recien = false; return; } const c = inf.golpe && inf.golpe.f; if (!c || c.g !== est.contexto) return; this.fid = c.id; this.p0 = inf.golpe.p; this.recien = true; this.d = 0; },
+    abajo(inf) { if (this.fid) { this.recien = false; return; } const c = inf.golpe && inf.golpe.f; if (!c || c.g !== est.contexto || m.bloqueado(c)) return; this.fid = c.id; this.p0 = inf.golpe.p; this.recien = true; this.d = 0; },
     mover(inf) {
-      if (!this.fid) { const c = inf.golpe && inf.golpe.f; const id = c && c.g === est.contexto ? c.id : 0; if (id !== est.hoverCara) { est.hoverCara = id; estVer++; pedir(); } return; }
+      if (!this.fid) { const c = inf.golpe && inf.golpe.f; const id = c && c.g === est.contexto && !m.bloqueado(c) ? c.id : 0; if (id !== est.hoverCara) { est.hoverCara = id; estVer++; pedir(); } return; }
       const f = m.f.get(this.fid); const ray = cam.rayo(inf.sx, inf.sy); const p = planoRayo(f.n, this.p0, ray) || inf.p;
       const c = m.puntoInterior(f), dir = V.sub(c, this.p0), mov = V.sub(p, this.p0);
       this.d = V.len(mov) * Math.sign(V.dot(mov, dir) || 1); pedir();
@@ -2132,19 +2136,51 @@
   // ---------------- capas ----------------
   function capasLista() { if (!m.capas.some(c => c.id === 0)) m.capas.unshift({ id: 0, nombre: 'General', ver: true }); return m.capas; }
   function capaPorNombre(nombre) { const L = capasLista(); let c = L.find(x => x.nombre === nombre); if (!c) { c = { id: Math.max(0, ...L.map(x => x.id)) + 1, nombre, ver: true }; L.push(c); } return c.id; }
+  const capaSel = id => capasLista().find(x => x.id === id);
   const capas = {
-    lista() { const cuenta = new Map(); for (const G of m.grupos.values()) cuenta.set(G.capa || 0, (cuenta.get(G.capa || 0) || 0) + 1); return capasLista().map(c => ({ id: c.id, nombre: c.nombre, ver: c.ver !== false, grupos: cuenta.get(c.id) || 0 })); },
-    nueva(nombre) { const id = capaPorNombre(nombre || 'Capa ' + capasLista().length); guardar(); return id; },
-    ver(id, si) { const c = capasLista().find(x => x.id === id); if (!c) return; c.ver = !!si; if (!si) limpiarSel(); m.refrescarCapas(); pedir(); guardar(); },
-    solo(id) { for (const c of capasLista()) c.ver = c.id === id; limpiarSel(); m.refrescarCapas(); pedir(); guardar(); },
-    renombrar(id, nombre) { const c = capasLista().find(x => x.id === id); if (c && nombre) { c.nombre = nombre; guardar(); } },
-    borrar(id) { if (!id) return; for (const G of m.grupos.values()) if (G.capa === id) delete G.capa; m.capas = m.capas.filter(c => c.id !== id); m.refrescarCapas(); pedir(); guardar(); },
-    // lo seleccionado pasa a la capa: grupos tal cual; las caras sueltas se juntan antes en un grupo
+    lista() {
+      const cuenta = new Map(), suma = c => cuenta.set(c, (cuenta.get(c) || 0) + 1);
+      for (const G of m.grupos.values()) suma(G.capa || 0);
+      for (const f of m.f.values()) if (!f.g) suma(f.capa || 0);
+      return capasLista().map(c => ({ id: c.id, nombre: c.nombre, ver: c.ver !== false, bloq: !!c.bloq, activa: (m.capaActiva || 0) === c.id, cosas: cuenta.get(c.id) || 0 }));
+    },
+    activa: () => m.capaActiva || 0,
+    activaNombre: () => (capaSel(m.capaActiva || 0) || {}).nombre || 'General',
+    // la capa en la que trabajas: todo lo que dibujes, empujes o insertes queda en ella
+    activar(id) {
+      const c = capaSel(id); if (!c) return '';
+      if (c.ver === false) c.ver = true; if (c.bloq) c.bloq = false;
+      m.capaActiva = id; m._marca = m.sig; m.refrescarCapas(); pedir(); guardar(); return c.nombre;
+    },
+    nueva(nombre) { const id = capaPorNombre(nombre || 'Capa ' + capasLista().length); capas.activar(id); return id; },
+    ver(id, si) {
+      const c = capaSel(id); if (!c) return 'no';
+      if (!si && (m.capaActiva || 0) === id) return 'activa';
+      c.ver = !!si; if (!si) limpiarSel(); m.refrescarCapas(); pedir(); guardar(); return 'ok';
+    },
+    bloquear(id, si) {
+      const c = capaSel(id); if (!c) return 'no';
+      if (si && (m.capaActiva || 0) === id) return 'activa';
+      c.bloq = !!si; if (si) limpiarSel(); m.refrescarCapas(); pedir(); guardar(); return 'ok';
+    },
+    solo(id) { for (const c of capasLista()) c.ver = c.id === id; m.capaActiva = id; capaSel(id).bloq = false; limpiarSel(); m.refrescarCapas(); pedir(); guardar(); },
+    todas() { for (const c of capasLista()) c.ver = true; m.refrescarCapas(); pedir(); guardar(); },
+    renombrar(id, nombre) { const c = capaSel(id); if (c && nombre) { c.nombre = nombre; guardar(); } },
+    borrar(id) {
+      if (!id) return;
+      for (const G of m.grupos.values()) if (G.capa === id) delete G.capa;
+      for (const M of [m.v, m.e, m.f]) for (const x of M.values()) if (x.capa === id) delete x.capa;
+      m.capas = m.capas.filter(c => c.id !== id); if (m.capaActiva === id) m.capaActiva = 0;
+      m.refrescarCapas(); pedir(); guardar();
+    },
+    // lo seleccionado pasa a la capa (grupos enteros, y caras y líneas sueltas con sus puntos)
     asignar(id) {
-      let n = 0; const gs = new Set(est.selGrupos);
-      for (const g of gs) { const G = m.grupos.get(g); if (G) { if (id) G.capa = id; else delete G.capa; n++; } }
-      const sc = [...est.selCaras].filter(f => m.f.has(f) && !m.f.get(f).g), sa = [...est.selAristas].filter(e => m.e.has(e) && !m.e.get(e).g);
-      if ((sc.length || sa.length) && !est.contexto) operacion(() => { const g = m.hacerGrupo(sc, sa); const G = g && m.grupos.get(g); if (G) { if (id) G.capa = id; n++; } });
+      let n = 0;
+      if (est.contexto) { const G = m.grupos.get(est.contexto); if (G) { if (id) G.capa = id; else delete G.capa; n++; } }
+      for (const g of est.selGrupos) { const G = m.grupos.get(g); if (G) { if (id) G.capa = id; else delete G.capa; n++; } }
+      const pon = x => { if (!x || x.g) return; if (id) x.capa = id; else delete x.capa; };
+      for (const f of est.selCaras) { const F = m.f.get(f); if (F && !F.g) { pon(F); for (const e of m.aristasCara(F)) pon(m.e.get(e)); for (const L of F.loops) for (const v of L) pon(m.v.get(v)); n++; } }
+      for (const e of est.selAristas) { const E = m.e.get(e); if (E && !E.g) { pon(E); pon(m.v.get(E.a)); pon(m.v.get(E.b)); n++; } }
       if (n) { m.refrescarCapas(); limpiarSel(); pedir(); guardar(); }
       return n;
     }

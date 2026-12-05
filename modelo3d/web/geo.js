@@ -153,7 +153,7 @@
     constructor() { this.limpiar(); }
     limpiar() {
       this.v = new Map(); this.e = new Map(); this.f = new Map();
-      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1; this.capas = []; this._oc = null;
+      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1; this.capas = []; this._oc = null; this._bl = null; this.capaActiva = 0; this._marca = 1;
       this.ek = new Map(); this.vh = new Map(); this.ve = new Map(); this.ef = new Map();
       this.cambio = 0; this.sucio = new Set(); this.todoSucio = true;
     }
@@ -985,8 +985,20 @@
       return hay ? [mn, mx] : null;
     }
     // capas: cada grupo puede ir en una capa (0 = General); las capas apagadas no se dibujan ni se pueden tocar
-    oculto(g) { const o = this._oc; if (!o || !o.size) return false; const G = g && this.grupos.get(g); return o.has((G && G.capa) || 0); }
-    refrescarCapas() { this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id)); this.todoSucio = true; this.cambio++; }
+    // capa de una cara, arista o vértice: la de su grupo; si está suelta, la suya propia
+    capaDe(x) { if (!x) return 0; if (x.g) { const G = this.grupos.get(x.g); return (G && G.capa) || 0; } return x.capa || 0; }
+    oculto(x) { const o = this._oc; return !!(o && o.size && o.has(this.capaDe(x))); }
+    bloqueado(x) { const o = this._bl; return !!(o && o.size && o.has(this.capaDe(x))); }
+    refrescarCapas() { this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id)); this._bl = new Set(this.capas.filter(c => c.bloq).map(c => c.id)); this.todoSucio = true; this.cambio++; }
+    // lo creado desde la última vez va a la capa en la que se trabaja
+    asignarNuevos() {
+      const a = this.capaActiva || 0, k = this._marca || 1;
+      if (a) {
+        for (const M of [this.v, this.e, this.f]) for (const x of M.values()) if (x.id >= k && !x.g && !x.capa) x.capa = a;
+        for (const G of this.grupos.values()) if (G.id >= k && !G.capa) G.capa = a;
+      }
+      this._marca = this.sig;
+    }
     serializar() {
       return {
         formato: 'flexio', version: 1, sig: this.sig,
@@ -995,7 +1007,8 @@
         f: [...this.f.values()].map(f => [f.id, f.loops, f.g, f.mat, f.matB, f.sg]),
         grupos: [...this.grupos.values()].map(g => g.vano ? [g.id, g.nombre, g.vano] : [g.id, g.nombre]),
         cotas: this.cotas, mats: this.mats, cortes: this.cortes, corteActivo: this.corteActivo, escenas: this.escenas,
-        capas: this.capas, gcapa: [...this.grupos.values()].filter(g => g.capa).map(g => [g.id, g.capa])
+        capas: this.capas, capaActiva: this.capaActiva, gcapa: [...this.grupos.values()].filter(g => g.capa).map(g => [g.id, g.capa]),
+        lcapa: [this.v, this.e, this.f].flatMap(M => [...M.values()].filter(x => x.capa && !x.g).map(x => [x.id, x.capa]))
       };
     }
     cargar(d) {
@@ -1017,11 +1030,14 @@
       }
       for (const [id, nombre, vano] of d.grupos || []) this.grupos.set(id, vano ? { id, nombre, vano } : { id, nombre });
       this.cotas = d.cotas || []; this.mats = d.mats || []; this.cortes = d.cortes || []; this.corteActivo = d.corteActivo || 0; this.escenas = d.escenas || [];
-      this.capas = d.capas || []; for (const [g, c] of d.gcapa || []) { const G = this.grupos.get(g); if (G) G.capa = c; } this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id));
+      this.capas = d.capas || []; this.capaActiva = d.capaActiva || 0;
+      for (const [g, c] of d.gcapa || []) { const G = this.grupos.get(g); if (G) G.capa = c; }
+      for (const [id, c] of d.lcapa || []) { const x = this.f.get(id) || this.e.get(id) || this.v.get(id); if (x) x.capa = c; }
+      this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id)); this._bl = new Set(this.capas.filter(c => c.bloq).map(c => c.id));
       // sin "..." sobre listas grandes: con modelos pesados el navegador da "Maximum call stack size exceeded"
       let sig = d.sig || 1;
       for (const M of [this.v, this.e, this.f, this.grupos]) for (const k of M.keys()) if (k + 1 > sig) sig = k + 1;
-      this.sig = sig;
+      this.sig = sig; this._marca = sig;
       this.cambio++; this.todoSucio = true;
     }
     clonarDatos() { return JSON.stringify(this.serializar()); }

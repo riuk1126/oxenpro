@@ -170,7 +170,7 @@ body.zurdo .hist{left:auto;right:16px}
 .pelev{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:13px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .pelev button{padding:11px 14px;border-radius:9px;font-size:13.5px;font-weight:600;text-align:left}
 .pelev button:hover{background:var(--ui3)}
-.pcapas{position:absolute;right:76px;top:66px;bottom:90px;z-index:7;width:290px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
+.pcapas{position:absolute;right:76px;top:66px;bottom:90px;z-index:7;width:320px;display:flex;flex-direction:column;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);overflow:hidden}
 body.zurdo .pcapas{right:auto;left:76px}
 .pcapas .cab{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 16px}
 .pcapas .cab b{font-size:15px}
@@ -178,6 +178,15 @@ body.zurdo .pcapas{right:auto;left:76px}
 .pcapas .lista{flex:1;overflow:auto;padding:4px 8px}
 .capa{display:flex;align-items:center;gap:4px;padding:4px;border-radius:10px}
 .capa:hover{background:var(--ui2)}
+.capa.activa{background:rgba(102,102,255,.16);box-shadow:inset 3px 0 0 var(--violet)}
+.capa .nom{cursor:pointer}
+.capa .nom em{font-style:normal;color:#A9A9FF;font-weight:650}
+.capa .cand.on{color:var(--amber)}
+.chip-capa{position:absolute;right:76px;top:12px;z-index:5;display:flex;align-items:center;gap:8px;height:46px;padding:0 14px 0 10px;border-radius:13px;background:rgba(29,34,38,.92);color:var(--tx);font-size:13px;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);max-width:220px}
+.chip-capa svg{width:20px;height:20px;fill:none;stroke:var(--violet);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.chip-capa span{color:var(--tx2)}
+.chip-capa b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.zurdo .chip-capa{right:auto;left:76px}
 .capa .ojo,.capa .ac{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:var(--tx2);flex-shrink:0}
 .capa .ojo.on{color:var(--violet)}
 .capa .ac:hover,.capa .ojo:hover{background:var(--ui3);color:var(--tx)}
@@ -270,10 +279,11 @@ body.zurdo .pcapas{right:auto;left:76px}
     </div>
     <div class="pcapas oculto" id="pCapas" aria-label="Capas">
       <div class="cab"><b>Capas</b><button class="btn" id="capasX" aria-label="Cerrar">Cerrar</button></div>
-      <div class="ayuda">Apaga una capa para ocultarla mientras modelas. Para pasar algo a una capa, selecciónalo y toca la flecha de esa capa.</div>
+      <div class="ayuda">Toca una capa para trabajar en ella: todo lo que dibujes, empujes o insertes queda ahí. El ojo la oculta y el candado la deja a la vista sin que se pueda tocar. Para mover algo a otra capa, selecciónalo y toca la flecha de esa capa.</div>
       <div class="lista" id="capasLista"></div>
-      <div class="pie"><button class="btn pri" id="capaNueva">Nueva capa</button></div>
+      <div class="pie"><button class="btn" id="capaTodas">Mostrar todas</button><button class="btn pri" id="capaNueva">Nueva capa</button></div>
     </div>
+    <button class="chip-capa oculto" id="chipCapa" aria-label="Capa en la que trabajas"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg><span>Capa</span><b id="chipCapaNom">General</b></button>
     <div class="banner oculto" id="banImp" role="status">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
       <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span>Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
@@ -506,7 +516,7 @@ function flotantes(){
   $('hist').classList.toggle('oculto', !ed);
   $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
   const ed3 = ed && modo === 'flexio';
-  $('vbar').classList.toggle('oculto', !ed3); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
+  $('vbar').classList.toggle('oculto', !ed3); $('chipCapa').classList.toggle('oculto', !ed3 || !$('pCapas').classList.contains('oculto')); if (ed3) pintarChipCapa(); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
   if (!ed || !d) return;
   const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
   $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
@@ -609,25 +619,42 @@ const ICO_OJO_NO = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.
 const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
 const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
-function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); }
+function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); flotantes(); }
 function marcarCapasBtn(){ const d = docDe('flexio'), b = d && d.getElementById('bCapas'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }
 $('capasX').onclick = alternarCapas;
+const ICO_CAND = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const ICO_CAND_NO = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
 function pintarCapas(){
   const r = R3(), el = $('capasLista'); if (!r || !r.capas) { el.innerHTML = ''; return; }
   const L = r.capas.lista();
-  el.innerHTML = L.map(c => `<div class="capa${c.ver ? '' : ' apagada'}" data-id="${c.id}">
-    <button class="ojo${c.ver ? ' on' : ''}" data-a="ver" aria-label="${c.ver ? 'Ocultar' : 'Mostrar'} ${esc(c.nombre)}">${c.ver ? ICO_OJO : ICO_OJO_NO}</button>
-    <div class="nom" data-a="solo" title="Dos toques: ver solo esta capa"><b>${esc(c.nombre)}</b><span>${c.grupos} ${c.grupos === 1 ? 'grupo' : 'grupos'}</span></div>
-    <button class="ac" data-a="meter" aria-label="Pasar lo seleccionado a ${esc(c.nombre)}" title="Pasar lo seleccionado aquí">${ICO_METER}</button>
-    ${c.id ? `<button class="ac" data-a="nombre" aria-label="Renombrar" title="Renombrar">${ICO_LAPIZ}</button><button class="ac" data-a="borrar" aria-label="Borrar capa" title="Borrar capa (lo que tiene pasa a General)">${ICO_BORRAR}</button>` : ''}
+  el.innerHTML = L.map(c => `<div class="capa${c.ver ? '' : ' apagada'}${c.activa ? ' activa' : ''}" data-id="${c.id}">
+    <button class="ojo${c.ver ? ' on' : ''}" data-a="ver" aria-label="${c.ver ? 'Ocultar' : 'Mostrar'} ${esc(c.nombre)}" title="${c.ver ? 'Ocultar' : 'Mostrar'}">${c.ver ? ICO_OJO : ICO_OJO_NO}</button>
+    <button class="ac cand${c.bloq ? ' on' : ''}" data-a="bloq" aria-label="${c.bloq ? 'Desbloquear' : 'Bloquear'} ${esc(c.nombre)}" title="${c.bloq ? 'Desbloquear' : 'Bloquear (se ve, pero no se puede tocar)'}">${c.bloq ? ICO_CAND : ICO_CAND_NO}</button>
+    <div class="nom" data-a="activar" title="Toca para trabajar en esta capa · dos toques: ver solo esta"><b>${esc(c.nombre)}</b><span>${c.activa ? '<em>Trabajando aquí</em> · ' : ''}${c.cosas} ${c.cosas === 1 ? 'cosa' : 'cosas'}</span></div>
+    ${c.activa ? (c.id ? `<button class="ac" data-a="nombre" aria-label="Renombrar" title="Renombrar">${ICO_LAPIZ}</button><button class="ac" data-a="borrar" aria-label="Borrar capa" title="Borrar capa (lo que tiene pasa a General)">${ICO_BORRAR}</button>` : '')
+      : `<button class="ac" data-a="meter" aria-label="Pasar lo seleccionado a ${esc(c.nombre)}" title="Pasar lo seleccionado aquí">${ICO_METER}</button>`}
   </div>`).join('');
+  pintarChipCapa();
 }
+function pintarChipCapa(){
+  const r = R3(); if (!r || !r.capas) return;
+  $('chipCapaNom').textContent = r.capas.activaNombre();
+}
+$('chipCapa').onclick = alternarCapas;
+$('capaTodas').onclick = () => { const r = R3(); if (r) { r.capas.todas(); pintarCapas(); } };
 function esc(t){ return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+let toqueCapa = { id: null, t: 0 };
 $('capasLista').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'), fila = e.target.closest('.capa'); if (!b || !fila) return;
   const r = R3(); if (!r) return; const id = +fila.dataset.id, c = r.capas.lista().find(x => x.id === id); if (!c) return;
   const a = b.dataset.a;
-  if (a === 'ver') r.capas.ver(id, !c.ver);
+  if (a === 'activar') {
+    const ahora = Date.now();
+    if (toqueCapa.id === id && ahora - toqueCapa.t < 380) { r.capas.solo(id); aviso('Solo se ve «' + c.nombre + '». Toca «Mostrar todas» para ver el resto'); toqueCapa = { id: null, t: 0 }; }
+    else { toqueCapa = { id, t: ahora }; if (!c.activa) { r.capas.activar(id); aviso('Trabajando en «' + c.nombre + '»'); } }
+  }
+  else if (a === 'ver') { if (r.capas.ver(id, !c.ver) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para poder ocultarla'); }
+  else if (a === 'bloq') { if (r.capas.bloquear(id, !c.bloq) === 'activa') aviso('Estás trabajando en esta capa. Toca otra capa primero para bloquearla'); else aviso(c.bloq ? '«' + c.nombre + '» se puede tocar otra vez' : '«' + c.nombre + '» bloqueada: se ve, pero no se puede tocar'); }
   else if (a === 'meter') { const n = r.capas.asignar(id); aviso(n ? 'Listo: pasó a «' + c.nombre + '»' : 'Primero selecciona en el modelo lo que quieres pasar a «' + c.nombre + '»'); }
   else if (a === 'borrar') { r.capas.borrar(id); aviso('Capa borrada. Lo que tenía quedó en General'); }
   else if (a === 'nombre') {
@@ -638,8 +665,7 @@ $('capasLista').addEventListener('click', e => {
   }
   pintarCapas();
 });
-$('capasLista').addEventListener('dblclick', e => { const n = e.target.closest('[data-a="solo"]'), f = e.target.closest('.capa'); if (!n || !f) return; const r = R3(); if (r) { r.capas.solo(+f.dataset.id); aviso('Solo se ve esa capa. Toca los ojos para ver las demás'); pintarCapas(); } });
-$('capaNueva').onclick = () => { const r = R3(); if (!r) return; r.capas.nueva(); pintarCapas(); const u = $('capasLista').lastElementChild; if (u) u.querySelector('[data-a="nombre"]').click(); };
+$('capaNueva').onclick = () => { const r = R3(); if (!r) return; r.capas.nueva(); pintarCapas(); const u = $('capasLista').querySelector('.capa.activa [data-a="nombre"]'); if (u) u.click(); };
 $('banSi').onclick = importarBoceto;
 $('banNo').onclick = () => $('banImp').classList.add('oculto');
 
