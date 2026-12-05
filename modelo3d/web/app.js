@@ -1177,8 +1177,9 @@
   function pintarBibBarra() {
     const el = $('biblio');
     el.innerHTML = Comp.CATS.map(c => `<button class="ib" data-c="${c.id}" title="${c.nombre}">${icono(c.ico)}</button>`).join('') + `<div class="sep"></div><button class="ib" data-c="+" title="Importar modelos a la biblioteca">${icono('importar')}</button>`
-      + (window.EN_ARKIPRO ? `<div class="sep"></div><button class="ib" id="bCapas" title="Capas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></button>` : '');
+      + (window.EN_ARKIPRO ? `<button class="ib" id="bEscalera" title="Escalera"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20V16M7 16v-4M11 12V8M15 8V4"/></svg></button><div class="sep"></div><button class="ib" id="bCapas" title="Capas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></button>` : '');
     const bc = $('bCapas'); if (bc) bc.onclick = () => { try { window.parent.ArkiPro.capas(); } catch (e) {} };
+    const be = $('bEscalera'); if (be) be.onclick = () => { try { window.parent.ArkiPro.escalera(); } catch (e) {} };
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => b.dataset.c === '+' ? elegirArchivosBib() : abrirBib(b.dataset.c));
   }
   function marcarBib() { const ab = !$('pBib').classList.contains('oculto'); document.querySelectorAll('#biblio [data-c]').forEach(b => b.classList.toggle('on', ab && b.dataset.c === bib.cat)); }
@@ -2265,6 +2266,29 @@
     avisar(previo ? 'Muros actualizados desde el boceto' : `${datos.muros.length} muros levantados a ${fmt(H)}`);
     return nuevos.length;
   }
+  // ---------------- escalera (ArkiPro): recta, maciza, con contrapasos iguales ----------------
+  function escalera(op) {
+    const n = Math.max(2, Math.round(op.alto / (op.cp || 0.175))), cp = op.alto / n, p = op.paso, A = op.ancho;
+    // dónde va: en el piso, al centro de lo que estás mirando
+    let o = [0, 0];
+    try { const r = cam.rayo(cam.w / 2, cam.h / 2); if (Math.abs(r.d[2]) > 1e-3) { const t = -r.o[2] / r.d[2]; if (t > 0 && t < 500) o = [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t]; } } catch (e) {}
+    o = [Math.round(o[0] * 10) / 10 - n * p / 2, Math.round(o[1] * 10) / 10 - A / 2];
+    let g = 0;
+    operacion(() => {
+      g = m.id(); m.grupos.set(g, { id: g, nombre: `Escalera ${n} pasos`, capa: m.capaActiva || undefined });
+      if (!m.grupos.get(g).capa) delete m.grupos.get(g).capa;
+      const P = [[0, 0]]; for (let i = 0; i < n; i++) { P.push([i * p, (i + 1) * cp]); P.push([(i + 1) * p, (i + 1) * cp]); } P.push([n * p, 0]);
+      const Q = P.map(([x, z]) => [o[0] + x, o[1], z]);
+      const es = []; for (let i = 0; i < Q.length; i++) es.push(...m.linea(Q[i], Q[(i + 1) % Q.length], g, { forzar: true }));
+      const f = m.buscarCaras(es, g, [0, -1, 0])[0]; if (!f) throw new Error('escalera');
+      const F = m.f.get(f); m.empujar(f, (F.n[1] >= 0 ? 1 : -1) * A);
+      for (const x of m.f.values()) if (x.g === g) { x.mat = 21; x.matB = 21; }
+    });
+    if (!g) return null;
+    limpiarSel(); est.selGrupos.add(g); estVer++; pintarSelBar(); usar('mover'); pedir();
+    avisar(`Escalera: ${n} contrapasos de ${(cp * 100).toFixed(1)} cm y pasos de ${(p * 100).toFixed(0)} cm · muévela a su lugar`);
+    return { n, cp };
+  }
   const origen = () => m.origen ? { id: m.origen.id, nombre: m.origen.nombre, firma: m.origen.firma, alt: m.origen.alt } : null;
   // ---------------- capas ----------------
   function capasLista() { if (!m.capas.some(c => c.id === 0)) m.capas.unshift({ id: 0, nombre: 'General', ver: true }); return m.capas; }
@@ -2756,7 +2780,7 @@
     // ---------- pantalla ☁ ----------
     async function pantalla() {
       if (!A || !A.sesion()) return avisar('Entra con tu cuenta RAIKI para usar la nube');
-      dialogo('<h3>Nube de Flexio</h3><p class="nota">Revisando tu nube…</p>');
+      dialogo('<h3>' + (window.EN_ARKIPRO ? 'Tu nube' : 'Nube de Flexio') + '</h3><p class="nota">Revisando tu nube…</p>');
       const ok = await refrescar();
       let L = []; try { L = await Archivos.Almacen.todos(); } catch (e) {}
       const locales = new Map(L.map(r => [r.id, r]));
@@ -2765,7 +2789,7 @@
       const estado = sinServidor ? '<p class="nota" style="color:#d64545">La nube todavía no está activada en el servidor.</p>'
         : !ok && !navigator.onLine ? '<p class="nota">Sin internet: se mostrará lo último que se vio. Lo que modeles se sube solo al volver la señal.</p>'
         : `<p class="nota">${nube.length} ${nube.length === 1 ? 'modelo' : 'modelos'} en tu nube · ${pend.length ? pend.length + ' por subir' : 'todo al día'} · cuenta ${esc(yo())}</p>`;
-      dialogo(`<h3>Nube de Flexio</h3>
+      dialogo(`<h3>${window.EN_ARKIPRO ? 'Tu nube' : 'Nube de Flexio'}</h3>
         <p>Cada modelo tuyo se guarda en tu cuenta RAIKI al salir de él. Así lo recuperas en otra tableta o si se borra la app.</p>
         ${estado}
         <div class="nube-lista">${nube.map(f => `<div class="nube-fila"><span><b>${esc(f.nombre || 'Modelo')}</b><small>${new Date(f.actualizado).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${locales.has(f.modelo_id) ? ' · también en este equipo' : ''}</small></span>
@@ -2907,5 +2931,15 @@
     let disp = leerLS('r3d-dispositivo'); if (!disp) { disp = (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2)); try { localStorage.setItem('r3d-dispositivo', JSON.stringify(disp)); } catch (e) {} }
     RaikiInvitar.iniciar({ app: 'flexio', rpc: (n, x) => RaikiAuth.rpc(n, x), contenedor: () => $('gInv'), dispositivo: disp, version: window.R3D_VERSION, nativo: N, avisar, email: () => (RaikiAuth.sesion() || {}).email || '' });
   }, { once: true });
-  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, origen, firmaMuros, capas, cortePreset, elevacion, ver3d() { m.corteActivo = 0; cam.orto = false; escenaActual = 0; vista('iso'); estVer++; pintarCortes(); pintarEscenas(); pedir(); }, vistaActual: () => ({ orto: cam.orto, corte: m.corteActivo ? ((m.cortes.find(c => c.id === m.corteActivo) || {}).n || [0, 0, 0]) : null }), nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
+  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, origen, firmaMuros, escalera, sol(op) {
+      // op: null = sin sol · { hora: 6..18, norte: grados (hacia dónde queda el norte), lat: latitud (Lima ≈ -12) }
+      if (!op) { vis.sol = null; pedir(); return; }
+      const lat = (op.lat == null ? -12 : op.lat) * Math.PI / 180, ha = (op.hora - 12) * 15 * Math.PI / 180, dec = (op.dec || 0) * Math.PI / 180;
+      // posición del sol (este = x, norte = y antes de girar)
+      const alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha));
+      let az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(ha)); // desde el norte, hacia el este
+      const nr = (op.norte || 0) * Math.PI / 180, a2 = az + nr;
+      const d = [Math.sin(a2) * Math.cos(alt), Math.cos(a2) * Math.cos(alt), Math.max(0.05, Math.sin(alt))];
+      vis.sol = { dir: d }; pedir(); return { alt: alt * 180 / Math.PI };
+    }, nube: () => Nube.pantalla(), nubeAhora: async () => { if (doc && doc.id) { await guardar(); Nube.subirAhora(doc.id); } }, capas, cortePreset, elevacion, ver3d() { m.corteActivo = 0; cam.orto = false; escenaActual = 0; vista('iso'); estVer++; pintarCortes(); pintarEscenas(); pedir(); }, vistaActual: () => ({ orto: cam.orto, corte: m.corteActivo ? ((m.cortes.find(c => c.id === m.corteActivo) || {}).n || [0, 0, 0]) : null }), nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
 })();

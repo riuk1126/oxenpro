@@ -57,6 +57,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .modo svg{width:17px;height:17px}
 .modo.on{color:var(--ink)}
 .der{display:flex;align-items:center;gap:8px}
+.nube{border-radius:9px;height:34px;padding:0 10px!important}
+.nube:hover{background:var(--ui2);color:var(--tx)}
 .nube{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);padding:0 4px;white-space:nowrap}
 .nube i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(138,207,0,.2)}
 .nube.off i{background:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.2)}
@@ -173,6 +175,9 @@ body.zurdo .hist{left:auto;right:16px}
 .vbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;display:flex;gap:2px;padding:4px;border-radius:13px;background:rgba(29,34,38,.92);box-shadow:0 10px 30px -8px rgba(0,0,0,.45)}
 .vbar button{height:38px;padding:0 14px;border-radius:9px;color:var(--tx2);font-weight:650;font-size:13.5px}
 .vbar button.on{background:var(--violet);color:#fff}
+.vbar .vsol{display:grid;place-items:center;padding:0 10px;margin-left:4px;border-left:1px solid var(--line);border-radius:0 9px 9px 0}
+.vbar .vsol svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.vbar .vsol.encendido{color:#f2b33d}
 .vbar button:not(.on):hover{color:var(--tx)}
 .pelev{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:13px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .pelev button{padding:11px 14px;border-radius:9px;font-size:13.5px;font-weight:600;text-align:left}
@@ -206,6 +211,21 @@ body.zurdo .chip-capa{right:auto;left:76px}
 .pcapas .pie{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}
 .pcapas .pie .btn{flex:1;justify-content:center;height:40px}
 .pcapas .pie .pri{background:var(--violet);color:#fff;border-color:transparent}
+.psol{position:absolute;right:76px;bottom:90px;z-index:7;width:300px;padding:6px 16px 14px;border-radius:16px;background:var(--ui);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+body.zurdo .psol{right:auto;left:76px}
+.psol .cab{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
+.psol .rng{display:flex;flex-direction:column;gap:6px;padding:8px 0;font-size:13.5px;color:var(--tx2)}
+.psol .rng span{display:flex;justify-content:space-between}
+.psol .rng b{color:var(--tx)}
+.psol input[type=range]{width:100%;accent-color:#f2b33d;height:28px}
+.psol select{height:38px;border-radius:9px;background:var(--ui2);color:var(--tx);border:1px solid var(--line);padding:0 10px;font:inherit}
+.psol .nota{margin:6px 0 0;font-size:12px;color:var(--tx3);line-height:1.4}
+.sw2{position:relative;width:46px;height:28px}
+.sw2 input{opacity:0;position:absolute;inset:0;margin:0;z-index:1}
+.sw2 span{position:absolute;inset:0;border-radius:14px;background:var(--ui3);transition:background-color .2s}
+.sw2 span::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw2 input:checked+span{background:#f2b33d}
+.sw2 input:checked+span::after{transform:translateX(18px)}
 .velo{position:fixed;inset:0;z-index:80;background:rgba(10,12,14,.55);display:grid;place-items:center;padding:20px}
 .dlgm{width:min(400px,100%);background:var(--ui);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
 .dlgm h3{margin:0 0 4px;font-size:18px}
@@ -258,7 +278,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
       <button class="modo" data-m="lam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 15h18M14 15v4"/></svg><span>Láminas</span></button>
     </nav>
     <div class="der">
-      <div class="nube" id="nube"><i></i><span>Guardado</span></div>
+      <button class="nube" id="nube" title="Tu nube RAIKI: tus bocetos y modelos respaldados en tu cuenta"><i></i><span>Guardado y en la nube</span></button>
       <button class="btn btn-acc" id="bExportar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span>Exportar</span></button>
       <button class="yo" id="bYo" aria-label="Mi cuenta"></button>
     </div>
@@ -266,6 +286,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
       <div class="quien"><b>Cuenta RAIKI</b><span id="mCorreo"></span></div>
       <div class="et">Uso el lápiz con la mano</div>
       <div class="mano" id="mMano"><button data-mano="diestro">Derecha (diestro)</button><button data-mano="zurdo">Izquierda (zurdo)</button></div>
+      <button id="mNube">Mi nube (bocetos y modelos)</button>
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
       <button id="mSalir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Cerrar sesión</button>
@@ -282,7 +303,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
     </div>
     <button class="chip-notas oculto" id="fNotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Notas</button>
     <div class="vbar oculto" id="vbar" role="tablist" aria-label="Cómo ver el modelo">
-      <button data-v="3d">3D</button><button data-v="planta">Planta</button><button data-v="corte">Cortes</button><button data-v="elev">Elevaciones</button>
+      <button data-v="3d">3D</button><button data-v="planta">Planta</button><button data-v="corte">Cortes</button><button data-v="elev">Elevaciones</button><button data-v="sol" class="vsol" aria-label="Sol y sombras" title="Sol y sombras"></button>
     </div>
     <div class="pelev oculto" id="pElev">
       <button data-e="frontal">Frontal</button><button data-e="posterior">Posterior</button><button data-e="izquierda">Izquierda</button><button data-e="derecha">Derecha</button>
@@ -294,6 +315,14 @@ body.zurdo .chip-capa{right:auto;left:76px}
       <div class="pie"><button class="btn" id="capaTodas">Mostrar todas</button><button class="btn pri" id="capaNueva">Nueva capa</button></div>
     </div>
     <button class="chip-capa oculto" id="chipCapa" aria-label="Capa en la que trabajas"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg><span>Capa</span><b id="chipCapaNom">General</b></button>
+    <div class="psol oculto" id="pSol" aria-label="Sol y sombras">
+      <div class="cab"><b>Sol y sombras</b><label class="sw2"><input type="checkbox" id="solOn"><span></span></label></div>
+      <label class="rng"><span>Hora <b id="solHoraT">10:00</b></span><input type="range" id="solHora" min="6" max="18" step="0.25" value="10"></label>
+      <label class="rng"><span>Mes</span><select id="solMes"><option value="-21">Enero</option><option value="-13">Febrero</option><option value="-2">Marzo</option><option value="9">Abril</option><option value="18">Mayo</option><option value="23">Junio</option><option value="21">Julio</option><option value="14">Agosto</option><option value="3">Septiembre</option><option value="-8">Octubre</option><option value="-18">Noviembre</option><option value="-23">Diciembre</option></select></label>
+      <label class="rng"><span>Norte del terreno <b id="solNorteT">0°</b></span><input type="range" id="solNorte" min="0" max="359" step="1" value="0"></label>
+      <label class="rng"><span>Latitud <b id="solLatT">-12° (Lima)</b></span><input type="range" id="solLat" min="-56" max="33" step="1" value="-12"></label>
+      <p class="nota">Norte 0° = el norte está hacia el eje verde. Gira el norte como en tu plano de ubicación.</p>
+    </div>
     <div class="banner oculto" id="banImp" role="status">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
       <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span id="banTxt">Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
@@ -403,6 +432,9 @@ const OMITIR_3D = ['cortar']; // el plano de sección está en «Cortes» arriba
 const DE_GRUPO = {}; for (const k in GRUPOS_3D) for (const h of GRUPOS_3D[k][1]) DE_GRUPO[h] = k;
 let grupoActual = {}; try { grupoActual = JSON.parse(localStorage.getItem('arkipro-grupos') || '{}'); } catch (e) {}
 const actualDe = k => GRUPOS_3D[k][1].includes(grupoActual[k]) ? grupoActual[k] : GRUPOS_3D[k][1][0];
+const ICO_ESCALERA = '<svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20V16M7 16v-4M11 12V8M15 8V4"/></svg>';
+const ICO_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+document.querySelector('#vbar .vsol').innerHTML = ICO_SOL;
 const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
@@ -412,6 +444,7 @@ let modo = 'oxen';
 // puente con Android: guardar y compartir para los motores, sin sus actualizaciones propias
 window.ArkiPro = {
   capas: () => alternarCapas(),
+  escalera: () => pedirEscalera(),
   capacitor(){
     const C = window.Capacitor; if (!C) return undefined;
     const P = {}; ['Filesystem','Share','App'].forEach(k=>{ try { if (C.Plugins && C.Plugins[k]) P[k] = C.Plugins[k]; } catch(e){} });
@@ -493,12 +526,14 @@ function pintarHerramientas(){
     b.className = 'tool'; b.dataset.id = x.id; b.setAttribute('aria-label', x.nombre); b.dataset.tip = x.nombre; b.style.animationDelay = (k++ * 18) + 'ms';
     if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
     else if (x.id === 'x:capas') b.innerHTML = ICO_CAPAS;
+    else if (x.id === 'x:escalera') b.innerHTML = ICO_ESCALERA;
+    else if (x.id === 'x:sol') b.innerHTML = ICO_SOL;
     else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
     if (x.grupo) { b.classList.add('grupo'); b.dataset.cur = actualDe(x.grupo); }
     b.onclick = () => {
-      if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas();
+      if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); if (x.id === 'x:escalera') return pedirEscalera(); if (x.id === 'x:sol') return alternarSol();
       if (x.grupo && b.classList.contains('on')) return abrirGrupo(b, x.grupo); // ya activo: elegir otra del grupo
       const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); }
     };
@@ -574,7 +609,7 @@ function flotantes(){
   $('hist').classList.toggle('oculto', !ed);
   $('fNotas').classList.toggle('oculto', !(ed && modo === 'oxen'));
   const ed3 = ed && modo === 'flexio';
-  $('vbar').classList.toggle('oculto', !ed3); $('chipCapa').classList.toggle('oculto', !ed3 || !$('pCapas').classList.contains('oculto')); if (ed3) pintarChipCapa(); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
+  $('vbar').classList.toggle('oculto', !ed3); $('chipCapa').classList.toggle('oculto', !ed3 || !$('pCapas').classList.contains('oculto')); if (ed3) pintarChipCapa(); if (!ed3) { $('pElev').classList.add('oculto'); $('pCapas').classList.add('oculto'); $('pSol').classList.add('oculto'); marcarCapasBtn(); } else marcarVista();
   if (!ed || !d) return;
   const des = d.getElementById('bDeshacer'), reh = d.getElementById('bRehacer');
   $('fDes').disabled = !!(des && des.disabled); $('fReh').disabled = !!(reh && reh.disabled);
@@ -587,6 +622,14 @@ $('fNotas').onclick = () => tocar('bNotas');
 
 /* ===================== DIESTRO O ZURDO ===================== */
 let mano = 'diestro'; try { mano = localStorage.getItem('arkipro-mano') || 'diestro'; } catch (e) {}
+// nube: cada boceto y modelo se respalda en tu cuenta RAIKI; aquí ves, subes o traes de otro equipo
+function abrirNube(){
+  try {
+    if (modo === 'flexio') { const r = R3(); if (r && r.nube) return r.nube(); }
+    const w = winDe('oxen'); if (w && w.Nube) { if (modo !== 'oxen') ir('oxen'); return w.Nube.pantalla(); }
+  } catch (e) {}
+  aviso('La nube se está cargando, intenta en un momento');
+}
 function aplicarMano(){
   document.body.classList.toggle('zurdo', mano === 'zurdo');
   document.querySelectorAll('#mMano button').forEach(b => b.classList.toggle('on', b.dataset.mano === mano));
@@ -678,10 +721,63 @@ function pedirAlturas(mu, previas){
   });
 }
 
+/* ===================== 3D: SOL Y SOMBRAS ===================== */
+let sol = { on: false, hora: 10, dec: -23, norte: 0, lat: -12 };
+try { Object.assign(sol, JSON.parse(localStorage.getItem('arkipro-sol') || '{}')); } catch (e) {}
+function alternarSol(){
+  const p = $('pSol'); p.classList.toggle('oculto');
+  if (!p.classList.contains('oculto')) { if (!sol.on) { sol.on = true; } pintarSol(); aplicarSol(); }
+  marcarSolBtn();
+}
+function marcarSolBtn(){ $('vbar').querySelector('.vsol').classList.toggle('encendido', sol.on); }
+function pintarSol(){
+  $('solOn').checked = sol.on; $('solHora').value = sol.hora; $('solMes').value = String(sol.dec); $('solNorte').value = sol.norte; $('solLat').value = sol.lat;
+  const h = Math.floor(sol.hora), mi = Math.round((sol.hora - h) * 60);
+  $('solHoraT').textContent = h + ':' + String(mi).padStart(2, '0'); $('solNorteT').textContent = sol.norte + '°'; $('solLatT').textContent = sol.lat + '°' + (sol.lat === -12 ? ' (Lima)' : '');
+}
+function aplicarSol(){
+  const r = R3(); if (!r || !r.sol) return;
+  r.sol(sol.on ? { hora: sol.hora, dec: sol.dec, norte: sol.norte, lat: sol.lat } : null);
+  try { localStorage.setItem('arkipro-sol', JSON.stringify(sol)); } catch (e) {}
+  marcarSolBtn();
+}
+$('pSol').addEventListener('input', () => { sol.on = $('solOn').checked; sol.hora = +$('solHora').value; sol.dec = +$('solMes').value; sol.norte = +$('solNorte').value; sol.lat = +$('solLat').value; pintarSol(); aplicarSol(); });
+
+/* ===================== 3D: ESCALERA ===================== */
+function pedirEscalera(){
+  const r = R3(); if (!r || !r.escalera) return;
+  let ult = { alto: 2.8, ancho: 0.9, paso: 0.25 }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-escalera') || '{}')); } catch (e) {}
+  const campo = (id, t, sub, v) => `<label><span>${t}<small>${sub}</small></span><span class="med"><input id="${id}" type="text" inputmode="decimal" value="${v.toFixed(2)}"> m</span></label>`;
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm" role="dialog" aria-labelledby="deT"><h3 id="deT">Escalera recta</h3>
+    <p>Escribe las medidas. Los contrapasos salen todos iguales.</p>
+    ${campo('eA', 'Altura a subir', 'De piso a piso terminado', ult.alto)}${campo('eW', 'Ancho', 'Mínimo 0.90 en vivienda', ult.ancho)}${campo('eP', 'Paso (huella)', 'Lo cómodo: 0.25 a 0.30', ult.paso)}
+    <p id="eRes" style="margin:10px 0 0"></p>
+    <div class="fila"><button class="btn" id="eNo">Cancelar</button><button class="btn pri" id="eSi">Crear escalera</button></div></div>`;
+  document.body.appendChild(velo);
+  const leer = id => parseFloat($(id).value.replace(',', '.'));
+  const calc = () => {
+    const a = leer('eA'), p = leer('eP'); if (!(a > 0 && p > 0)) { $('eRes').textContent = ''; return null; }
+    const n = Math.max(2, Math.round(a / 0.175)), cp = a / n, bl = 2 * cp + p;
+    $('eRes').innerHTML = `<b>${n} contrapasos de ${(cp * 100).toFixed(1)} cm</b> · largo ${(n * p).toFixed(2)} m · 2CP+P = ${(bl * 100).toFixed(0)} cm ${bl >= 0.6 && bl <= 0.64 ? '(cómoda)' : '(lo cómodo es 60 a 64 cm)'}`;
+    return true;
+  };
+  velo.addEventListener('input', calc); calc();
+  const fin = () => velo.remove();
+  $('eNo').onclick = fin; velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(); });
+  $('eSi').onclick = () => {
+    const v = { alto: leer('eA'), ancho: leer('eW'), paso: leer('eP') };
+    if (!(v.alto > 0.3 && v.alto < 20 && v.ancho > 0.3 && v.paso > 0.15 && v.paso < 0.6)) return aviso('Revisa las medidas: alto, ancho y paso en metros');
+    try { localStorage.setItem('arkipro-escalera', JSON.stringify(v)); } catch (e) {}
+    fin(); r.escalera(v);
+  };
+}
+
 /* ===================== 3D: VISTAS (3D, planta, cortes, elevaciones) ===================== */
 const R3 = () => { const w = winDe('flexio'); return w && w.R3D; };
 document.querySelectorAll('#vbar button').forEach(b => b.onclick = () => {
   const r = R3(); if (!r) return; const v = b.dataset.v;
+  if (v === 'sol') return alternarSol();
   $('pElev').classList.toggle('oculto', v !== 'elev' || !$('pElev').classList.contains('oculto'));
   if (v === '3d') r.ver3d();
   else if (v === 'planta') r.cortePreset('planta');
@@ -692,7 +788,7 @@ document.querySelectorAll('#pElev button').forEach(b => b.onclick = () => { cons
 function marcarVista(){
   const r = R3(); if (!r || !r.vistaActual) return; const v = r.vistaActual();
   const k = v.corte ? (Math.abs(v.corte[2]) > 0.99 ? 'planta' : 'corte') : v.orto ? 'elev' : '3d';
-  document.querySelectorAll('#vbar button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  document.querySelectorAll('#vbar button:not(.vsol)').forEach(b => b.classList.toggle('on', b.dataset.v === k));
 }
 
 /* ===================== 3D: CAPAS ===================== */
@@ -934,7 +1030,8 @@ $('mSalir').onclick = async () => {
   $('menu').classList.add('oculto'); await A.salir(); cerrarMotores(); verEntrar('Sesión cerrada.');
 };
 addEventListener('storage', e => { if (e.key === 'raiki-sesion' && !e.newValue && !$('vApp').classList.contains('oculto')) { cerrarMotores(); verEntrar('Tu sesión se cerró. Vuelve a entrar.'); } });
-const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nube').querySelector('span').textContent = navigator.onLine ? 'Guardado' : 'Sin internet: sigue funcionando'; };
+const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nube').querySelector('span').textContent = navigator.onLine ? 'Guardado y en la nube' : 'Sin internet: se sube al volver'; };
+$('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
 addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
 

@@ -163,28 +163,44 @@
   // ---------------- dibujo ----------------
   const VS_CARA = `
     attribute vec3 aP; attribute vec3 aN; attribute vec2 aUV; attribute vec4 aT;
-    uniform mat4 uVP; uniform float uFlip;
-    varying vec3 vN; varying vec2 vUV; varying vec4 vT; varying vec3 vP;
-    void main(){ vN = aN * uFlip; vUV = aUV; vT = aT; vP = aP; gl_Position = uVP * vec4(aP,1.0); }`;
+    uniform mat4 uVP; uniform float uFlip; uniform mat4 uLS;
+    varying vec3 vN; varying vec2 vUV; varying vec4 vT; varying vec3 vP; varying vec4 vLS;
+    void main(){ vN = aN * uFlip; vUV = aUV; vT = aT; vP = aP; vLS = uLS * vec4(aP,1.0); gl_Position = uVP * vec4(aP,1.0); }`;
   const FS_CARA = `
     precision mediump float;
-    varying vec3 vN; varying vec2 vUV; varying vec4 vT; varying vec3 vP;
+    varying vec3 vN; varying vec2 vUV; varying vec4 vT; varying vec3 vP; varying vec4 vLS;
     uniform vec4 uC; uniform sampler2D uTex; uniform float uUsaTex; uniform vec3 uLuz; uniform float uRayos; uniform vec3 uOjo;
     uniform vec4 uPlano; uniform float uCorta; uniform float uPoche; uniform vec3 uColPoche;
+    uniform sampler2D uSombra; uniform float uConSol; uniform float uSoloSombra; uniform float uTexel;
+    float prof(vec2 uv){ vec4 c = texture2D(uSombra, uv); return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
+    // 0 = al sol, 1 = en sombra (con borde suave)
+    float sombra(vec3 n){
+      vec3 q = vLS.xyz / vLS.w * 0.5 + 0.5;
+      if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0 || q.z > 1.0) return 0.0;
+      float b = max(0.0025 * (1.0 - dot(n, uLuz)), 0.0008), s = 0.0;
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += (q.z - b > prof(q.xy + vec2(float(i), float(j)) * uTexel)) ? 1.0 : 0.0;
+      return s / 9.0;
+    }
     void main(){
       // plano de sección: se quita lo que queda delante del plano
       if (uCorta > 0.5 && dot(vP, uPlano.xyz) < uPlano.w - 0.0005) discard;
       // relleno del corte (lo que se ve del interior de muros y losas cortados)
       if (uPoche > 0.5) { gl_FragColor = vec4(uColPoche, 1.0); return; }
+      if (uSoloSombra > 0.5) { gl_FragColor = vec4(0.05, 0.06, 0.09, sombra(vec3(0.0,0.0,1.0)) * 0.32); return; }
       vec4 b = uC;
       if (uUsaTex > 0.5) b *= texture2D(uTex, vUV);
       vec3 n = normalize(vN);
       float l = 0.62 + 0.30 * max(dot(n, uLuz), 0.0) + 0.08 * max(dot(n, normalize(vec3(-0.4,-0.2,0.6))), 0.0);
+      if (uConSol > 0.5) { float d = max(dot(n, uLuz), 0.0); float sh = d > 0.0 ? sombra(n) : 1.0; l = 0.50 + 0.12 * max(n.z, 0.0) + 0.55 * d * (1.0 - 0.85 * sh); }
       vec3 c = b.rgb * l;
       c = mix(c, vT.rgb, vT.a);
       float a = b.a * (uRayos > 0.5 ? 0.45 : 1.0);
       gl_FragColor = vec4(c, a);
     }`;
+  // profundidad vista desde el sol (para las sombras), guardada en RGBA
+  const VS_SOM = `attribute vec3 aP; uniform mat4 uLS; void main(){ gl_Position = uLS * vec4(aP,1.0); }`;
+  const FS_SOM = `precision highp float;
+    void main(){ vec4 e = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * gl_FragCoord.z); e -= e.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0); gl_FragColor = e; }`;
   // líneas con grosor en píxeles: cada arista es un rectángulo que mira a la cámara
   const VS_LIN = `
     attribute vec3 aA; attribute vec3 aB; attribute vec2 aL; attribute vec4 aC;
@@ -215,7 +231,8 @@
       const gl = canvas.getContext('webgl', op) || canvas.getContext('experimental-webgl', op);
       if (!gl) throw new Error('Este equipo no tiene WebGL');
       this.gl = gl;
-      this.pC = this._prog(VS_CARA, FS_CARA); this.pL = this._prog(VS_LIN, FS_LIN);
+      this.pC = this._prog(VS_CARA, FS_CARA); this.pL = this._prog(VS_LIN, FS_LIN); this.pS = this._prog(VS_SOM, FS_SOM);
+      this.sol = null; this._caja = null; // sol = { dir:[x,y,z] hacia el sol }
       this.bufCaras = []; this.bufLin = null; this.bufEjes = null; this.texs = new Map();
       this.rayos = false; this.verEjes = true; this.dpr = 1;
       this.corte = null; this.bufCorte = null; // corte = { n:[x,y,z], d } (se ve lo que cumple n·p >= d)
@@ -274,7 +291,7 @@
       // un mismo búfer puede servir a las dos caras (frente y reverso): se borra una sola vez
       for (const b of new Set(this.bufCaras.map(x => x.b))) gl.deleteBuffer(b);
       for (const b of new Set(this.bufCaras.map(x => x.t))) if (b) gl.deleteBuffer(b);
-      this.bufCaras = []; this._bloques = []; this._claveCorte = null;
+      this.bufCaras = []; this._bloques = []; this._claveCorte = null; this._cajaN = null;
       // Memoria: los datos se escriben directo en Float32Array (sin listas intermedias) y,
       // cuando el frente y el reverso usan la misma escala de textura, comparten el mismo búfer.
       const matDe = id => MAT.get(id) || MAT.get(0);
@@ -332,6 +349,7 @@
           }
         }
         ini[g.caras.length] = vi;
+        for (let q = 0; q < d.length; q += 8) { const c = this._cajaN || (this._cajaN = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]); for (let a = 0; a < 3; a++) { if (d[q + a] < c[a]) c[a] = d[q + a]; if (d[q + a] > c[a + 3]) c[a + 3] = d[q + a]; } }
         const buf = this._buf(d);
         // color de resaltado (selección, fuera del grupo abierto): búfer aparte, se actualiza sin tocar la geometría
         const B = { caras: g.caras, ini, tinte: new Uint8Array(g.caras.length), t: null };
@@ -341,6 +359,31 @@
       }
       this._tintes(m, est, true);
       this._lineasDe(m, est);
+      this._caja = this._cajaN; this._cajaN = null; this._somVer = -1;
+    }
+    // mapa de sombras: el modelo visto desde el sol (solo se rehace si cambia el sol o la geometría)
+    _mapaSol() {
+      const gl = this.gl, S = 2048, c = this._caja; if (!c || !this.sol) return null;
+      if (!this._fb) {
+        this._fb = gl.createFramebuffer(); this._tS = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this._tS);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, S, S);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this._fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this._tS, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      }
+      const clave = this.sol.dir.join() + '|' + c.join();
+      if (this._somClave === clave && this._somVer === 0) return this._LS;
+      const ctr = [(c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2], r = Math.max(1, Math.hypot(c[3] - c[0], c[4] - c[1], c[5] - c[2]) / 2) * 1.6;
+      const d = V.norm(this.sol.dir), up = Math.abs(d[2]) > 0.99 ? [0, 1, 0] : [0, 0, 1];
+      const LS = M4.mul(M4.orto(2 * r, 2 * r, 0.01, 4 * r), M4.mirar(V.add(ctr, V.mul(d, 2 * r)), V.neg(d), up));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this._fb); gl.viewport(0, 0, S, S);
+      gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearColor(0, 0, 0, 0);
+      const p = this.pS; gl.useProgram(p); gl.uniformMatrix4fv(p.u.uLS, false, LS);
+      gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enableVertexAttribArray(p.a.aP);
+      const hechos = new Set();
+      for (const b of this.bufCaras) { if (hechos.has(b.b) || (b.mat.alfa && b.mat.alfa < 0.6)) continue; hechos.add(b.b); gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(p.a.aP, 3, gl.FLOAT, false, 32, 0); gl.drawArrays(gl.TRIANGLES, 0, b.n); }
+      gl.disableVertexAttribArray(p.a.aP); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this._somClave = clave; this._somVer = 0; this._LS = LS; this._somR = r; this._somC = ctr; return LS;
     }
     // Solo cambió la selección, el resaltado, el grupo abierto, el corte o cómo se ven las aristas.
     estado(m, est) { this._tintes(m, est, false); this._lineasDe(m, est); }
@@ -404,12 +447,16 @@
     }
     dibujar(cam) {
       const gl = this.gl, vp = cam.matrices();
+      const LS = this.sol && !this.rayos ? this._mapaSol() : null;
       gl.viewport(0, 0, this.cv.width, this.cv.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // caras
       const p = this.pC; gl.useProgram(p);
       gl.uniformMatrix4fv(p.u.uVP, false, vp);
-      gl.uniform3fv(p.u.uLuz, V.norm([0.35, -0.55, 0.75]));
+      gl.uniform3fv(p.u.uLuz, LS ? V.norm(this.sol.dir) : V.norm([0.35, -0.55, 0.75]));
+      gl.uniform1f(p.u.uConSol, LS ? 1 : 0); gl.uniform1f(p.u.uSoloSombra, 0);
+      if (LS) { gl.uniformMatrix4fv(p.u.uLS, false, LS); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this._tS); gl.uniform1i(p.u.uSombra, 1); gl.uniform1f(p.u.uTexel, 1 / 2048); gl.activeTexture(gl.TEXTURE0); }
+      else gl.uniformMatrix4fv(p.u.uLS, false, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
       gl.uniform1f(p.u.uRayos, this.rayos ? 1 : 0);
       const ct = this.corte;
       gl.uniform1f(p.u.uCorta, ct ? 1 : 0);
@@ -442,6 +489,21 @@
       for (const b of this.bufCaras) if (!transp(b)) dib(b);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       for (const b of this.bufCaras) if (transp(b)) dib(b);
+      // sombra sobre el suelo (donde no hay piso modelado): un plano que solo oscurece
+      if (LS) {
+        const c = this._somC, r = this._somR * 1.4, z = (this._caja ? this._caja[2] : 0) - 0.003;
+        if (!this._suelo || this._sueloK !== c.join() + r) {
+          if (this._suelo) gl.deleteBuffer(this._suelo);
+          const P = [[c[0] - r, c[1] - r], [c[0] + r, c[1] - r], [c[0] + r, c[1] + r], [c[0] - r, c[1] - r], [c[0] + r, c[1] + r], [c[0] - r, c[1] + r]], d = new Float32Array(6 * 8);
+          P.forEach((q, i) => d.set([q[0], q[1], z, 0, 0, 1, 0, 0], i * 8)); this._suelo = this._buf(d); this._sueloK = c.join() + r;
+          if (!this._sueloT) this._sueloT = this._buf(new Float32Array(6 * 4));
+        }
+        gl.uniform1f(p.u.uSoloSombra, 1); gl.uniform1f(p.u.uFlip, 1); gl.uniform1f(p.u.uPoche, 0); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 2);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this._suelo);
+        gl.vertexAttribPointer(p.a.aP, 3, gl.FLOAT, false, stride, 0); gl.vertexAttribPointer(p.a.aN, 3, gl.FLOAT, false, stride, 12); gl.vertexAttribPointer(p.a.aUV, 2, gl.FLOAT, false, stride, 24);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this._sueloT); gl.vertexAttribPointer(p.a.aT, 4, gl.FLOAT, false, 16, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(p.u.uSoloSombra, 0);
+      }
       gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.CULL_FACE);
       for (const k of ['aP', 'aN', 'aUV', 'aT']) gl.disableVertexAttribArray(p.a[k]);
       // líneas
