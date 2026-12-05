@@ -579,7 +579,10 @@ function finPuntero(e) {
 }
 escenario.addEventListener('pointerup', finPuntero);
 // eventos crudos del lápiz: llegan antes que pointermove → menos retraso
-const RAW = 'onpointerrawupdate' in window;
+// pointerrawupdate dentro de otra página (ArkiPro) llega en Android con la posición de la página de afuera:
+// mezclado con los movimientos normales hacía el trazo en zigzag. Ahí se usan solo los movimientos normales.
+let enMarco = false; try { enMarco = window.self !== window.top; } catch (e) { enMarco = true; }
+const RAW = 'onpointerrawupdate' in window && !enMarco;
 if (RAW) escenario.addEventListener('pointerrawupdate', e => { if (doc && trazo && trazo.id === e.pointerId && !trazo.gotero && !trazo.arq && !trazo.manija && !trazo.muro) moverTrazo(e); });
 escenario.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { hover = null; pedirCursor(); } });
 escenario.addEventListener('pointercancel', finPuntero);
