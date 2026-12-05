@@ -52,7 +52,7 @@ function murosModelo() {
     }
     return { a: [M(m.a.x), -M(m.a.y)], u: [e.ux, -e.uy], L: M(L), ini: -M(ea), fin: M(L + eb), e: M(ePx(m)), huecos: huecos.sort((x, y) => x[0] - y[0]) };
   });
-  return { nombre: doc.nombre || 'Boceto', muros: lista };
+  return { id: doc.id, nombre: doc.nombre || 'Boceto', muros: lista };
 }
 function dxfTexto() {
   if (!aEscala()) return { error: 'El dibujo se pasa a CAD o al 3D desde hojas a escala (levantamiento, planta, corte)' };

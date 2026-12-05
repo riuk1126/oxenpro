@@ -2123,42 +2123,149 @@
       };
     });
   }
-  // ---------------- muros desde el boceto (ArkiPro): cada muro se levanta a la altura que escribes ----------------
-  // datos.muros: [{ a:[x,y], u:[ux,uy], ini, fin, e, huecos:[[t0,t1,'puerta'|'ventana']] }] en metros
-  // op: { h: altura de muros, hp: altura de puertas (dintel), alf: alféizar de ventanas }
+  // ---------------- muros desde el boceto (ArkiPro) ----------------
+  // datos.muros: [{ a:[x,y], u:[ux,uy], L, e, huecos:[[t0,t1,'puerta'|'ventana']] }] en metros (ejes del boceto)
+  // op: { h, hp, alf, aberturas, piso, techo }  · esquinas unidas a inglete, encuentros en T recortados
+  const X2 = (a, b) => a[0] * b[1] - a[1] * b[0];
+  function cruce(p, d, q, e) { const den = X2(d, e); if (Math.abs(den) < 1e-9) return null; const t = X2([q[0] - p[0], q[1] - p[1]], e) / den; return [p[0] + d[0] * t, p[1] + d[1] * t]; }
+  function planMuros(muros) {
+    const W = muros.map(w => { const h = w.e / 2, A = w.a, B = [A[0] + w.u[0] * w.L, A[1] + w.u[1] * w.L], n = [-w.u[1], w.u[0]]; return { ...w, h, A, B, n }; });
+    const lado = (w, s) => [w.A[0] + w.n[0] * w.h * s, w.A[1] + w.n[1] * w.h * s];
+    const d2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    for (const w of W) w.fin = [0, 1].map(k => {
+      const P = k ? w.B : w.A, di = k ? [-w.u[0], -w.u[1]] : w.u; // di: hacia adentro del muro
+      const tol = Math.max(w.e, 0.05);
+      const esquinas = W.filter(o => o !== w && (d2(o.A, P) < tol || d2(o.B, P) < tol));
+      if (esquinas.length === 1) { // L: inglete por la bisectriz
+        const o = esquinas[0], dj = d2(o.A, P) < d2(o.B, P) ? o.u : [-o.u[0], -o.u[1]];
+        let b = [di[0] + dj[0], di[1] + dj[1]]; const lb = Math.hypot(b[0], b[1]);
+        if (lb > 1e-3) { b = [b[0] / lb, b[1] / lb]; const r = [1, -1].map(s => cruce(lado(w, s), w.u, P, b)); if (r[0] && r[1] && d2(r[0], P) < 4 * Math.max(w.h, o.h) + 0.01) return r; }
+      }
+      if (!esquinas.length) for (const o of W) { // T: el extremo toca el medio de otro muro
+        if (o === w) continue;
+        const t = (P[0] - o.A[0]) * o.u[0] + (P[1] - o.A[1]) * o.u[1], dist = (P[0] - o.A[0]) * o.n[0] + (P[1] - o.A[1]) * o.n[1];
+        if (t > -o.h && t < o.L + o.h && Math.abs(dist) < o.h + tol) {
+          const M = [P[0] + di[0] * (o.h + w.h + 0.01), P[1] + di[1] * (o.h + w.h + 0.01)], s = Math.sign((M[0] - o.A[0]) * o.n[0] + (M[1] - o.A[1]) * o.n[1]) || 1;
+          const cara = [o.A[0] + o.n[0] * o.h * s, o.A[1] + o.n[1] * o.h * s];
+          const r = [1, -1].map(sg => cruce(lado(w, sg), w.u, cara, o.u)); if (r[0] && r[1]) return r;
+        }
+      }
+      const ext = esquinas.length > 1 ? w.h : 0; // tres o más muros: se prolonga y se encima
+      return [1, -1].map(s => { const L = lado(w, s), t = k ? w.L + ext : -ext; return [L[0] + w.u[0] * t, L[1] + w.u[1] * t]; });
+    });
+    W.lado = lado; return W;
+  }
+  // contornos cerrados de los ejes (para piso y techo): caras del grafo plano
+  function contornos(W) {
+    const nodos = [], id = p => { let i = nodos.findIndex(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.06); if (i < 0) { nodos.push(p); i = nodos.length - 1; } return i; };
+    const ar = []; for (const w of W) { const a = id(w.A), b = id(w.B); if (a !== b) ar.push([a, b], [b, a]); }
+    const sale = nodos.map((_, i) => ar.filter(x => x[0] === i));
+    const ang = (a, b) => Math.atan2(nodos[b][1] - nodos[a][1], nodos[b][0] - nodos[a][0]);
+    const usado = new Set(), polys = [];
+    for (const h of ar) {
+      const k0 = h.join(); if (usado.has(k0)) continue;
+      const P = []; let c = h, ok = false;
+      for (let it = 0; it < 200; it++) {
+        usado.add(c.join()); P.push(nodos[c[0]]);
+        const vuelta = ang(c[1], c[0]), op = sale[c[1]].filter(x => x[1] !== c[0] || sale[c[1]].length === 1);
+        if (!op.length) break;
+        // siguiente: la que más gira a la izquierda desde la de vuelta
+        op.sort((x, y) => ((ang(x[0], x[1]) - vuelta + 4 * Math.PI) % (2 * Math.PI)) - ((ang(y[0], y[1]) - vuelta + 4 * Math.PI) % (2 * Math.PI)));
+        c = op[0]; if (c.join() === k0) { ok = true; break; } if (usado.has(c.join())) break;
+      }
+      if (!ok || P.length < 3) continue;
+      let A = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; A += p[0] * q[1] - q[0] * p[1]; }
+      polys.push({ P, A: A / 2 });
+    }
+    return polys;
+  }
+  function desplazarPoly(P, d) { // contorno antihorario, d > 0 hacia afuera
+    const n = P.length, out = [];
+    for (let i = 0; i < n; i++) {
+      const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
+      const u1 = V.norm([b[0] - a[0], b[1] - a[1], 0]), u2 = V.norm([c[0] - b[0], c[1] - b[1], 0]);
+      const n1 = [u1[1], -u1[0]], n2 = [u2[1], -u2[0]];
+      const r = cruce([a[0] + n1[0] * d, a[1] + n1[1] * d], u1, [b[0] + n2[0] * d, b[1] + n2[1] * d], u2);
+      out.push(r || [b[0] + n2[0] * d, b[1] + n2[1] * d]);
+    }
+    return out;
+  }
+  function firmaMuros(datos) { return JSON.stringify(datos.muros.map(w => [w.a, w.u, w.L, w.e, w.huecos])); }
   async function levantarMuros(datos, op) {
+    op = Object.assign({ aberturas: true, piso: true, techo: false }, op);
     const H = op.h, hp = Math.min(op.hp, H), alf = Math.min(op.alf, hp);
     if (!doc.id) await abrirNuevo(datos.nombre || 'Boceto', null);
-    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
-    for (const w of datos.muros) for (const t of [w.ini, w.fin]) { const x = w.a[0] + w.u[0] * t, y = w.a[1] + w.u[1] * t; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); }
-    const cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2;
-    let n = 0, capa = 0;
+    // si este modelo ya vino de este boceto, se reemplaza lo generado antes (lo que agregaste tú se queda)
+    const previo = m.origen && m.origen.id === datos.id ? m.origen : null;
+    let cx, cy;
+    if (previo) { cx = previo.cx; cy = previo.cy; }
+    else { let a = [Infinity, Infinity, -Infinity, -Infinity]; for (const w of datos.muros) for (const p of [w.a, [w.a[0] + w.u[0] * w.L, w.a[1] + w.u[1] * w.L]]) a = [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[0]), Math.max(a[3], p[1])]; cx = (a[0] + a[2]) / 2; cy = (a[1] + a[3]) / 2; }
+    const muros = datos.muros.map(w => ({ ...w, a: [w.a[0] - cx, w.a[1] - cy] }));
+    const W = planMuros(muros), nuevos = [];
     operacion(() => {
-      capa = capaPorNombre('Muros');
-      const pieza = (w, t0, t1, z0, z1, nombre) => {
-        if (t1 - t0 < 0.005 || z1 - z0 < 0.005) return;
-        const nx = -w.u[1] * w.e / 2, ny = w.u[0] * w.e / 2, P = t => [w.a[0] + w.u[0] * t - cx, w.a[1] + w.u[1] * t - cy];
-        const A = P(t0), B = P(t1), poly = [[A[0] + nx, A[1] + ny, z0], [B[0] + nx, B[1] + ny, z0], [B[0] - nx, B[1] - ny, z0], [A[0] - nx, A[1] - ny, z0]];
-        const g = m.id(); m.grupos.set(g, { id: g, nombre, capa });
-        const es = []; for (let i = 0; i < 4; i++) es.push(...m.linea(poly[i], poly[(i + 1) % 4], g, { forzar: true }));
+      if (previo) for (const g of previo.grupos || []) if (m.grupos.has(g)) borrarGrupo(g);
+      const cM = capaPorNombre('Muros'), cA = op.aberturas ? capaPorNombre('Puertas y ventanas') : 0, cP = op.piso ? capaPorNombre('Piso') : 0, cT = op.techo ? capaPorNombre('Techo') : 0;
+      const nuevoG = (nombre, capa) => { const g = m.id(); m.grupos.set(g, { id: g, nombre, capa }); nuevos.push(g); return g; };
+      const prisma = (g, P2, z0, z1, mat) => {
+        if (z1 - z0 < 0.004) return;
+        const es = []; for (let i = 0; i < P2.length; i++) es.push(...m.linea([P2[i][0], P2[i][1], z0], [P2[(i + 1) % P2.length][0], P2[(i + 1) % P2.length][1], z0], g, { forzar: true }));
         const f = m.buscarCaras(es, g, [0, 0, -1])[0]; if (!f) return;
-        const F = m.f.get(f); m.empujar(f, (F.n[2] >= 0 ? 1 : -1) * (z1 - z0)); n++;
+        const F = m.f.get(f); m.empujar(f, (F.n[2] >= 0 ? 1 : -1) * (z1 - z0));
+        if (mat) for (const x of m.f.values()) if (x.g === g) { x.mat = mat; x.matB = mat; }
       };
-      datos.muros.forEach((w, i) => {
-        let ini = w.ini;
-        for (const [h0, h1, tipo] of w.huecos) {
-          pieza(w, ini, h0, 0, H, 'Muro ' + (i + 1));
-          if (tipo === 'ventana') pieza(w, h0, h1, 0, alf, 'Alféizar');
-          pieza(w, h0, h1, hp, H, 'Dintel');
-          ini = Math.max(ini, h1);
+      const pt = (w, s, t) => { const L = W.lado(w, s); return [L[0] + w.u[0] * t, L[1] + w.u[1] * t]; };
+      // caja dentro del espesor del muro: de t0 a t1, entre las caras s0..s1 (fracción del espesor, -1 a 1)
+      const cajaEn = (g, w, t0, t1, q0, q1, z0, z1, mat) => {
+        const P = (t, q) => [w.A[0] + w.u[0] * t + w.n[0] * w.h * q, w.A[1] + w.u[1] * t + w.n[1] * w.h * q];
+        prisma(g, [P(t0, q0), P(t1, q0), P(t1, q1), P(t0, q1)], z0, z1, mat);
+      };
+      W.forEach((w, i) => {
+        const hs = w.huecos.filter(x => x[1] - x[0] > 0.05).sort((x, y) => x[0] - y[0]);
+        let ini = null; // null = arranca en la esquina
+        const tramo = (t0, t1, z0, z1, nombre) => {
+          const S = t0 == null ? [w.fin[0][0], w.fin[0][1]] : [pt(w, 1, t0), pt(w, -1, t0)];
+          const E = t1 == null ? [w.fin[1][0], w.fin[1][1]] : [pt(w, 1, t1), pt(w, -1, t1)];
+          prisma(nuevoG(nombre, cM), [S[0], E[0], E[1], S[1]], z0, z1, 1);
+        };
+        for (const [h0, h1, tipo] of hs) {
+          tramo(ini, h0, 0, H, 'Muro ' + (i + 1));
+          if (tipo === 'ventana') tramo(h0, h1, 0, alf, 'Alféizar');
+          tramo(h0, h1, hp, H, 'Dintel');
+          if (op.aberturas) {
+            const mc = 0.05, g = nuevoG(tipo === 'ventana' ? 'Ventana' : 'Puerta', cA);
+            if (tipo === 'ventana') {
+              cajaEn(g, w, h0, h0 + mc, -0.6, 0.6, alf, hp, 3); cajaEn(g, w, h1 - mc, h1, -0.6, 0.6, alf, hp, 3);
+              cajaEn(g, w, h0 + mc, h1 - mc, -0.6, 0.6, alf, alf + mc, 3); cajaEn(g, w, h0 + mc, h1 - mc, -0.6, 0.6, hp - mc, hp, 3);
+              cajaEn(g, w, h0 + mc, h1 - mc, -0.08, 0.08, alf + mc, hp - mc, 13);
+            } else {
+              cajaEn(g, w, h0, h0 + mc, -1, 1, 0, hp, 22); cajaEn(g, w, h1 - mc, h1, -1, 1, 0, hp, 22); cajaEn(g, w, h0 + mc, h1 - mc, -1, 1, hp - mc, hp, 22);
+              cajaEn(g, w, h0 + mc + 0.005, h1 - mc - 0.005, 0.2, 0.2 + Math.min(0.5, 0.04 / w.h), 0.01, hp - mc - 0.005, 22);
+            }
+          }
+          ini = h1;
         }
-        pieza(w, ini, w.fin, 0, H, 'Muro ' + (i + 1));
+        tramo(ini, null, 0, H, 'Muro ' + (i + 1));
       });
+      if (op.piso || op.techo) {
+        const polys = contornos(W);
+        const ext = polys.sort((a, b) => Math.abs(b.A) - Math.abs(a.A))[0]; // el contorno exterior es el de mayor área
+        const hMax = Math.max(...W.map(w => w.h));
+        if (ext) {
+          const P = ext.A > 0 ? ext.P.slice() : ext.P.slice().reverse(), afuera = desplazarPoly(P, hMax);
+          if (op.piso) prisma(nuevoG('Piso', cP), afuera, -0.1, 0, 24);
+          if (op.techo) prisma(nuevoG('Losa de techo', cT), afuera, H, H + 0.15, 21);
+        } else if (op.piso) {
+          avisar('Para el piso y el techo los muros tienen que cerrar un ambiente');
+        }
+      }
+      m.origen = { id: datos.id, nombre: datos.nombre, firma: firmaMuros(datos), alt: { h: op.h, hp: op.hp, alf: op.alf, aberturas: op.aberturas, piso: op.piso, techo: op.techo }, grupos: nuevos, cx, cy };
     });
-    vista('iso'); verTodo(); await guardar();
-    avisar(`${datos.muros.length} muros levantados a ${fmt(H)} · capa «Muros»`);
-    return n;
+    if (!previo) { vista('iso'); verTodo(); }
+    await guardar();
+    avisar(previo ? 'Muros actualizados desde el boceto' : `${datos.muros.length} muros levantados a ${fmt(H)}`);
+    return nuevos.length;
   }
+  const origen = () => m.origen ? { id: m.origen.id, nombre: m.origen.nombre, firma: m.origen.firma, alt: m.origen.alt } : null;
   // ---------------- capas ----------------
   function capasLista() { if (!m.capas.some(c => c.id === 0)) m.capas.unshift({ id: 0, nombre: 'General', ver: true }); return m.capas; }
   function capaPorNombre(nombre) { const L = capasLista(); let c = L.find(x => x.nombre === nombre); if (!c) { c = { id: Math.max(0, ...L.map(x => x.id)) + 1, nombre, ver: true }; L.push(c); } return c.id; }
@@ -2800,5 +2907,5 @@
     let disp = leerLS('r3d-dispositivo'); if (!disp) { disp = (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2)); try { localStorage.setItem('r3d-dispositivo', JSON.stringify(disp)); } catch (e) {} }
     RaikiInvitar.iniciar({ app: 'flexio', rpc: (n, x) => RaikiAuth.rpc(n, x), contenedor: () => $('gInv'), dispositivo: disp, version: window.R3D_VERSION, nativo: N, avisar, email: () => (RaikiAuth.sesion() || {}).email || '' });
   }, { once: true });
-  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, capas, cortePreset, elevacion, ver3d() { m.corteActivo = 0; cam.orto = false; escenaActual = 0; vista('iso'); estVer++; pintarCortes(); pintarEscenas(); pedir(); }, vistaActual: () => ({ orto: cam.orto, corte: m.corteActivo ? ((m.cortes.find(c => c.id === m.corteActivo) || {}).n || [0, 0, 0]) : null }), nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
+  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, origen, firmaMuros, capas, cortePreset, elevacion, ver3d() { m.corteActivo = 0; cam.orto = false; escenaActual = 0; vista('iso'); estVer++; pintarCortes(); pintarEscenas(); pedir(); }, vistaActual: () => ({ orto: cam.orto, corte: m.corteActivo ? ((m.cortes.find(c => c.id === m.corteActivo) || {}).n || [0, 0, 0]) : null }), nombre: () => doc && doc.nombre, abierto: () => !!doc.id }; // para pruebas y para las Láminas de ArkiPro
 })();

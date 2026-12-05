@@ -153,7 +153,7 @@
     constructor() { this.limpiar(); }
     limpiar() {
       this.v = new Map(); this.e = new Map(); this.f = new Map();
-      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1; this.capas = []; this._oc = null; this._bl = null; this.capaActiva = 0; this._marca = 1;
+      this.grupos = new Map(); this.cotas = []; this.mats = []; this.cortes = []; this.corteActivo = 0; this.escenas = []; this.sig = 1; this.capas = []; this.origen = null; this._oc = null; this._bl = null; this.capaActiva = 0; this._marca = 1;
       this.ek = new Map(); this.vh = new Map(); this.ve = new Map(); this.ef = new Map();
       this.cambio = 0; this.sucio = new Set(); this.todoSucio = true;
     }
@@ -1007,7 +1007,7 @@
         f: [...this.f.values()].map(f => [f.id, f.loops, f.g, f.mat, f.matB, f.sg]),
         grupos: [...this.grupos.values()].map(g => g.vano ? [g.id, g.nombre, g.vano] : [g.id, g.nombre]),
         cotas: this.cotas, mats: this.mats, cortes: this.cortes, corteActivo: this.corteActivo, escenas: this.escenas,
-        capas: this.capas, capaActiva: this.capaActiva, gcapa: [...this.grupos.values()].filter(g => g.capa).map(g => [g.id, g.capa]),
+        capas: this.capas, capaActiva: this.capaActiva, origen: this.origen || null, gcapa: [...this.grupos.values()].filter(g => g.capa).map(g => [g.id, g.capa]),
         lcapa: [this.v, this.e, this.f].flatMap(M => [...M.values()].filter(x => x.capa && !x.g).map(x => [x.id, x.capa]))
       };
     }
@@ -1030,7 +1030,7 @@
       }
       for (const [id, nombre, vano] of d.grupos || []) this.grupos.set(id, vano ? { id, nombre, vano } : { id, nombre });
       this.cotas = d.cotas || []; this.mats = d.mats || []; this.cortes = d.cortes || []; this.corteActivo = d.corteActivo || 0; this.escenas = d.escenas || [];
-      this.capas = d.capas || []; this.capaActiva = d.capaActiva || 0;
+      this.capas = d.capas || []; this.capaActiva = d.capaActiva || 0; this.origen = d.origen || null;
       for (const [g, c] of d.gcapa || []) { const G = this.grupos.get(g); if (G) G.capa = c; }
       for (const [id, c] of d.lcapa || []) { const x = this.f.get(id) || this.e.get(id) || this.v.get(id); if (x) x.capa = c; }
       this._oc = new Set(this.capas.filter(c => c.ver === false).map(c => c.id)); this._bl = new Set(this.capas.filter(c => c.bloq).map(c => c.id));

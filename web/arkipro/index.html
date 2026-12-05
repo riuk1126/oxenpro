@@ -215,6 +215,9 @@ body.zurdo .chip-capa{right:auto;left:76px}
 .dlgm .med{display:flex;align-items:center;gap:6px}
 .dlgm input{width:96px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);font:inherit;font-size:17px;font-weight:650;text-align:right}
 .dlgm input:focus{outline:2px solid var(--violet);border-color:transparent}
+.dlgm .chks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dlgm label.chk{flex:1 1 auto;justify-content:flex-start;gap:8px;padding:8px 12px;border-radius:10px;background:var(--ui2);font-size:13.5px}
+.dlgm label.chk input{width:20px;height:20px;accent-color:var(--violet)}
 .dlgm .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .dlgm .fila .btn{height:42px}
 .dlgm .fila .pri{background:var(--violet);color:#fff;border-color:transparent}
@@ -293,7 +296,7 @@ body.zurdo .chip-capa{right:auto;left:76px}
     <button class="chip-capa oculto" id="chipCapa" aria-label="Capa en la que trabajas"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg><span>Capa</span><b id="chipCapaNom">General</b></button>
     <div class="banner oculto" id="banImp" role="status">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>
-      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span>Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
+      <div><b id="banTit">¿Traer tu dibujo del boceto?</b><span id="banTxt">Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.</span></div>
       <button class="btn" id="banSi">Importar dibujo del boceto</button><button class="x" id="banNo" aria-label="Ahora no">×</button>
     </div>
     <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
@@ -594,6 +597,23 @@ document.querySelectorAll('#mMano button').forEach(b => b.onclick = e => { e.sto
 
 /* ===================== DEL BOCETO AL 3D ===================== */
 // ¿el boceto abierto tiene algo que se pueda modelar? (hojas a escala: planta, levantamiento, corte)
+// al pasar al 3D: si el modelo abierto salió de este boceto y el boceto cambió, ofrece actualizar; si no, ofrece traerlo
+let modoBanner = 'traer';
+async function ofrecerBoceto(){
+  const n = bocetoModelable(); if (!n) return;
+  let mu = null; try { mu = winDe('oxen').eval('murosModelo()'); } catch (e) {}
+  const r = R3(), o = r && enEditor('flexio') && r.origen && r.origen();
+  if (o && mu && !mu.error && o.id === mu.id) {
+    if (r.firmaMuros(mu) === o.firma) return; // el 3D ya está al día
+    modoBanner = 'actualizar'; $('banTit').textContent = 'Cambiaste «' + n + '» en el boceto';
+    $('banTxt').textContent = 'Actualiza los muros, puertas y ventanas del 3D. Lo que agregaste tú se queda.'; $('banSi').textContent = 'Actualizar 3D';
+  } else {
+    if (yaTraidos.has(n)) return;
+    modoBanner = 'traer'; $('banTit').textContent = '¿Traer «' + n + '» del boceto?';
+    $('banTxt').textContent = 'Los muros se levantan a la altura que tú escribas, con sus puertas y ventanas.'; $('banSi').textContent = 'Importar dibujo del boceto';
+  }
+  $('banImp').classList.remove('oculto');
+}
 function bocetoModelable(){
   const w = winDe('oxen'); if (!w || !enEditor('oxen')) return null;
   try { return w.eval('typeof aEscala==="function"&&aEscala()&&doc?doc.nombre||"Boceto":null'); } catch (e) { return null; }
@@ -601,13 +621,16 @@ function bocetoModelable(){
 async function esperarR3D(){ for (let i = 0; i < 80; i++) { const w = winDe('flexio'); if (w && w.R3D && w.R3D.importarPlano) return w; await new Promise(r => setTimeout(r, 150)); } return null; }
 const yaTraidos = new Set();
 async function importarBoceto(){
-  $('banImp').classList.add('oculto');
+  const desdeAviso = modoBanner === 'actualizar' && !$('banImp').classList.contains('oculto');
+  $('banImp').classList.add('oculto'); modoBanner = 'traer';
   const wo = winDe('oxen');
   if (!wo || !enEditor('oxen')) { aviso('Abre en Boceto una hoja de planta o levantamiento, y vuelve aquí'); return; }
   // con muros: se levantan en 3D a la altura que escribes; sin muros: se traen las líneas del plano
   let mu; try { mu = wo.eval('murosModelo()'); } catch (e) { mu = { error: 'x' }; }
   if (mu && !mu.error) {
-    const alt = await pedirAlturas(mu); if (!alt) return;
+    const r0 = R3(), o = r0 && enEditor('flexio') && r0.origen && r0.origen();
+    const mismo = o && o.id === mu.id;
+    const alt = mismo && desdeAviso ? o.alt : await pedirAlturas(mu, mismo ? o.alt : null); if (!alt) return;
     if (modo !== 'flexio') ir('flexio');
     const wf = await esperarR3D(); if (!wf) { aviso('El modelo 3D todavía está cargando. Intenta otra vez.'); return; }
     yaTraidos.add(mu.nombre);
@@ -622,8 +645,10 @@ async function importarBoceto(){
   await wf.R3D.importarPlano({ name: (r.nombre || 'Boceto') + '.dxf', arrayBuffer: async () => bytes.buffer }, 'dxf');
 }
 // alturas escritas a mano (se recuerdan para la próxima vez)
-function pedirAlturas(mu){
-  let ult = { h: 2.6, hp: 2.1, alf: 0.9 }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-alturas') || '{}')); } catch (e) {}
+function pedirAlturas(mu, previas){
+  let ult = { h: 2.6, hp: 2.1, alf: 0.9, aberturas: true, piso: true, techo: false }; try { Object.assign(ult, JSON.parse(localStorage.getItem('arkipro-alturas') || '{}')); } catch (e) {}
+  if (previas) Object.assign(ult, previas);
+  const chk = (id, t, v) => `<label class="chk"><span>${t}</span><input id="${id}" type="checkbox"${v ? ' checked' : ''}></label>`;
   const nv = mu.muros.reduce((a, w) => a + w.huecos.length, 0);
   const campo = (id, t, sub, v) => `<label><span>${t}<small>${sub}</small></span><span class="med"><input id="${id}" type="text" inputmode="decimal" value="${v.toFixed(2)}"> m</span></label>`;
   const velo = document.createElement('div'); velo.className = 'velo';
@@ -631,6 +656,7 @@ function pedirAlturas(mu){
     <p>Escribe las alturas. Después puedes cambiar un muro con Empujar y escribiendo la medida.</p>
     ${campo('aH', 'Altura de muros', 'Desde el piso', ult.h)}
     ${nv ? campo('aP', 'Altura de puertas', 'Dintel de puertas y ventanas', ult.hp) + campo('aA', 'Alféizar de ventanas', 'Muro bajo la ventana', ult.alf) : ''}
+    <div class="chks">${nv ? chk('aAb', 'Poner puertas y ventanas', ult.aberturas) : ''}${chk('aPi', 'Piso', ult.piso)}${chk('aTe', 'Losa de techo', ult.techo)}</div>
     <div class="fila"><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi">Levantar muros</button></div></div>`;
   document.body.appendChild(velo);
   const i = $('aH'); setTimeout(() => { i.focus(); i.select(); }, 30);
@@ -638,7 +664,8 @@ function pedirAlturas(mu){
     const fin = v => { velo.remove(); res(v); };
     const leer = id => { const el = $(id); if (!el) return null; const n = parseFloat(el.value.replace(',', '.').replace(/[^\d.]/g, '')); return n > 0 && n < 50 ? n : NaN; };
     const ok = () => {
-      const v = { h: leer('aH'), hp: leer('aP') ?? ult.hp, alf: leer('aA') ?? ult.alf };
+      const c = id => { const el = $(id); return el ? el.checked : !!ult[{ aAb: 'aberturas', aPi: 'piso', aTe: 'techo' }[id]]; };
+      const v = { h: leer('aH'), hp: leer('aP') ?? ult.hp, alf: leer('aA') ?? ult.alf, aberturas: c('aAb'), piso: c('aPi'), techo: c('aTe') };
       if (Number.isNaN(v.h) || Number.isNaN(v.hp) || Number.isNaN(v.alf)) return aviso('Escribe medidas en metros, por ejemplo 2.60');
       if (v.hp >= v.h) return aviso('La altura de puertas tiene que ser menor que la de los muros');
       if (v.alf >= v.hp) return aviso('El alféizar tiene que ser menor que la altura de puertas');
@@ -733,7 +760,7 @@ function ir(m){
   const antes = modo;
   modo = m; document.body.dataset.m = m;
   $('banImp').classList.add('oculto');
-  if (m === 'flexio' && antes === 'oxen') { const n = bocetoModelable(); if (n && !yaTraidos.has(n)) { $('banTit').textContent = '¿Traer «' + n + '» del boceto?'; $('banImp').classList.remove('oculto'); } }
+  if (m === 'flexio' && antes === 'oxen') ofrecerBoceto();
   try { localStorage.setItem('arkipro-modo', m); } catch (e) {}
   document.querySelectorAll('.modo').forEach(b => b.classList.toggle('on', b.dataset.m === m)); moverPill();
   // solo el modo visible trabaja: el otro queda en pausa (así la tableta no se pone lenta)
