@@ -467,6 +467,7 @@ function crearMotor(m){
       if (d && !d.getElementById('arkipro-css')) { const st = d.createElement('style'); st.id = 'arkipro-css'; st.textContent = CSS_MOTOR[m]; d.head.appendChild(st); }
       if (m === 'oxen') copiarIconos(d);
       d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo');
+      if (m === 'flexio') d.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true);
       vigilar(m, d);
     } catch (e) {}
     if (m === modo) { $('cargando').classList.add('fuera'); pintarHerramientas(); }
@@ -541,7 +542,7 @@ function pintarHerramientas(){
     b.onclick = () => {
       if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); if (x.id === 'x:escalera') return pedirEscalera(); if (x.id === 'x:sol') return alternarSol();
       if (x.grupo && b.classList.contains('on')) return abrirGrupo(b, x.grupo); // ya activo: elegir otra del grupo
-      const el = refrescar(x); if (el) { el.click(); requestAnimationFrame(sincronizar); }
+      const el = refrescar(x); if (el) { const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b); sincronizar(); }); }
     };
     if (x.grupo) { let lp = null; b.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = 'ya'; abrirGrupo(b, x.grupo); }, 450); }); b.addEventListener('pointerup', e => { if (lp === 'ya') { e.preventDefault(); b.dataset.saltar = '1'; } clearTimeout(lp); lp = null; }); b.addEventListener('click', e => { if (b.dataset.saltar) { e.stopImmediatePropagation(); delete b.dataset.saltar; } }, true); }
     t.appendChild(b);
@@ -555,6 +556,21 @@ function ajustarBarra(){
   if (t.children.length && t.scrollHeight > t.clientHeight + 2) t.classList.add('compacta');
 }
 addEventListener('resize', () => requestAnimationFrame(ajustarBarra));
+// menús del motor (las tres líneas, vistas, acciones…): salen al lado del botón que tocaste, no al otro extremo
+const SEL_FLOT = '.menu, .panel, .pop';
+function flotantesAbiertos(){ const d = docDe(modo); if (!d) return new Set(); return new Set([...d.querySelectorAll(SEL_FLOT)].filter(e => !e.classList.contains('oculto') && e.offsetParent !== null)); }
+function anclarNuevos(antes, btn){
+  const d = docDe(modo); if (!d) return;
+  const nuevos = [...d.querySelectorAll(SEL_FLOT)].filter(e => !antes.has(e) && !e.classList.contains('oculto') && e.offsetParent !== null && !e.closest('#herramientas,#lateral,.lateral,#biblio'));
+  if (!nuevos.length) return;
+  const st = document.querySelector('.stage').getBoundingClientRect(), r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
+  for (const e of nuevos) {
+    const h = e.offsetHeight, top = Math.max(8, Math.min(r.top - st.top - 6, st.height - h - 8));
+    const S = e.style; S.setProperty('position', 'fixed', 'important'); S.setProperty('top', top + 'px', 'important'); S.setProperty('bottom', 'auto', 'important'); S.setProperty('transform', 'none', 'important');
+    if (zurdo) { S.setProperty('right', '8px', 'important'); S.setProperty('left', 'auto', 'important'); }
+    else { S.setProperty('left', '8px', 'important'); S.setProperty('right', 'auto', 'important'); }
+  }
+}
 function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('g:')) return d.querySelector('#herramientas [data-h="' + actualDe(x.id.slice(2)) + '"]'); if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
 function sincronizar(){
   if (modo === 'lam') return;
@@ -803,6 +819,13 @@ const ICO_OJO_NO = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.
 const ICO_METER = '<svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
 const ICO_LAPIZ = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
 const ICO_BORRAR = '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+function cerrarFlotantes3D(t){
+  if (t && t.closest && t.closest('#pCapas,#chipCapa,#pSol,#pElev,#vbar,#bCapas,#bEscalera,#flyout,.velo')) return;
+  if (!$('pCapas').classList.contains('oculto')) alternarCapas();
+  if (!$('pSol').classList.contains('oculto')) $('pSol').classList.add('oculto');
+  $('pElev').classList.add('oculto');
+}
+document.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true);
 function cerrarCapas(){ if (!$('pCapas').classList.contains('oculto')) alternarCapas(); }
 function alternarCapas(){ const p = $('pCapas'); p.classList.toggle('oculto'); if (!p.classList.contains('oculto')) pintarCapas(); marcarCapasBtn(); flotantes(); }
 function marcarCapasBtn(){ const d = docDe('flexio'), b = d && d.getElementById('bCapas'); if (b) b.classList.toggle('on', !$('pCapas').classList.contains('oculto')); }

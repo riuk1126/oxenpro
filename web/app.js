@@ -631,6 +631,11 @@ function pincelActual() { return pincel(herramienta === 'borrador' ? aj.borrador
 // los pinceles en píxeles crecen con la resolución de la hoja: el trazo se ve igual en una hoja de 150 o de 300 ppp
 function tamPincel(pin, o, pxmm) { return pin.mm ? pin.mm * (pxmm || PXMM) * lerp(0.6, 1.8, o.tam) : lerp(pin.min, pin.max, o.tam * o.tam) * ((pxmm || PXMM) / PXMM); }
 
+// copia de un evento con la posición corregida (para los puntos intermedios corridos)
+function corrido(ev, dx, dy) {
+  return { clientX: ev.clientX + dx, clientY: ev.clientY + dy, pressure: ev.pressure, tiltX: ev.tiltX, tiltY: ev.tiltY, altitudeAngle: ev.altitudeAngle, azimuthAngle: ev.azimuthAngle,
+    twist: ev.twist, width: ev.width, height: ev.height, timeStamp: ev.timeStamp, pointerType: ev.pointerType, pointerId: ev.pointerId, buttons: ev.buttons };
+}
 function puntoDesde(e, t) {
   const d = aDoc(e.clientX, e.clientY), pin = t.pin, o = t.opc;
   let pr = presionDe(e);
@@ -745,12 +750,21 @@ function moverTrazo(e, soloPrediccion) {
   if (t.muro) return moverMuro(e);
   if (t.gotero) { tomarColor(e); return; }
   if (!soloPrediccion) {
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    // dentro de otra página (ArkiPro) algunos Android entregan los puntos intermedios corridos por la posición
+    // del marco: el último intermedio tiene que coincidir con el evento; si no, se corrigen todos
+    if (evs && evs.length) {
+      const u = evs[evs.length - 1], dx = e.clientX - u.clientX, dy = e.clientY - u.clientY;
+      if (Math.abs(dx) > 0.75 || Math.abs(dy) > 0.75) evs = evs.map(ev => corrido(ev, dx, dy));
+    }
     // llegan por pointerrawupdate y por pointermove: se usan una sola vez (por su hora)
     const lista = (evs && evs.length ? evs : [e]).filter(ev => {
       const nuevo = ev.timeStamp > (t.ultTs || 0) || ev.timeStamp === t.ultTs && (ev.clientX !== t.ultX || ev.clientY !== t.ultY);
-      if (nuevo) { t.ultTs = ev.timeStamp; t.ultX = ev.clientX; t.ultY = ev.clientY; }
-      return nuevo;
+      if (!nuevo) return false;
+      // un salto imposible para la mano (más de 9 px por milisegundo) es un punto falso: haría un pico en el trazo
+      if (t.ultTs && t.lapiz && ev.timeStamp > t.ultTs) { const v = Math.hypot(ev.clientX - t.ultX, ev.clientY - t.ultY) / (ev.timeStamp - t.ultTs); if (v > 9) return false; }
+      t.ultTs = ev.timeStamp; t.ultX = ev.clientX; t.ultY = ev.clientY;
+      return true;
     });
     if (t.lazo) {
       for (const ev of lista) { const d = aDoc(ev.clientX, ev.clientY); const l = t.pts[t.pts.length - 1]; if (Math.hypot(d.x - l.x, d.y - l.y) > 1.5 / escalaVista()) { t.pts.push(d); bbAmpliar(t.bb, d.x, d.y, 0); } }
@@ -774,7 +788,9 @@ function moverTrazo(e, soloPrediccion) {
   }
   // tinta adelantada: dibuja hacia donde va el lápiz para que se sienta sin retraso
   if (!t.lazo && !t.forma && !t.dir && e.getPredictedEvents && PUNTA_ADEL.includes(t.pin.tip)) {
-    const pe = e.getPredictedEvents(); t.pred = pe.length ? aDoc(pe[pe.length - 1].clientX, pe[pe.length - 1].clientY) : null;
+    const pe = e.getPredictedEvents(), q = pe.length ? pe[pe.length - 1] : null;
+    // la predicción solo vale si queda cerca del lápiz (si no, dibujaría una punta hacia afuera)
+    t.pred = q && Math.hypot(q.clientX - e.clientX, q.clientY - e.clientY) < 40 ? aDoc(q.clientX, q.clientY) : null;
   }
   if (!t.lazo && !t.forma && t.pin && PUNTA_ADEL.includes(t.pin.tip)) dibujarCursor();
   pedirComp();
