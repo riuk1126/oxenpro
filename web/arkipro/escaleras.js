@@ -841,8 +841,13 @@ function dibCorteT(x, T, o, k){
   x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([caja[0], P.n0], [caja[2], P.n0]);
   // el escalón cortado (con su garganta)
   let gC = null;
-  G.els.forEach(g => { if (!g.poly) return; const r = cortarPoly(g.poly, c, d, n); if (!r.corta) return; gC = g;
-    const bajo = U ? Math.max(P.n0, Math.min(U.f(xc), g.y1 - 0.03)) : g.y1 - 0.05;
+  const cortados = G.els.filter(g => g.poly && cortarPoly(g.poly, c, d, n).corta);
+  // el escalón de referencia (nivel y cota) es el que está en el eje del corte
+  gC = cortados.slice().sort((a, b) => Math.abs((a.xr + a.xb) / 2 - xc) - Math.abs((b.xr + b.xb) / 2 - xc))[0] || null;
+  cortados.forEach(g => { const r = cortarPoly(g.poly, c, d, n);
+    // la losa de abajo (garganta) se mide en el recorrido de ESTE escalón, no en el del corte
+    const pm = add(c, mul(n, (r.corta[0] + r.corta[1]) / 2)), xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pm).x));
+    const bajo = U ? Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)) : g.y1 - 0.05;
     D.pl([H(r.corta[0], bajo), H(r.corta[1], bajo), H(r.corta[1], g.y1), H(r.corta[0], g.y1)], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.9 * u; x.stroke(); });
   // objetos cortados (con trama)
   const usados = [];
