@@ -381,7 +381,8 @@ function revisar(P, G){
   if (fuera.length) obs.push({ n: 'info', t: `2CP + P fuera de 60–64 cm en: ${lista(fuera)}.` });
   if (P.ancho < 0.9) obs.push({ n: 'alerta', t: `Ancho de ${m2(P.ancho)} m (menor a 0.90 m).` });
   P.vigas.forEach((v, i) => { const l = libreViga(P, G, v).libre; if (l < LIBRE_MIN) obs.push({ n: 'alerta', t: `Viga V-${i + 1}: altura libre ${m2(l)} m (menor a ${m2(LIBRE_MIN)} m).` }); });
-  if (P.losa.on) { const l = libreLosa(P, G).libre; if (l < LIBRE_MIN) obs.push({ n: 'alerta', t: `Losa superior: altura libre ${m2(l)} m (menor a ${m2(LIBRE_MIN)} m).` }); }
+  if (P.losa.on) { const l = libreLosa(P, G).libre; if (l < LIBRE_MIN) obs.push({ n: 'alerta', t: `Losa superior: altura libre ${m2(l)} m (menor a ${m2(LIBRE_MIN)} m).` });
+    const dif = P.losa.fondo + P.losa.e - G.yTop; if (Math.abs(dif) >= 0.01 && Math.abs(dif) <= 0.30) obs.push({ n: 'alerta', t: `La losa superior termina en NPT ${nivelTxt(P.losa.fondo + P.losa.e)} y la llegada está en NPT ${nivelTxt(G.yTop)}: queda ${cm(Math.abs(dif))} cm ${dif < 0 ? 'más abajo' : 'más arriba'}. Si es el mismo piso, toca «A nivel de la llegada» en Entorno.` }); }
   if (!obs.length) obs.push({ n: 'ok', t: 'Sin observaciones en pasos, contrapasos ni alturas libres.' });
   return obs;
 }
@@ -923,7 +924,7 @@ function dibCorteT(x, T, o, k){
     if (ob.llegada) return;
     const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = (r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
     while (usados.some(q => Math.abs(q[0] - px) < 0.75 && Math.abs(q[1] - py) < 0.16)) py += 0.18; usados.push([px, py]);
-    D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); }));
+    D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)) + (ob.nom === 'LOSA' ? ' · NPT ' + nivelTxt(ob.y1) : ''), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); }));
   // 6) quiebres de la línea: raya vertical punteada
   const top = topes(P, G);
   Tr.T.slice(1).forEach(M => { x.save(); x.setLineDash([10 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = '#5E676D'; x.lineWidth = 1 * u; D.ln([M.S, P.n0 - 0.15], [M.S, top - 0.1]); x.restore();
@@ -2047,6 +2048,7 @@ function panel(){
       <div class="tar${ST.sel && ST.sel.t === 'l' ? ' sel' : ''}" data-losa><div class="seg2" style="margin-bottom:8px"><button data-cubre="inicio" class="${P.losa.cubre === 'inicio' ? 'on' : ''}">Tapa el arranque</button><button data-cubre="final" class="${P.losa.cubre === 'final' ? 'on' : ''}">Tapa la llegada</button></div>
       <div class="ep-g" style="margin-bottom:8px"><label class="f">El borde está sobre el paso<select data-b="losa.paso" data-u="n">${G.els.filter(g => !(g.parte > 0)).map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><div class="nota" style="align-self:end">O tócalo en el corte y arrástralo con el dedo hasta donde está.</div></div>
       <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Empieza en (m)${inp('losa.x0', 'm')}</label><label class="f">Termina en (m)${inp('losa.x1', 'm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label><label class="f">Sobresale a los lados (cm)${inp('losa.extra', 'cm')}</label></div>
+      ${Math.abs(P.losa.fondo + P.losa.e - G.yTop) >= 0.005 ? `<div class="ep-btns" style="margin:6px 0"><button class="ep-b" data-acc="losanivel" style="flex:1">A nivel de la llegada (arriba en NPT ${nivelTxt(G.yTop)})</button></div><p class="nota" style="margin:0 0 6px">Ahora la losa termina en NPT ${nivelTxt(P.losa.fondo + P.losa.e)}.</p>` : `<p class="nota" style="margin:6px 0">La losa está a nivel de la llegada (NPT ${nivelTxt(G.yTop)}).</p>`}
       <p class="nota">En el corte: arrastra el círculo para mover el techo y los cuadraditos de sus puntas para alargarlo o acortarlo. Toca una cota (altura libre o piso a techo) para escribir la medida real.</p></div>
       <h4>Baranda <label class="chk"><input type="checkbox" data-b="baranda.on" data-u="chk"> Hay baranda</label></h4>
       <div class="ep-g"><label class="f">Lado<select data-b="baranda.lado" data-u="s"><option value="izq">Izquierdo</option><option value="der">Derecho</option></select></label><label class="f">Alto (m)${inp('baranda.alto', 'm')}</label></div>`;
@@ -2240,6 +2242,7 @@ function clicPanel(e){
         let j = 0; while (j + 1 < G.pz.length && dot(G.pz[j + 1].d, q.d) > 0.999) j++; const fin = j === G.pz.length - 1 ? G.xEnd + 0.8 : G.pz[j].x1;
         o.a = add(add(q.p0, mul(q.d, -0.5)), mul(n, off)); o.b = add(add(q.p0, mul(q.d, fin - q.x0)), mul(n, off)); o.flip = false; delete o.x; delete o.f; }
     }); verCorte(o.id); }
+  else if (k === 'losanivel') { cambiar(() => { P.losa.fondo = r05(ST.G.yTop - P.losa.e); }); aviso('Losa a nivel de la llegada'); }
   else if (k === 'resetA') { cambiar(() => { delete P.corteA.a; delete P.corteA.b; }); verCorte('A'); }
   else if (k === 'siguecorte') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return; const G = ST.G;
     // por la línea de huella, corrida hacia un costado, quebrando donde gira la escalera (L, U, tres tramos)
