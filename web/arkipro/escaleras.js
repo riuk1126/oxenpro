@@ -338,7 +338,7 @@ function supEn(G, xa, xb){
 }
 // el techo (losa superior) es una sola losa rectangular que tapa toda la zona cubierta, no una franja que sigue los giros
 function losaPlanta(P, G, extra){
-  const r = rangoLosa(P, G), q = franja(G, r[0], r[1], G.hw + (extra || 0));
+  const r = rangoLosa(P, G), q = franja(G, r[0], r[1], G.hw + (extra || 0) + (P.losa.extra || 0));
   if (!q.length) return [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   q.forEach(z => z.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
@@ -650,19 +650,77 @@ function anclaPlanta(ref){
   if (ref === 'b') { const s = lados(P.baranda.lado), e = enX(G, G.xEnd * 0.3); return add(e.p, mul(rot(e.d), s * G.hw * 0.7)); }
   return null;
 }
+// manijas de lo que está marcado (sirven en la planta y en el 3D): w = punto en planta, y = altura
+function manijasSel(){
+  const s = ST.sel, P = ST.P, G = ST.G; if (!s || !P) return [];
+  const out = [], M = (w, k, forma, y) => out.push({ w, k, forma, h3: y, kind: s.t, id: s.id });
+  const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
+  if (s.t === 'w') { const m = P.murosL.find(q => q.id === s.id); if (!m) return []; const q = muroPoly(G, m), mid = mul(add(m.a, m.b), 0.5), y = P.n0 + altoMuro(P, G, m);
+    M(m.a, 'a', 'pt', y); M(m.b, 'b', 'pt', y); M(add(mid, mul(q.n, q.s * (m.e + 0.14))), 'e', 'cuad', y); M(add(mid, mul(sub(m.b, m.a), 0.18 / (q.L || 1))), 'mov', 'mov', y); }
+  if (s.t === 'c') { const c = P.columnas.find(q => q.id === s.id); if (!c) return []; const t = (c.ang || 0) * Math.PI / 180, uu = [Math.cos(t), Math.sin(t)], nn = rot(uu), y = P.n0 + altoCol(P, G, c);
+    M(add(c.p, mul(uu, c.a / 2 + 0.12)), 'a', 'cuad', y); M(add(c.p, mul(nn, c.b / 2 + 0.12)), 'b', 'cuad', y); M(c.p, 'mov', 'mov', y); }
+  if (s.t === 'b') { const v = P.vigasL.find(q => q.id === s.id); if (!v) return []; const d = sub(v.b, v.a), L = len(d) || 1, nn = rot(mul(d, 1 / L)), mid = mul(add(v.a, v.b), 0.5), y = fondoVL(P, G, v) + v.h;
+    M(v.a, 'a', 'pt', y); M(v.b, 'b', 'pt', y); M(add(mid, mul(nn, v.w / 2 + 0.12)), 'w', 'cuad', y); M(add(mid, mul(d, 0.25 / L * Math.min(1, L))), 'mov', 'mov', y); }
+  if (s.t === 'v') { const v = P.vigas.find(q => q.id === s.id); if (!v) return []; const e = enX(G, v.x + v.b / 2), n = rot(e.d), y = v.fondo + v.h;
+    M(e.p, 'mov', 'mov', y); M(add(enX(G, v.x + v.b).p, mul(n, G.hw * 0.5)), 'vb', 'cuad', y); }
+  if (s.t === 'l' && P.losa.on) { const r = rangoLosa(P, G), y = P.losa.fondo + P.losa.e, em = enX(G, (r[0] + r[1]) / 2), n = rot(em.d);
+    M(enX(G, r[0]).p, 'x0', 'cuad', y); M(enX(G, r[1]).p, 'x1', 'cuad', y); M(add(em.p, mul(n, G.hw + eMax + 0.05 + (P.losa.extra || 0) + 0.14)), 'ext', 'cuad', y); M(add(em.p, mul(em.d, 0.2)), 'mov', 'mov', y); }
+  return out;
+}
+// aplica el arrastre de una manija: w = punto en planta donde está ahora la manija
+function moverManija(h, ini, w, im){
+  const P = ST.P, G = ST.G, d = sub(w, h.w), sn = q => im ? im(q) : [r05(q[0]), r05(q[1])];
+  if (h.kind === 'l') {
+    const L = P.losa, r0 = ini.r, px = proyectar(G, w).x, px0 = proyectar(G, h.w).x;
+    if (h.k === 'x0') fijarRango(P, Math.min(px, r0[1] - 0.1), r0[1]);
+    else if (h.k === 'x1') fijarRango(P, r0[0], Math.max(px, r0[0] + 0.1));
+    else if (h.k === 'mov') fijarRango(P, r0[0] + px - px0, r0[1] + px - px0);
+    else { const n = rot(enX(G, (r0[0] + r0[1]) / 2).d); L.extra = Math.max(0, r05((ini.o.extra || 0) + dot(d, n))); return 'Sobresale ' + cm(L.extra) + ' cm a cada lado'; }
+    const r = rangoLosa(P, G); return 'Largo ' + m2(r[1] - r[0]) + ' m';
+  }
+  const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas }[h.kind], o = lista.find(q => q.id === h.id), I = ini.o; if (!o) return '';
+  if (h.kind === 'v') {
+    const px = proyectar(G, w).x, px0 = proyectar(G, h.w).x;
+    if (h.k === 'mov') { o.x = r05(I.x + px - px0); return 'Sobre el paso ' + elDeX(o.x).nro; }
+    o.b = Math.max(0.05, r05(I.b + px - px0)); return 'Ancho ' + cm(o.b) + ' cm';
+  }
+  if (h.k === 'mov') {
+    if (h.kind === 'c') { o.p = sn(add(I.p, d)); return 'Columna en ' + m2(o.p[0]) + ', ' + m2(o.p[1]); }
+    const na = sn(add(I.a, d)), dl = sub(na, I.a); o.a = na; o.b = add(I.b, dl); return 'Moviendo ' + m2(len(dl)) + ' m';
+  }
+  if (h.kind === 'c') {
+    const t = (o.ang || 0) * Math.PI / 180, uu = h.k === 'a' ? [Math.cos(t), Math.sin(t)] : rot([Math.cos(t), Math.sin(t)]);
+    const borde = sub(I.p, mul(uu, I[h.k] / 2)), val = Math.max(0.05, r05(dot(sub(w, borde), uu) - 0.12));
+    o[h.k] = val; o.p = add(borde, mul(uu, val / 2)); return 'Columna ' + cm(o.a) + ' × ' + cm(o.b) + ' cm';
+  }
+  if (h.k === 'w' || h.k === 'e') {
+    const dd = sub(I.b, I.a), nn = rot(mul(dd, 1 / (len(dd) || 1)));
+    if (h.k === 'w') { o.w = Math.max(0.05, r05(2 * Math.abs(dot(sub(w, mul(add(I.a, I.b), 0.5)), nn)) - 0.24)); return 'Ancho ' + cm(o.w) + ' cm'; }
+    const q = muroPoly(G, I, []); o.e = Math.max(0.03, Math.min(1.5, r05(I.e + dot(d, mul(q.n, q.s))))); return 'Espesor ' + cm(o.e) + ' cm';
+  }
+  const otro = h.k === 'a' ? 'b' : 'a'; o[h.k] = im ? im(w, o[otro]) : [r05(w[0]), r05(w[1])]; return 'Largo ' + m2(len(sub(o.b, o.a))) + ' m';
+}
+function agarrarManija(h, aPlanta, p, im){
+  const P = ST.P, w0 = aPlanta(p); if (!w0) return null;
+  const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas, l: null }[h.kind], o = h.kind === 'l' ? P.losa : lista.find(q => q.id === h.id); if (!o) return null;
+  const snap = foto(), ini = { o: JSON.parse(JSON.stringify(o)), r: h.kind === 'l' ? rangoLosa(P, ST.G) : null };
+  const restaurar = () => { Object.assign(o, JSON.parse(JSON.stringify(ini.o))); delete o._mov; };
+  o._mov = true;
+  return {
+    mover(z, v){ const w = aPlanta(z); if (!w) return; const etq = moverManija(h, ini, add(h.w, sub(w, w0)), im); if (v) v.drag = { sx: z[0], sy: z[1], etq }; ST.ver++; recalcular(); refrescarPanel(); pedir(); },
+    fin(movio, v){ delete o._mov; if (v) v.drag = null; if (movio && !(o.a && o.b && len(sub(o.b, o.a)) < 0.02)) { historia(snap); guardar(); panel(); } else restaurar(); ST.ver++; recalcular(); pedir(); },
+    cancelar(v){ restaurar(); if (v) v.drag = null; ST.ver++; recalcular(); pedir(); }
+  };
+}
+function dibManija(x, sp, forma, u){
+  x.fillStyle = forma === 'mov' ? ACC : '#fff'; x.strokeStyle = forma === 'mov' ? '#fff' : ACC; x.lineWidth = 2.5 * u; x.beginPath();
+  if (forma === 'cuad') x.rect(sp[0] - 7 * u, sp[1] - 7 * u, 14 * u, 14 * u); else x.arc(sp[0], sp[1], (forma === 'mov' ? 9 : 8) * u, 0, Math.PI * 2); x.fill(); x.stroke();
+  if (forma === 'mov') { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * u; x.beginPath(); x.moveTo(sp[0] - 5 * u, sp[1]); x.lineTo(sp[0] + 5 * u, sp[1]); x.moveTo(sp[0], sp[1] - 5 * u); x.lineTo(sp[0], sp[1] + 5 * u); x.stroke(); }
+}
 function manijaPlanta(x, T, D){
   V.planta.manija = null; V.planta.manijasMuro = []; V.planta.mover = null;
-  { const mv = objMovible(); if (mv) { const xx = mv.t === 'l' ? mv.o.borde : mv.o.x + mv.o.b / 2, sp = D.S(enX(ST.G, Math.max(0, Math.min(ST.G.xEnd, xx))).p); manijaMover(x, T, sp); V.planta.mover = { x: sp[0], y: sp[1], mv }; } }
   if (ST.modoMuro && ST.modoMuro.a) { const s0 = D.S(ST.modoMuro.a); x.fillStyle = ACC; x.strokeStyle = '#fff'; x.lineWidth = 2 * T.u; x.beginPath(); x.arc(s0[0], s0[1], 7 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); }
-  V.planta.manijasX = [];
-  const manija = (w, kind, id, k, forma) => { const sp = D.S(w); x.fillStyle = forma === 'mov' ? ACC : '#fff'; x.strokeStyle = forma === 'mov' ? '#fff' : ACC; x.lineWidth = 2.5 * T.u; x.beginPath();
-    if (forma === 'cuad') x.rect(sp[0] - 7 * T.u, sp[1] - 7 * T.u, 14 * T.u, 14 * T.u); else x.arc(sp[0], sp[1], (forma === 'mov' ? 9 : 8) * T.u, 0, Math.PI * 2); x.fill(); x.stroke();
-    if (forma === 'mov') { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * T.u; x.beginPath(); x.moveTo(sp[0] - 5 * T.u, sp[1]); x.lineTo(sp[0] + 5 * T.u, sp[1]); x.moveTo(sp[0], sp[1] - 5 * T.u); x.lineTo(sp[0], sp[1] + 5 * T.u); x.stroke(); }
-    V.planta.manijasX.push({ x: sp[0], y: sp[1], kind, id, k }); };
-  if (ST.sel && ST.sel.t === 'w') { const m = ST.P.murosL.find(q => q.id === ST.sel.id); if (m) manija(mul(add(m.a, m.b), 0.5), 'w', m.id, 'mov', 'mov'); }
-  if (ST.sel && ST.sel.t === 'c') { const c = ST.P.columnas.find(q => q.id === ST.sel.id); if (c) { const t = (c.ang || 0) * Math.PI / 180, uu = [Math.cos(t), Math.sin(t)], nn = rot(uu); manija(add(c.p, mul(uu, c.a / 2 + 0.12)), 'c', c.id, 'a', 'cuad'); manija(add(c.p, mul(nn, c.b / 2 + 0.12)), 'c', c.id, 'b', 'cuad'); manija(c.p, 'c', c.id, 'mov', 'mov'); } }
-  if (ST.sel && ST.sel.t === 'b') { const vg = ST.P.vigasL.find(q => q.id === ST.sel.id); if (vg) { const d = sub(vg.b, vg.a), L = len(d) || 1, nn = rot(mul(d, 1 / L)), mid = mul(add(vg.a, vg.b), 0.5); manija(vg.a, 'b', vg.id, 'a'); manija(vg.b, 'b', vg.id, 'b'); manija(add(mid, mul(nn, vg.w / 2 + 0.12)), 'b', vg.id, 'w', 'cuad'); manija(add(mid, mul(d, 0.25 / L * Math.min(1, L))), 'b', vg.id, 'mov', 'mov'); } }
-  if (ST.sel && ST.sel.t === 'w') { const m = ST.P.murosL.find(q => q.id === ST.sel.id); if (m) ['a', 'b'].forEach(k => { const sp = D.S(m[k]); x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 8 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); V.planta.manijasMuro.push({ x: sp[0], y: sp[1], id: m.id, k }); }); }
+  V.planta.manijasX = manijasSel().map(h => { const sp = D.S(h.w); dibManija(x, sp, h.forma, T.u); return Object.assign({ x: sp[0], y: sp[1] }, h); });
   const s = ST.sel; if (!s || s.t !== 'e') return; const g = elDe(ST.G, s.id); if (!g || g.t === 'f' || !g.fin) return;
   const p = g.fin, sp = D.S(p);
   x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 9 * T.u, 0, Math.PI * 2); x.fill(); x.stroke();
@@ -924,6 +982,8 @@ function dib3D(x, W, H, cam, o){
     x.strokeStyle = c.a < 0.99 ? 'rgba(29,34,38,.18)' : 'rgba(29,34,38,.45)'; x.lineWidth = 0.8 * u; x.stroke();
     if (o.ui) V.d3hits.push({ q: it.q, ref: c.ref });
   });
+  V.d3man = [];
+  if (o.ui) manijasSel().forEach(h => { const q = pr(W3(h.w, h.h3)); if (q[2] <= 0.05) return; dibManija(x, q, h.forma, 1); V.d3man.push(Object.assign({ x: q[0], y: q[1] }, h)); });
 }
 
 /* ===================== VISTAS EN PANTALLA ===================== */
@@ -1022,32 +1082,7 @@ function preparar2D(k){
         };
       }
       const mx = k === 'planta' && (v.manijasX || []).filter(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24).sort((a, b) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(p[0] - b.x, p[1] - b.y))[0];
-      if (mx) {
-        const L = mx.kind === 'c' ? ST.P.columnas : mx.kind === 'b' ? ST.P.vigasL : ST.P.murosL, o = L.find(q => q.id === mx.id); if (!o) return null;
-        const snap = foto(), ini = JSON.parse(JSON.stringify(o)), w0 = aMundo(v, p[0], p[1]);
-        const restaurar = () => { Object.assign(o, JSON.parse(JSON.stringify(ini))); delete o._mov; };
-        o._mov = true;
-        return {
-          mover(z){
-            const w = aMundo(v, z[0], z[1]), dd = sub(w, w0); let etq = '';
-            if (mx.k === 'mov') {
-              if (mx.kind === 'c') { o.p = iman(v, add(ini.p, dd)); etq = 'Columna en ' + m2(o.p[0]) + ', ' + m2(o.p[1]); }
-              else { const na = iman(v, add(ini.a, dd)), dl = sub(na, ini.a); o.a = na; o.b = add(ini.b, dl); etq = 'Moviendo'; }
-            } else if (mx.kind === 'c') {
-              const t = (o.ang || 0) * Math.PI / 180, uu = mx.k === 'a' ? [Math.cos(t), Math.sin(t)] : rot([Math.cos(t), Math.sin(t)]);
-              // el lado opuesto se queda fijo; crece hacia donde jalas
-              const borde = sub(ini.p, mul(uu, ini[mx.k] / 2)), val = Math.max(0.05, r05(dot(sub(w, borde), uu) - 0.12));
-              o[mx.k] = val; o.p = add(borde, mul(uu, val / 2)); etq = 'Columna ' + cm(o.a) + ' × ' + cm(o.b) + ' cm';
-            } else if (mx.k === 'w') {
-              const d = sub(o.b, o.a), nn = rot(mul(d, 1 / (len(d) || 1))), mid = mul(add(o.a, o.b), 0.5);
-              o.w = Math.max(0.05, r05(2 * Math.abs(dot(sub(w, mid), nn)) - 0.24)); etq = 'Ancho ' + cm(o.w) + ' cm';
-            } else { const otro = mx.k === 'a' ? 'b' : 'a'; o[mx.k] = iman(v, w, o[otro]); etq = 'Largo ' + m2(len(sub(o.b, o.a))) + ' m'; }
-            v.drag = { sx: z[0], sy: z[1], etq }; ST.ver++; pedir();
-          },
-          fin(movio){ delete o._mov; v.drag = null; if (movio && (mx.kind === 'c' || len(sub(o.b, o.a)) > 0.02)) { historia(snap); guardar(); panel(); } else restaurar(); ST.ver++; pedir(); },
-          cancelar(){ restaurar(); v.drag = null; ST.ver++; pedir(); }
-        };
-      }
+      if (mx) { const g = agarrarManija(mx, z => aMundo(v, z[0], z[1]), p, (q, a) => iman(v, q, a)); if (g) return { mover: z => g.mover(z, v), fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
       const mm = (v.manijasMuro || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
       if (mm) {
         const m = ST.P.murosL.find(q => q.id === mm.id); if (!m) return null; const snap = foto(), ini = m[mm.k].slice(), otro = mm.k === 'a' ? 'b' : 'a';
@@ -1160,7 +1195,14 @@ function preparar3D(){
     zoom(f){ if (v.cam) { v.cam.dist = Math.max(1, Math.min(200, v.cam.dist / f)); pedir(); } },
     doble(){ v.cam = camaraInicial(); pedir(); },
     agarrar(p){
-      const s = ST.sel; if (!s || !['c', 'b', 'w'].includes(s.t) || !v.cam) return null;
+      if (!v.cam) return null;
+      const rayoY = y => z => { const c = v.cam, eye = v3.add(c.tgt, v3.mul([Math.cos(c.pitch) * Math.sin(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch) * Math.cos(c.yaw)], c.dist));
+        const f = v3.nor(v3.sub(c.tgt, eye)), r = v3.nor(v3.cr(f, [0, 1, 0])), up = v3.cr(r, f), Fo = (v.h / 2) / Math.tan(0.38);
+        const d = v3.nor(v3.add(f, v3.add(v3.mul(r, (z[0] - v.w / 2) / Fo), v3.mul(up, -(z[1] - v.h / 2) / Fo))));
+        if (Math.abs(d[1]) < 1e-4) return null; const t = (y - eye[1]) / d[1]; if (t <= 0) return null; const q = v3.add(eye, v3.mul(d, t)); return [q[0], -q[2]]; };
+      const mh = (V.d3man || []).filter(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 26).sort((a, b) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(p[0] - b.x, p[1] - b.y))[0];
+      if (mh) { const g = agarrarManija(mh, rayoY(mh.h3), p); if (g) return { mover: z => g.mover(z, v), fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
+      const s = ST.sel; if (!s || !['c', 'b', 'w'].includes(s.t)) return null;
       const hs = V.d3hits || []; let toca = false; for (let i = hs.length - 1; i >= 0; i--) if (enPoli(p, hs[i].q)) { toca = hs[i].ref.t === s.t && hs[i].ref.id === s.id; break; }
       if (!toca) return null;
       const L = s.t === 'c' ? ST.P.columnas : s.t === 'b' ? ST.P.vigasL : ST.P.murosL, o = L.find(q => q.id === s.id); if (!o) return null;
@@ -1748,7 +1790,7 @@ function panel(){
     h += `<h4>Losa superior <label class="chk"><input type="checkbox" data-b="losa.on" data-u="chk"> Hay losa encima</label></h4>
       <div class="tar${ST.sel && ST.sel.t === 'l' ? ' sel' : ''}" data-losa><div class="seg2" style="margin-bottom:8px"><button data-cubre="inicio" class="${P.losa.cubre === 'inicio' ? 'on' : ''}">Tapa el arranque</button><button data-cubre="final" class="${P.losa.cubre === 'final' ? 'on' : ''}">Tapa la llegada</button></div>
       <div class="ep-g" style="margin-bottom:8px"><label class="f">El borde está sobre el paso<select data-b="losa.paso" data-u="n">${G.els.filter(g => !(g.parte > 0)).map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><div class="nota" style="align-self:end">O tócalo en el corte y arrástralo con el dedo hasta donde está.</div></div>
-      <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Empieza en (m)${inp('losa.x0', 'm')}</label><label class="f">Termina en (m)${inp('losa.x1', 'm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label></div>
+      <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Empieza en (m)${inp('losa.x0', 'm')}</label><label class="f">Termina en (m)${inp('losa.x1', 'm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label><label class="f">Sobresale a los lados (cm)${inp('losa.extra', 'cm')}</label></div>
       <p class="nota">En el corte: arrastra el círculo para mover el techo y los cuadraditos de sus puntas para alargarlo o acortarlo. Toca una cota (altura libre o piso a techo) para escribir la medida real.</p></div>
       <h4>Baranda <label class="chk"><input type="checkbox" data-b="baranda.on" data-u="chk"> Hay baranda</label></h4>
       <div class="ep-g"><label class="f">Lado<select data-b="baranda.lado" data-u="s"><option value="izq">Izquierdo</option><option value="der">Derecho</option></select></label><label class="f">Alto (m)${inp('baranda.alto', 'm')}</label></div>`;
@@ -1842,7 +1884,7 @@ function escribir(path, v){
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e) e.lAuto = false; }
   let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v;
 }
-const RANGOS = { largo: [0.05, 60], w: [0.05, 2], a: [0.05, 3], ang: [-360, 360], ri: [0.03, 8], hCorte: [0.3, 6], x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
+const RANGOS = { extra: [0, 5], largo: [0.05, 60], w: [0.05, 2], a: [0.05, 3], ang: [-360, 360], ri: [0.03, 8], hCorte: [0.3, 6], x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
 function aplicar(el, fin){
   const u = el.dataset.u, path = el.dataset.b, k = /\.cs\.\d+$/.test(path) ? 'c' : path.split('.').pop();
   let v;
