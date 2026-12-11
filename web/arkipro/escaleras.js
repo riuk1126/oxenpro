@@ -1234,6 +1234,11 @@ function preparar2D(k){
       }
       const mx = k === 'planta' && (v.manijasX || []).filter(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24).sort((a, b) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(p[0] - b.x, p[1] - b.y))[0];
       if (mx) { const g = agarrarManija(mx, z => aMundo(v, z[0], z[1]), p, (q, a) => iman(v, q, a)); if (g) return { mover: z => g.mover(z, v), fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
+      if (k === 'planta' && !ST.modoMuro && !ST.modoNota) {
+        const w = aMundo(v, p[0], p[1]);
+        const lin = (v.cortesM || []).find(m => m.id !== 'A' && (() => { const a = m.pts[0], b = m.pts[1], ab = sub(b, a), L = len(ab) || 1, t = Math.max(0, Math.min(L, dot(sub(w, a), ab) / L)); return len(sub(w, add(a, mul(ab, t / L)))) < 16 / v.k; })());
+        if (lin) { const g = agarrarManija({ kind: 'k', id: lin.id, k: 'mov', w }, z => aMundo(v, z[0], z[1]), p); if (g) return { mover: z => { if (ST.P.corteVer !== lin.id) { ST.P.corteVer = lin.id; ST.sel = { t: 'k', id: lin.id }; marcarCortes(); } g.mover(z, v); }, fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
+      }
       const mm = (v.manijasMuro || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
       if (mm) {
         const m = ST.P.murosL.find(q => q.id === mm.id); if (!m) return null; const snap = foto(), ini = m[mm.k].slice(), otro = mm.k === 'a' ? 'b' : 'a';
@@ -2350,11 +2355,13 @@ async function imagen(tipo, id){
   const P = ST.P, G = ST.G, sel = ST.sel; ST.sel = null;
   try {
     if (tipo === '3d') { const c = document.createElement('canvas'); c.width = 1800; c.height = 1300; dib3D(c.getContext('2d'), c.width, c.height, (V.d3 && V.d3.cam) || camaraInicial(), { u: 2, fondo: '#ffffff' }); return { img: c.toDataURL('image/jpeg', 0.92), mPorPx: null, tit: 'Escalera · vista 3D' }; }
-    const b = tipo === 'planta' ? cajaPlanta(P, G) : cajaCorte(P, G), k = 200, W = Math.min(4200, Math.ceil((b[2] - b[0]) * k)), H = Math.min(4200, Math.ceil((b[3] - b[1]) * k)), kk = Math.min(k, W / (b[2] - b[0]), H / (b[3] - b[1]));
+    const kT = String(tipo).startsWith('corte:') ? (P.cortes || []).find(q => q.id === tipo.slice(6)) : null;
+    if (String(tipo).startsWith('corte:') && !kT) return null;
+    const b = tipo === 'planta' ? cajaPlanta(P, G) : kT ? cajaCorteT(P, G, kT) : cajaCorte(P, G), k = 200, W = Math.min(4200, Math.ceil((b[2] - b[0]) * k)), H = Math.min(4200, Math.ceil((b[3] - b[1]) * k)), kk = Math.min(k, W / (b[2] - b[0]), H / (b[3] - b[1]));
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     const T = { k: kk, ox: -b[0] * kk, oy: b[3] * kk, fs: 0.10 * kk, u: 0.009 * kk };
-    if (tipo === 'planta') dibPlanta(x, T, {}); else dibCorte(x, T, {});
-    return { img: c.toDataURL('image/jpeg', 0.93), mPorPx: 1 / kk, tit: (tipo === 'planta' ? 'Planta' : 'Corte') + ' de escalera' };
+    if (tipo === 'planta') dibPlanta(x, T, {}); else if (kT) dibCorteT(x, T, {}, kT); else dibCorte(x, T, {});
+    return { img: c.toDataURL('image/jpeg', 0.93), mPorPx: 1 / kk, tit: tipo === 'planta' ? 'Planta de escalera' : kT ? 'Corte ' + kT.n + '-' + kT.n + ' de escalera' : 'Corte A-A de escalera' };
   } finally { ST.sel = sel; }
 }
 function conProyecto(P, fn){ const viejo = { P: ST.P, G: ST.G, U: ST.U, sel: ST.sel }; ST.P = P; ST.G = geo(P); ST.U = losaInf(P, ST.G); ST.sel = null; return Promise.resolve(fn()).finally(() => Object.assign(ST, viejo)); }
@@ -2514,7 +2521,7 @@ window.ArkiEsc = {
   ocultar(){ ST.visible = false; if (ST.P) { clearTimeout(tGuardar); BD.poner(ST.P).catch(() => {}); } },
   barra, exportar, imagen, carasModelo,
   asistente: () => { if (!ST.root) return; if (ST.P) cerrarEscalera(); setTimeout(asistente, 120); },
-  lista: async () => (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod).map(P => { const r = resumen(P, geo(P)); return { id: P.id, nombre: P.nombre, mod: P.mod, nCP: r.nCP, alto: r.alto, lugar: P.datos.lugar, abierta: !!ST.P && ST.P.id === P.id }; }),
+  lista: async () => (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod).map(P => { const r = resumen(P, geo(P)); return { id: P.id, nombre: P.nombre, mod: P.mod, nCP: r.nCP, alto: r.alto, lugar: P.datos.lugar, abierta: !!ST.P && ST.P.id === P.id, cortes: (P.cortes || []).map(k => ({ id: k.id, n: k.n })) }; }),
   // fotos de todas las escaleras (y de sus notas) para ponerlas en Láminas
   fotos: async () => {
     const L = (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod), out = [];
