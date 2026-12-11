@@ -253,8 +253,9 @@ function losaInf(P, G){
     xi = Math.max(A.xs, Math.min(B.xe, xi));
     const ya = f(A, xi), yb = f(B, xi); pts.push([xi, ya]); if (Math.abs(ya - yb) > 1e-4) pts.push([xi, yb]);
   }
-  const Z = pl[pl.length - 1];
-  if (Z.m > 1e-6) { const xe = Math.max(Z.xs, Math.min(G.xEnd, (yU - Z.b) / Z.m)); pts.push([xe, f(Z, xe)]); if (Math.abs(f(Z, xe) - yU) > 1e-4) pts.push([xe, yU]); }
+  // la losa inclinada sigue subiendo hasta encontrarse con la losa del piso de arriba (aunque pase el último contrapaso)
+  const Z = pl[pl.length - 1]; let xFin = G.xEnd + 0.6;
+  if (Z.m > 1e-6) { const xe = Math.max(Z.xs, (yU - Z.b) / Z.m); pts.push([xe, yU]); xFin = Math.max(xFin, xe + 0.15); }
   else pts.push([G.xEnd, Z.b], [G.xEnd, yU]);
   pts.forEach(p => { p[1] = Math.max(n0, p[1]); });
   const fx = x => {
@@ -262,7 +263,7 @@ function losaInf(P, G){
     for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; if (x <= b[0]) return b[0] - a[0] < 1e-9 ? Math.max(a[1], b[1]) : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }
     return yU;
   };
-  return { pts, f: fx, yU };
+  return { pts, f: fx, yU, xFin };
 }
 // lo más alto de la escalera debajo de un tramo del recorrido (para la altura libre)
 function supEn(G, xa, xb){
@@ -562,7 +563,7 @@ function topes(P, G){
   if (P.losa.on) top = Math.max(top, P.losa.fondo + P.losa.e + 0.3);
   return top;
 }
-function cajaCorte(P, G){ return [-1.1, P.n0 - 1.15, G.xEnd + 2.0, topes(P, G) + 0.2]; }
+function cajaCorte(P, G){ const U = losaInf(P, G); return [-1.1, P.n0 - 1.15, (U ? Math.max(U.xFin - 0.6, G.xEnd) : G.xEnd) + 2.0, topes(P, G) + 0.2]; }
 function dibCorte(x, T, o){
   o = o || {};
   const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, n0 = P.n0, xe = G.xEnd, yt = G.yTop, eL = P.losa.e || 0.2;
@@ -589,7 +590,7 @@ function dibCorte(x, T, o){
   const perfil = [[0, n0]];
   G.els.forEach(g => { perfil.push([g.xr, g.y0], [g.xr, g.y1]); if (g.xb > g.xr) perfil.push([g.xb, g.y1]); });
   if (U) {
-    const pol = perfil.concat([[xe + 0.6, yt], [xe + 0.6, U.yU]], U.pts.slice().reverse());
+    const pol = perfil.concat([[U.xFin, yt], [U.xFin, U.yU]], U.pts.slice().reverse());
     D.pl(pol, true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.9 * u; x.stroke();
   } else {
     // cada escalón: contrapaso (plancha) que nace del paso de abajo + paso
@@ -634,8 +635,9 @@ function dibCorte(x, T, o){
   if (o.cotas !== false) {
     G.els.forEach(g => { if (g.xb > g.xa) cota(x, T, D, [g.xa, n0], [g.xb, n0], -0.32, g.t === 'p' ? cm(g.e.h) : m2(g.xb - g.xa), { w: g.t === 'd' ? 750 : 600, s: g.t === 'p' ? 0.85 : 0.92 }); });
     cota(x, T, D, [0, n0], [xe, n0], -0.68, m2(xe), { c: INK, w: 750, forzar: true });
-    G.els.forEach(g => cota(x, T, D, [xe + 0.6, g.y0], [xe + 0.6, g.y1], -0.30, cm(g.c), { s: 0.8 }));
-    cota(x, T, D, [xe + 0.6, n0], [xe + 0.6, yt], -0.70, m2(yt - n0), { c: INK, w: 750, forzar: true });
+    const xD = U ? U.xFin : xe + 0.6;
+    G.els.forEach(g => cota(x, T, D, [xD, g.y0], [xD, g.y1], -0.30, cm(g.c), { s: 0.8 }));
+    cota(x, T, D, [xD, n0], [xD, yt], -0.70, m2(yt - n0), { c: INK, w: 750, forzar: true });
   }
   // niveles
   marcaNivel(x, T, D, [-0.75, n0], 'NPT ' + nivelTxt(n0));
@@ -1553,9 +1555,9 @@ function dxf(){
   // corte, a la derecha de la planta
   const bp = cajaPlanta(P, G), ox = bp[2] + 1.5 + 1.0, oy = -P.n0 + bp[1] + 1.0, C = p => [p[0] + ox, p[1] + oy];
   const perfil = [[0, P.n0]]; G.els.forEach(g => { perfil.push([g.xr, g.y0], [g.xr, g.y1]); if (g.xb > g.xr) perfil.push([g.xb, g.y1]); });
-  perfil.push([G.xEnd + 0.6, G.yTop]);
+  const xF = U ? U.xFin : G.xEnd + 0.6; perfil.push([xF, G.yTop]);
   PL('ESC-CORTE', perfil.map(C));
-  if (U) { PL('ESC-CORTE', U.pts.map(C)); L('ESC-CORTE', C([G.xEnd + 0.6, G.yTop]), C([G.xEnd + 0.6, U.yU])); L('ESC-CORTE', C(U.pts[U.pts.length - 1]), C([G.xEnd + 0.6, U.yU])); }
+  if (U) { PL('ESC-CORTE', U.pts.map(C)); L('ESC-CORTE', C([xF, G.yTop]), C([xF, U.yU])); L('ESC-CORTE', C(U.pts[U.pts.length - 1]), C([xF, U.yU])); }
   L('ESC-CORTE', C([-1, P.n0]), C([0, P.n0]));
   P.vigas.forEach((v, i) => { PL('ESC-VIGAS', [[v.x, v.fondo], [v.x + v.b, v.fondo], [v.x + v.b, v.fondo + v.h], [v.x, v.fondo + v.h]].map(C), true); TX('ESC-TEXTO', C([v.x, v.fondo + v.h + 0.08]), 0.1, 'V-' + (i + 1)); });
   if (P.losa.on) { const r = rangoLosa(P, G); PL('ESC-LOSA', [[r[0], P.losa.fondo], [r[1], P.losa.fondo], [r[1], P.losa.fondo + P.losa.e], [r[0], P.losa.fondo + P.losa.e]].map(C), true); }
