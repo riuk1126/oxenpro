@@ -812,6 +812,13 @@ const todosCortes = P => [P.corteA].concat(P.cortes || []).filter(Boolean);
 const corteSel = () => { const P = ST.P; if (!P) return null; if (P.corteVer === 'A') return aRecto(P, ST.G) ? P.corteA : null; return (P.cortes || []).find(k => k.id === P.corteVer) || null; };
 // línea del corte B-B en la planta: de a a b (se puede mover y alargar). Sin línea guardada: de muro a muro, a lo ancho
 function lineaCorte(P, G, k){
+  const L = lineaCorteBase(P, G, k); if (k.a && k.b) return L;
+  // por defecto: que llegue hasta el final de todo lo que cruza (escalera, muros, columnas, vigas, losa)
+  const d = sub(L.b, L.a), l = len(d) || 1, uu = mul(d, 1 / l), nn = rot(uu); let s0 = 0, s1 = l;
+  solidos(P, G, ST.U || losaInf(P, G), true).forEach(q => { const r = cortarPoly(q.base, L.a, nn, uu); if (!r.corta) return; if (r.corta[1] - r.corta[0] > 12) return; s0 = Math.min(s0, r.corta[0] - 0.25); s1 = Math.max(s1, r.corta[1] + 0.25); });
+  const A = add(L.a, mul(uu, s0)), B = add(L.a, mul(uu, s1)); return { a: A, b: B, pts: [A, B] };
+}
+function lineaCorteBase(P, G, k){
   if (k.a && k.b && len(sub(k.b, k.a)) > 0.05) return { a: k.a, b: k.b, pts: [k.a, k.b] };
   if (k.id === 'A') {
     // por el eje del primer tramo (en curvas, por el centro), de punta a punta de la planta
