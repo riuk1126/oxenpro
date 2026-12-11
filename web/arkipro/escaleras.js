@@ -92,8 +92,9 @@ function normalizar(P){
   P.baranda = Object.assign({ on: false, lado: 'der', alto: 0.90 }, P.baranda);
   P.losa = Object.assign({ on: false, cubre: 'inicio', borde: 1.2, fondo: 0, e: 0.20 }, P.losa);
   P.vigas = (P.vigas || []).map(v => Object.assign({ id: uid(), x: 1, b: 0.25, h: 0.40, fondo: 2.4 }, v));
-  if (!Array.isArray(P.cortes)) P.cortes = [{ id: uid(), n: 'B', f: 0.35 }, { id: uid(), n: 'C', f: 0.72 }];
-  if (!P.corteVer) P.corteVer = 'A'; if (P.marcasCorte === undefined) P.marcasCorte = true;
+  if (!Array.isArray(P.cortes) || !P.cortes.length) P.cortes = [{ id: uid(), n: 'B', f: 0.35 }];
+  P.cortes = P.cortes.slice(0, 1); P.cortes[0].n = 'B';
+  if (!P.corteVer || (P.corteVer !== 'A' && !P.cortes.some(k => k.id === P.corteVer))) P.corteVer = 'A'; if (P.marcasCorte === undefined) P.marcasCorte = true;
   P.columnas = (P.columnas || []).filter(c => c && c.p).map(c => Object.assign({ id: uid(), a: 0.25, b: 0.25, ang: 0, alto: 0 }, c));
   P.vigasL = (P.vigasL || []).filter(v => v && v.a && v.b && len(sub(v.b, v.a)) > 0.02).map(v => Object.assign({ id: uid(), w: 0.25, h: 0.40, fondo: 0 }, v));
   P.notas = (P.notas || []).filter(q => q && (q.vista === 'planta' || q.vista === 'corte') && isFinite(q.x) && isFinite(q.y));
@@ -683,7 +684,7 @@ function manijasSel(){
     M(v.a, 'a', 'pt', y); M(v.b, 'b', 'pt', y); M(add(mid, mul(nn, v.w / 2 + 0.12)), 'w', 'cuad', y); M(add(mid, mul(d, 0.25 / L * Math.min(1, L))), 'mov', 'mov', y); }
   if (s.t === 'v') { const v = P.vigas.find(q => q.id === s.id); if (!v) return []; const e = enX(G, v.x + v.b / 2), n = rot(e.d), y = v.fondo + v.h;
     M(e.p, 'mov', 'mov', y); M(add(enX(G, v.x + v.b).p, mul(n, G.hw * 0.5)), 'vb', 'cuad', y); }
-  if (s.t === 'k') { const k = (P.cortes || []).find(q => q.id === s.id); if (!k) return []; const e = enX(G, xCorte(G, k)); M(add(e.p, mul(rot(e.d), G.hw + 0.25)), 'mov', 'mov', P.n0); return out; }
+  if (s.t === 'k') { const k = (P.cortes || []).find(q => q.id === s.id); if (!k) return []; const L = lineaCorte(P, G, k); M(L.a, 'a', 'pt', P.n0); M(L.b, 'b', 'pt', P.n0); M(add(mul(add(L.a, L.b), 0.5), mul(sub(L.b, L.a), 0.12)), 'mov', 'mov', P.n0); return out; }
   if (s.t === 'l' && P.losa.on) { const z = losaPlanta(P, G, eMax + 0.05)[0]; if (!z) return out; const y = P.losa.fondo + P.losa.e, x0 = z[0][0], y0 = z[0][1], x1 = z[2][0], y1 = z[2][1], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     // lados (cuadritos) y esquinas (círculos): cada uno estira solo su lado
     M([x0 - 0.12, cy], 'L', 'cuad', y); M([x1 + 0.12, cy], 'R', 'cuad', y); M([cx, y0 - 0.12], 'B', 'cuad', y); M([cx, y1 + 0.12], 'T', 'cuad', y);
@@ -719,7 +720,13 @@ function moverManija(h, ini, w, im){
     else { const n = rot(enX(G, (r0[0] + r0[1]) / 2).d); L.extra = Math.max(0, r05((ini.o.extra || 0) + dot(d, n))); return 'Sobresale ' + cm(L.extra) + ' cm a cada lado'; }
     const r = rangoLosa(P, G); return 'Largo ' + m2(r[1] - r[0]) + ' m';
   }
-  if (h.kind === 'k') { const o = P.cortes.find(q => q.id === h.id); if (!o) return ''; o.x = r05(Math.max(0, Math.min(G.xEnd + 0.3, proyectar(G, w).x))); delete o.f; if (P.corteVer === o.id) { V.corte.auto = true; encajar('corte'); } return 'Corte ' + o.n + '-' + o.n + ' a ' + m2(o.x) + ' m'; }
+  if (h.kind === 'k') {
+    const o = P.cortes.find(q => q.id === h.id); if (!o) return ''; const L0 = ini.linea || lineaCorte(P, G, ini.o);
+    if (h.k === 'mov') { const dd = [r05(d[0]), r05(d[1])]; o.a = add(L0.a, dd); o.b = add(L0.b, dd); }
+    else { const otro = h.k === 'a' ? 'b' : 'a'; if (!o.a || !o.b) { o.a = L0.a.slice(); o.b = L0.b.slice(); } o[h.k] = im ? im(w, o[otro]) : [r05(w[0]), r05(w[1])]; }
+    delete o.x; delete o.f; if (P.corteVer === o.id) { V.corte.auto = true; encajar('corte'); }
+    return 'Corte ' + o.n + '-' + o.n + ' · largo ' + m2(len(sub(o.b, o.a))) + ' m';
+  }
   const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas }[h.kind], o = lista.find(q => q.id === h.id), I = ini.o; if (!o) return '';
   if (h.kind === 'v') {
     const px = proyectar(G, w).x, px0 = proyectar(G, h.w).x;
@@ -751,7 +758,7 @@ function agarrarManija(h, aPlanta, p, im){
   const P = ST.P, w0 = aPlanta(p); if (!w0) return null;
   const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas, k: P.cortes, l: null }[h.kind], o = h.kind === 'l' ? P.losa : lista.find(q => q.id === h.id); if (!o) return null;
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0), zl = h.kind === 'l' ? losaPlanta(P, ST.G, eMax + 0.05)[0] : null;
-  const snap = foto(), ini = { o: JSON.parse(JSON.stringify(o)), r: h.kind === 'l' ? rangoLosa(P, ST.G) : null, box: zl ? [zl[0][0], zl[0][1], zl[2][0], zl[2][1]] : null };
+  const snap = foto(), ini = { o: JSON.parse(JSON.stringify(o)), r: h.kind === 'l' ? rangoLosa(P, ST.G) : null, box: zl ? [zl[0][0], zl[0][1], zl[2][0], zl[2][1]] : null, linea: h.kind === 'k' ? lineaCorte(P, ST.G, o) : null };
   const restaurar = () => { Object.assign(o, JSON.parse(JSON.stringify(ini.o))); delete o._mov; };
   o._mov = true;
   return {
@@ -790,15 +797,38 @@ function topes(P, G){
 }
 function cajaCorte(P, G){ const U = losaInf(P, G); return [-1.1, P.n0 - 1.15, (U ? Math.max(U.xFin - 0.6, G.xEnd) : G.xEnd) + 2.0, topes(P, G) + 0.2]; }
 // ===== cortes transversales (B-B, C-C…) =====
-const xCorte = (G, k) => k.x != null && isFinite(k.x) ? k.x : r05(G.xEnd * (k.f != null ? k.f : 0.5));
+// sin posición guardada: a media altura del primer tramo de pasos (antes del primer descanso)
+const xCorte = (G, k) => { if (k.x != null && isFinite(k.x)) return k.x; const d0 = G.els.find(g => g.t === 'd'); if (d0 && d0.xr > 0.5) return r05(d0.xr * 0.5); return r05(G.xEnd * (k.f != null ? k.f : 0.5)); };
 const corteSel = () => { const P = ST.P; return P && P.corteVer !== 'A' ? (P.cortes || []).find(k => k.id === P.corteVer) || null : null; };
-// dónde corta la línea (c + n·t) a un polígono: rango de t, o null
+// línea del corte B-B en la planta: de a a b (se puede mover y alargar). Sin línea guardada: de muro a muro, a lo ancho
+function lineaCorte(P, G, k){
+  if (k.a && k.b && len(sub(k.b, k.a)) > 0.05) return { a: k.a, b: k.b };
+  const e = enX(G, xCorte(G, k)), n = rot(e.d); let e1 = G.hw + 0.45, e2 = G.hw + 0.45;
+  // de muro a muro: llega hasta los muros y columnas que cruza (hasta 3 m a cada lado)
+  objetosCorte(P, G).forEach(ob => { if (ob.nom === 'LOSA' || /^V-/.test(ob.nom)) return; const r = cortarPoly(ob.poly, e.p, e.d, n); if (!r.corta) return; if (r.corta[0] > 0 && r.corta[1] < G.hw + 3) e1 = Math.max(e1, r.corta[1] + 0.25); if (r.corta[1] < 0 && r.corta[0] > -G.hw - 3) e2 = Math.max(e2, -r.corta[0] + 0.25); });
+  return { a: add(e.p, mul(n, e1)), b: add(e.p, mul(n, -e2)) };
+}
+// marco del corte: u va de a a b; se mira hacia v (por defecto, a la izquierda de a→b); en pantalla, x = distancia sobre la línea
+function marcoCorte(P, G, k){
+  const L = lineaCorte(P, G, k), d = sub(L.b, L.a), largo = len(d) || 1, u = mul(d, 1 / largo), v = mul(rot(u), k.flip ? -1 : 1);
+  const sx = q => { const s = dot(sub(q, L.a), u); return k.flip ? largo - s : s; };
+  return { a: L.a, b: L.b, u, v, largo, sx };
+}
+// qué parte de un polígono corta la línea (rango en s) y qué tan lejos está lo que queda adelante
 function cortarPoly(poly, c, d, n){
   const ts = []; let delante = Infinity, detras = -Infinity, t0 = Infinity, t1 = -Infinity;
   poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], a1 = dot(sub(p, c), d), a2 = dot(sub(q, c), d), b1 = dot(sub(p, c), n), b2 = dot(sub(q, c), n);
     delante = Math.min(delante, a1); detras = Math.max(detras, a1); t0 = Math.min(t0, b1); t1 = Math.max(t1, b1);
     if ((a1 <= 0 && a2 > 0) || (a1 > 0 && a2 <= 0)) ts.push(b1 + (b2 - b1) * (-a1) / (a2 - a1)); });
   return { corta: ts.length >= 2 ? [Math.min(...ts), Math.max(...ts)] : null, aMin: delante, aMax: detras, t: [t0, t1] };
+}
+// en el marco del corte: rango cortado (en s, recortado al largo de la línea) o lo que se ve más allá
+function enMarco(M, poly){
+  const r = cortarPoly(poly, M.a, M.v, M.u);
+  const rec = q => { if (!q) return null; const a0 = Math.max(0, q[0]), a1 = Math.min(M.largo, q[1]); return a1 - a0 > 0.003 ? [a0, a1] : null; };
+  const cut = rec(r.corta), vista = rec(r.t);
+  const conv = q => q ? (M.flipX ? [M.largo - q[1], M.largo - q[0]] : q) : null;
+  return { corta: conv(cut), vista: conv(vista), aMin: r.aMin };
 }
 function objetosCorte(P, G){
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0), L = [];
@@ -809,84 +839,84 @@ function objetosCorte(P, G){
   if (P.losa.on) losaPlanta(P, G, eMax + 0.05).forEach(q => L.push({ poly: q, y0: P.losa.fondo, y1: P.losa.fondo + P.losa.e, tipo: 'concreto', nom: 'LOSA' }));
   return L;
 }
+function marcoDe(P, G, k){ const M = marcoCorte(P, G, k); M.flipX = !!k.flip; return M; }
 function cajaCorteT(P, G, k){
-  const xc = xCorte(G, k), e = enX(G, xc), n = rot(e.d); let t0 = -G.hw - 0.9, t1 = G.hw + 0.9;
-  objetosCorte(P, G).forEach(ob => { const r = cortarPoly(ob.poly, e.p, e.d, n); if (r.corta || (r.aMax > 0 && r.aMin < 8)) { t0 = Math.min(t0, r.t[0] - 0.3); t1 = Math.max(t1, r.t[1] + 0.3); } });
-  return [-t1, P.n0 - 0.9, -t0 + 0.6, topes(P, G) + 0.2];
+  const M = marcoDe(P, G, k);
+  return [-0.6, P.n0 - 0.9, M.largo + 1.3, topes(P, G) + 0.2];
 }
 function dibCorteT(x, T, o, k){
   o = o || {};
-  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, xc = xCorte(G, k), e = enX(G, xc), c = e.p, d = e.d, n = rot(d), hw = G.hw, H = (t, y) => [-t, y];
+  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, M = marcoDe(P, G, k), hw = G.hw;
   if (o.ui) { V.corte.manija = null; V.corte.mover = null; V.corte.puntas = []; V.corte.vigas = []; V.corte.losa = null; }
-  const caja = cajaCorteT(P, G, k);
-  // lo que está más allá del corte (en vista): primero lo del fondo (muros, vigas, losa), luego los escalones encima
+  const R = (s0, s1, y0, y1) => [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
+  const PROF = 12;
+  // piso de llegada como un objeto más (para verlo cortado o al fondo)
+  const llegada = (() => { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); return [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))]; })();
   const objs = objetosCorte(P, G);
-  objs.forEach(ob => { const r = cortarPoly(ob.poly, c, d, n); if (r.corta || r.aMin <= 0 || r.aMin > 10) return;
-    D.pl([H(r.t[0], ob.y0), H(r.t[1], ob.y0), H(r.t[1], ob.y1), H(r.t[0], ob.y1)], true); x.fillStyle = '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); });
-  // escalones que se ven más allá: cada contrapaso es una franja; la línea de arriba es la nariz del paso
-  const vistos = G.els.filter(g => { if (!g.poly) return false; const r = cortarPoly(g.poly, c, d, n); return !r.corta && r.aMin > 0 && r.aMin < 10; });
-  vistos.forEach(g => { const r = cortarPoly(g.poly, c, d, n);
-    const a = Math.min(r.t[0], r.t[1]), b = Math.max(r.t[0], r.t[1]);
-    D.pl([H(a, g.y0), H(b, g.y0), H(b, g.y1), H(a, g.y1)], true); x.fillStyle = g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill();
-    x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
-    x.strokeStyle = INK; x.lineWidth = 1.3 * u; D.ln(H(a, g.y1), H(b, g.y1));
-    if ((g.y1 - g.y0) * T.k > 9 && g.nro) D.tx(String(g.nro), [-(a + b) / 2, (g.y0 + g.y1) / 2], { s: 0.62, w: 700, c: '#7A848A' }); });
-  // piso de llegada (al fondo)
-  { const aL = dot(sub(G.pEnd, c), d); if (aL > 0) { const eL = P.losa.e || 0.2, bL = hw + 0.15;
-    D.pl([H(-bL, G.yTop - eL), H(bL, G.yTop - eL), H(bL, G.yTop), H(-bL, G.yTop)], true); x.fillStyle = '#E6E3DA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
-    x.strokeStyle = INK; x.lineWidth = 1.3 * u; D.ln(H(-bL, G.yTop), H(bL, G.yTop));
-    marcaNivel(x, T, D, [-(-hw) + 0.15, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); } }
-  // piso
-  x.fillStyle = trama(x, 'tierra', u); D.pl([H(-caja[2] - 0.3, P.n0), H(-caja[0] + 0.3, P.n0), H(-caja[0] + 0.3, P.n0 - 0.10), H(-caja[2] - 0.3, P.n0 - 0.10)].map(q => [q[0], q[1]]), true); x.fill();
-  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([caja[0], P.n0], [caja[2], P.n0]);
-  // el escalón cortado (con su garganta)
-  let gC = null;
-  const cortados = G.els.filter(g => g.poly && cortarPoly(g.poly, c, d, n).corta);
-  // el escalón de referencia (nivel y cota) es el que está en el eje del corte
-  gC = cortados.slice().sort((a, b) => Math.abs((a.xr + a.xb) / 2 - xc) - Math.abs((b.xr + b.xb) / 2 - xc))[0] || null;
-  cortados.forEach(g => { const r = cortarPoly(g.poly, c, d, n);
-    // la losa de abajo (garganta) se mide en el recorrido de ESTE escalón, no en el del corte
-    const pm = add(c, mul(n, (r.corta[0] + r.corta[1]) / 2)), xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pm).x));
-    const bajo = U ? Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)) : g.y1 - 0.05;
-    D.pl([H(r.corta[0], bajo), H(r.corta[1], bajo), H(r.corta[1], g.y1), H(r.corta[0], g.y1)], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.9 * u; x.stroke(); });
-  // objetos cortados (con trama)
+  objs.push({ poly: llegada, y0: G.yTop - (P.losa.e || 0.2), y1: G.yTop, tipo: 'concreto', nom: 'LLEGADA', llegada: true });
+  // 1) lo que se ve más allá (al fondo, gris claro)
+  objs.forEach(ob => { const r = enMarco(M, ob.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
+    D.pl(R(r.vista[0], r.vista[1], ob.y0, ob.y1), true); x.fillStyle = ob.llegada ? '#E6E3DA' : '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); });
+  // 2) escalones que se ven más allá: bloque del nivel de abajo a su paso; la línea de arriba es la nariz
+  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
+    D.pl(R(r.vista[0], r.vista[1], g.y0, g.y1), true); x.fillStyle = g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 1.2 * u; D.ln([r.vista[0], g.y1], [r.vista[1], g.y1]);
+    if ((g.y1 - g.y0) * T.k > 9 && (r.vista[1] - r.vista[0]) * T.k > 14 && g.nro) D.tx(String(g.nro), [(r.vista[0] + r.vista[1]) / 2, (g.y0 + g.y1) / 2], { s: 0.6, w: 700, c: '#7A848A' }); });
+  // 3) piso
+  x.fillStyle = trama(x, 'tierra', u); D.pl(R(-0.6, M.largo + 0.6, P.n0 - 0.10, P.n0), true); x.fill();
+  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([-0.6, P.n0], [M.largo + 0.6, P.n0]);
+  // 4) la escalera cortada: cada tramo cortado con su garganta (la losa de abajo sigue la pendiente)
+  const pts = s => add(M.a, mul(M.u, M.flipX ? M.largo - s : s));
+  const fondo = (g, s) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15)); const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pts(s)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
+  const piezas = [];
+  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (!r.corta) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
+  piezas.sort((p1, p2) => p1.s0 - p2.s0);
+  piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
+  x.strokeStyle = INK; x.lineWidth = 1.9 * u;
+  piezas.forEach((q, i) => {
+    D.ln([q.s0, q.top], [q.s1, q.top]); D.ln([q.s0, q.b0], [q.s1, q.b1]);
+    const ant = piezas[i - 1], sig = piezas[i + 1];
+    if (!ant || q.s0 - ant.s1 > 0.01) D.ln([q.s0, q.b0], [q.s0, q.top]); else { D.ln([q.s0, ant.top], [q.s0, q.top]); if (Math.abs(ant.b1 - q.b0) > 0.005) D.ln([q.s0, ant.b1], [q.s0, q.b0]); }
+    if (!sig || sig.s0 - q.s1 > 0.01) D.ln([q.s1, q.b1], [q.s1, q.top]);
+  });
+  // 5) muros, columnas, vigas, losa y llegada cortados (con trama)
   const usados = [];
-  objs.forEach((ob, i) => { const r = cortarPoly(ob.poly, c, d, n); if (!r.corta) return;
-    D.pl([H(r.corta[0], ob.y0), H(r.corta[1], ob.y0), H(r.corta[1], ob.y1), H(r.corta[0], ob.y1)], true); x.fillStyle = trama(x, ob.tipo, u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
-    const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = -(r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
-    // que los rótulos no se monten
+  objs.forEach(ob => { const r = enMarco(M, ob.poly); if (!r.corta) return;
+    D.pl(R(r.corta[0], r.corta[1], ob.y0, ob.y1), true); x.fillStyle = trama(x, ob.tipo, u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
+    if (ob.llegada) return;
+    const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = (r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
     while (usados.some(q => Math.abs(q[0] - px) < 0.75 && Math.abs(q[1] - py) < 0.16)) py += 0.18; usados.push([px, py]);
     D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); });
-  // baranda
-  if (P.baranda.on && gC) { const s = lados(P.baranda.lado), t = s * (hw - 0.05); x.strokeStyle = '#4A5359'; x.lineWidth = 1.4 * u; D.ln(H(t, gC.y1), H(t, gC.y1 + P.baranda.alto)); D.ln(H(t - 0.08 * s, gC.y1 + P.baranda.alto), H(t + 0.03 * s, gC.y1 + P.baranda.alto)); }
-  // niveles y ancho
-  marcaNivel(x, T, D, [caja[2] - 0.5, P.n0], 'NPT ' + nivelTxt(P.n0));
-  if (gC) { marcaNivel(x, T, D, [-(-hw) + 0.15, gC.y1], 'NPT ' + nivelTxt(gC.y1)); if (o.cotas !== false) cota(x, T, D, H(hw, gC.y1), H(-hw, gC.y1), -(gC.y1 - P.n0) - 0.35, m2(2 * hw), { w: 700, c: INK }); }
-  D.tx('CORTE ' + k.n + '-' + k.n + ' · a ' + m2(xc) + ' m del arranque, mirando hacia la llegada', [caja[0] + 0.05, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
-  D.tx('IZQ.', H(hw + 0.25, P.n0 - 0.35), { s: 0.7, w: 700, c: '#8A9399' }); D.tx('DER.', H(-hw - 0.25, P.n0 - 0.35), { s: 0.7, w: 700, c: '#8A9399' });
+  // 6) niveles y medidas
+  marcaNivel(x, T, D, [M.largo + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
+  const pocos = piezas.filter(q => q.g.t === 'p').length <= 3;
+  const conNivel = piezas.filter(q => q.g.t === 'd' || q.g.t === 'f' || pocos);
+  const ya = new Set(); conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key); marcaNivel(x, T, D, [q.s1 + 0.1, q.top], 'NPT ' + key); });
+  { const r = enMarco(M, llegada); if (r.corta || (r.vista && r.aMin > 0 && r.aMin < PROF)) { const z = r.corta || r.vista; marcaNivel(x, T, D, [z[1] + 0.1, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); } }
+  if (piezas.length && o.cotas !== false) { const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1; if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.35, m2(s1 - s0), { w: 700, c: INK }); }
+  D.tx('CORTE ' + k.n + '-' + k.n + ' · largo de la línea ' + m2(M.largo) + ' m', [-0.55, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
 }
 const dibCorteV = (x, T, o) => { const k = corteSel(); return k ? dibCorteT(x, T, o, k) : dibCorte(x, T, o); };
 const cajaCorteV = (P, G) => { const k = corteSel(); return k ? cajaCorteT(P, G, k) : cajaCorte(P, G); };
-// marcas de corte en la planta (A-A a lo largo, B-B, C-C… de lado a lado)
+// marcas de corte en la planta (A-A a lo largo; B-B donde pongas la línea)
 function marcasCorte(x, T, D, o){
-  const P = ST.P, G = ST.G, u = T.u, eMax = P.murosL.reduce((m, q) => Math.max(m, q.e), 0), ext = G.hw + eMax + 0.55;
+  const P = ST.P, G = ST.G, u = T.u;
   const flecha = (p, dir, letra, on) => {
     const s = D.S(p), a = [dir[0], -dir[1]], r = 11 * u; x.save();
     x.fillStyle = on ? ACC : INK; x.beginPath(); x.arc(s[0], s[1], r, 0, Math.PI * 2); x.fill();
     x.beginPath(); x.moveTo(s[0] + a[0] * (r + 8 * u), s[1] + a[1] * (r + 8 * u)); x.lineTo(s[0] + a[0] * r - a[1] * 6 * u, s[1] + a[1] * r + a[0] * 6 * u); x.lineTo(s[0] + a[0] * r + a[1] * 6 * u, s[1] + a[1] * r - a[0] * 6 * u); x.closePath(); x.fill();
     x.fillStyle = '#fff'; x.font = `800 ${12 * u}px Inter, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letra, s[0], s[1] + 0.5 * u); x.restore(); };
   x.save(); x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.lineWidth = 1.1 * u;
-  // A-A: por el eje de la escalera; las flechas miran al muro que se ve
   const sA = lados(P.ladoCorte), onA = P.corteVer === 'A';
   const p0 = enX(G, -0.5), p1 = enX(G, G.xEnd + 1.0), cad = [p0.p].concat(G.pz.map(q => q.p0).slice(1), [G.pEnd, p1.p]);
   x.strokeStyle = onA ? ACC : '#5E676D'; D.pl(cad); x.stroke(); x.setLineDash([]);
-  flecha(add(p0.p, mul(rot(p0.d), 0)), mul(rot(p0.d), sA), 'A', onA); flecha(p1.p, mul(rot(p1.d), sA), 'A', onA);
+  flecha(p0.p, mul(rot(p0.d), sA), 'A', onA); flecha(p1.p, mul(rot(p1.d), sA), 'A', onA);
   if (o.ui) V.planta.cortesM = [{ id: 'A', pts: cad }];
   (P.cortes || []).forEach(k => {
-    const e = enX(G, xCorte(G, k)), nn = rot(e.d), a = add(e.p, mul(nn, ext)), b = add(e.p, mul(nn, -ext)), on = P.corteVer === k.id || (ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id);
-    x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = on ? ACC : '#5E676D'; x.lineWidth = (on ? 1.8 : 1.1) * u; D.ln(a, b); x.setLineDash([]);
-    flecha(add(a, mul(nn, 0.18)), e.d, k.n, on); flecha(add(b, mul(nn, -0.18)), e.d, k.n, on);
-    if (o.ui) V.planta.cortesM.push({ id: k.id, pts: [a, b] });
+    const M = marcoCorte(P, G, k), on = P.corteVer === k.id || (ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id);
+    x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = on ? ACC : '#5E676D'; x.lineWidth = (on ? 1.8 : 1.1) * u; D.ln(M.a, M.b); x.setLineDash([]);
+    flecha(add(M.a, mul(M.u, -0.2)), M.v, k.n, on); flecha(add(M.b, mul(M.u, 0.2)), M.v, k.n, on);
+    if (o.ui) V.planta.cortesM.push({ id: k.id, pts: [M.a, M.b] });
   });
   x.restore();
 }
@@ -1939,10 +1969,11 @@ function panel(){
       `;
     h += `<p class="nota">«Izquierdo» y «derecho» son mirando hacia arriba, como cuando subes. Cada lado recto queda como un muro aparte: borra los que no van.</p>`;
     const sc = ST.sel && ST.sel.t === 'c' ? ST.sel.id : null, sb = ST.sel && ST.sel.t === 'b' ? ST.sel.id : null, mm = ST.modoMuro;
-    h += `<h4>Cortes <button class="ep-b" data-acc="corte" style="height:30px">+ Corte</button> <label class="chk"><input type="checkbox" data-b="marcasCorte" data-u="chk"> Ver en la planta</label></h4>
-      <p class="nota">A-A va a lo largo de la escalera. Los demás la cortan de lado a lado, mirando hacia la llegada. Toca una línea de corte en la planta para verlo, o arrástrala con su círculo.</p>`;
-    (P.cortes || []).forEach((k, i) => { h += `<div class="tar${ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id ? ' sel' : ''}" data-cor="${k.id}"><div class="cab"><span>Corte ${k.n}-${k.n}</span><span style="flex:1"></span><button class="ep-b" data-acc="vercorte" data-id="${k.id}" style="height:30px;padding:0 9px;font-size:12px;margin-right:6px">${P.corteVer === k.id ? 'Viendo' : 'Ver'}</button><button class="xx" data-quitark="${k.id}" style="width:30px;height:30px;color:var(--tx3);font-size:18px">×</button></div>
-      <div class="ep-g"><label class="f">Distancia desde el arranque (m)${inp(`cortes.${i}.x`, 'm')}</label></div></div>`; });
+    h += `<h4>Cortes <label class="chk"><input type="checkbox" data-b="marcasCorte" data-u="chk"> Ver en la planta</label></h4>
+      <p class="nota">A-A va a lo largo de la escalera. B-B lo pones tú: en la planta arrástralo para moverlo y jala sus puntas para alargarlo, acortarlo o girarlo. Las flechas indican hacia dónde se mira.</p>`;
+    (P.cortes || []).forEach((k, i) => { h += `<div class="tar${ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id ? ' sel' : ''}" data-cor="${k.id}"><div class="cab"><span>Corte ${k.n}-${k.n}</span><span style="flex:1"></span><button class="ep-b" data-acc="vercorte" data-id="${k.id}" style="height:30px;padding:0 9px;font-size:12px">${P.corteVer === k.id ? 'Viendo' : 'Ver'}</button></div>
+      <div class="ep-g"><label class="f">Largo de la línea (m)${inp(`cortes.${i}.largo`, 'm')}</label></div>
+      <div class="ep-btns" style="margin-top:6px"><button class="ep-b" data-acc="voltearcorte" data-id="${k.id}" style="flex:1">Mirar al otro lado</button><button class="ep-b" data-acc="anchocorte" data-id="${k.id}" style="flex:1">De lado a lado</button><button class="ep-b" data-acc="largocorte" data-id="${k.id}" style="flex:1">A lo largo</button></div></div>`; });
     h += `<h4>Columnas</h4><button class="ep-b pri full" data-acc="col" style="margin-top:0">${mm && mm.tipo === 'col' ? 'Toca en la planta dónde va la columna…' : '+ Poner columna en la planta'}</button>
       <p class="nota">Toca su centro en la planta: se pega a las esquinas de los muros. Luego pon su sección y su alto.</p>`;
     P.columnas.forEach((c, i) => { h += `<div class="tar${sc === c.id ? ' sel' : ''}" data-col="${c.id}"><div class="cab"><span>C-${i + 1} · ${cm(c.a)} × ${cm(c.b)} cm</span><span style="flex:1"></span><button class="xx" data-quitarc="${c.id}" style="width:30px;height:30px;color:var(--tx3);font-size:18px">×</button></div>
@@ -2022,13 +2053,13 @@ function leer(path){
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e && e.g && e.lAuto) return P.ancho; }
   if (/^murosL\.\d+\.largo$/.test(path)) { const m = P.murosL[+k[1]]; return m ? len(sub(m.b, m.a)) : ''; }
   if (/^vigasL\.\d+\.largo$/.test(path)) { const m = P.vigasL[+k[1]]; return m ? len(sub(m.b, m.a)) : ''; }
-  if (/^cortes\.\d+\.x$/.test(path)) { const c = P.cortes[+k[1]]; return c ? xCorte(ST.G, c) : ''; }
+  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (!c) return ''; const L = lineaCorte(P, ST.G, c); return len(sub(L.b, L.a)); }
   let o = P; for (const q of k) { if (o == null) return ''; o = o[q]; } return o;
 }
 function elDeX(x){ const E = ST.G.els; let r = E[0]; for (const g of E) if (g.xr <= x + 1e-6) r = g; return r; }
 function escribir(path, v){
   const P = ST.P, k = path.split('.');
-  if (/^cortes\.\d+\.x$/.test(path)) { const c = P.cortes[+k[1]]; if (c) { c.x = v; delete c.f; } return; }
+  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (c && v > 0.1) { const L = lineaCorte(P, ST.G, c), d = sub(L.b, L.a), l = len(d) || 1; c.a = L.a.slice(); c.b = add(L.a, mul(d, v / l)); delete c.x; delete c.f; } return; }
   if (/^vigasL\.\d+\.largo$/.test(path)) { const m = P.vigasL[+k[1]]; if (!m || !(v > 0.04)) return; const L0 = len(sub(m.b, m.a)); if (L0 > 1e-6) m.b = add(m.a, mul(sub(m.b, m.a), v / L0)); return; }
   // largo interior de un muro: se mueve su final (y los muros pegados a ese final)
   if (/^murosL\.\d+\.largo$/.test(path)) {
@@ -2141,7 +2172,16 @@ function clicPanel(e){
   else if (k === 'viga') { const g = ST.sel && ST.sel.t === 'e' ? elDe(ST.G, ST.sel.id) : ST.G.els[Math.floor(ST.G.els.length * 0.6)], id = uid(); cambiar(() => { P.vigas.push({ id, x: g.xr, b: 0.25, h: 0.40, fondo: r05(g.y1 + 2.2) }); ST.sel = { t: 'v', id }; }); }
   else if (k === 'lauto') { const id = a.dataset.id; cambiar(() => { const e = P.els.find(q => q.id === id); if (e) e.lAuto = true; }); }
   else if (k === 'lado') { const sd = a.dataset.s; cambiar(() => { muroLargo(ST.G, P, sd); }); aviso('Muro agregado: borra o arrastra los tramos que no van'); }
-  else if (k === 'corte') { const usadas = new Set((P.cortes || []).map(q => q.n)); let L = 'B'; while (usadas.has(L)) L = String.fromCharCode(L.charCodeAt(0) + 1); const id = uid(); cambiar(() => { P.cortes.push({ id, n: L, x: r05(ST.G.xEnd / 2) }); P.corteVer = id; ST.sel = { t: 'k', id }; }); verCorte(id); }
+  else if (k === 'voltearcorte' || k === 'anchocorte' || k === 'largocorte') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return; const G = ST.G;
+    cambiar(() => {
+      if (k === 'voltearcorte') o.flip = !o.flip;
+      else if (k === 'anchocorte') { const L = lineaCorte(P, G, o), mid = mul(add(L.a, L.b), 0.5); o.x = r05(Math.max(0, Math.min(G.xEnd, proyectar(G, mid).x))); delete o.a; delete o.b; delete o.f; o.flip = false; }
+      else { // a lo largo del primer tramo, por el costado que se ve, mirando hacia la escalera
+        const q = G.pz[0] || { p0: [0, 0], d: [0, 1], x0: 0, x1: G.xEnd }, n = rot(q.d), off = G.hw * 0.5;
+        // hasta donde el tramo sigue recto
+        let j = 0; while (j + 1 < G.pz.length && dot(G.pz[j + 1].d, q.d) > 0.999) j++; const fin = j === G.pz.length - 1 ? G.xEnd + 0.8 : G.pz[j].x1;
+        o.a = add(add(q.p0, mul(q.d, -0.5)), mul(n, off)); o.b = add(add(q.p0, mul(q.d, fin - q.x0)), mul(n, off)); o.flip = false; delete o.x; delete o.f; }
+    }); verCorte(o.id); }
   else if (k === 'vercorte') { verCorte(a.dataset.id); panel(); }
   else if (k === 'derecho') { const id = a.dataset.id, L = P[a.dataset.k]; cambiar(() => { const o = L.find(q => q.id === id); if (!o) return; const d = sub(o.b, o.a), l = len(d);
       // al ángulo recto más cercano (0°, 90°, 180°, 270°), con el mismo largo; el inicio se queda
