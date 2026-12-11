@@ -3224,9 +3224,10 @@ function opcionesHtml(lista, sel, extra) {
 const TIPOS = [
   { id: 'boceto', n: 'Boceto libre', d: 'Dibujo a mano alzada' }, { id: 'levantamiento', n: 'Levantamiento', d: 'Cotas, notas y lista' },
   { id: 'levarq', n: 'Levantamiento arquitectónico', d: 'Muros editables, áreas y cuadro de vanos' },
-  { id: 'planta', n: 'Planta', d: 'Distribución a escala' }, { id: 'corte', n: 'Corte', d: 'Secciones con niveles y alturas' }, { id: 'elevacion', n: 'Elevación', d: 'Fachadas' },
-  { id: 'perspectiva', n: 'Perspectiva', d: 'Guía de 2 puntos' },
+  { id: 'escalera', n: 'Levantamiento de escalera', d: 'Planta, corte y 3D a la vez' },
 ];
+// en ArkiPro, «Levantamiento de escalera» abre el modo Escalera (planta, corte y 3D salen juntos)
+const arkiPro = () => { try { return window.parent !== window && window.parent.ArkiPro; } catch (e) { return null; } };
 const LISTA_LEV = ['Largo y ancho de cada ambiente', 'Diagonales para verificar escuadra', 'Altura de piso a techo y de vigas', 'Espesor de muros y tipo (ladrillo, drywall, adobe)', 'Columnas y vigas: ubicación y sección (ancho × peralte)', 'Puertas y ventanas: ancho, alto y alféizar', 'Tomacorrientes, interruptores y puntos de luz', 'Puntos de agua y desagüe', 'Niveles de piso (NPT)', 'Ubicar el norte', 'Fotos de cada ambiente', 'Estado de acabados y humedad'];
 function dialogoNuevo() {
   let fmt = 'a4h', pap = 'blanco', tipo = 'boceto', esc = 50, cal = aj.calidad || 'auto';
@@ -3246,9 +3247,12 @@ function dialogoNuevo() {
     sel('oCal', v => { cal = v; aj.calidad = v; guardarAjustes(); notaCal(); }); notaCal();
     sel('oEsc', v => { const otra = v === 'otra'; $('oEscOtra').classList.toggle('oculto', !otra); if (otra) $('oEscOtra').focus(); else esc = +v; });
     $('oEscOtra').oninput = e => { const n = Math.round(parseFloat(String(e.target.value).replace(',', '.'))); if (n >= 1 && n <= 100000) esc = n; };
-    sel('oTipo', v => { tipo = v; $('oEscWrap').classList.toggle('oculto', v === 'boceto' || v === 'perspectiva'); });
+    sel('oTipo', v => { tipo = v; $('oEscWrap').classList.toggle('oculto', v === 'boceto' || v === 'perspectiva' || v === 'escalera'); });
     $('mNo').onclick = cerrar;
-    $('mSi').onclick = () => { cerrar(); const f = F.find(x => x.id === fmt); nuevoDibujo(f.w, f.h, pap, tipo, esc, cal); };
+    $('mSi').onclick = () => {
+      cerrar();
+      if (tipo === 'escalera') { const A = arkiPro(); if (A && A.nuevaEscalera) return A.nuevaEscalera(); return avisar('El levantamiento de escalera se hace en ArkiPro (modo Escalera): planta, corte y 3D a la vez'); }
+      const f = F.find(x => x.id === fmt); nuevoDibujo(f.w, f.h, pap, tipo, esc, cal); };
   });
 }
 function dialogoPapel() {

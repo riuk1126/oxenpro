@@ -2289,6 +2289,30 @@
     avisar(`Escalera: ${n} contrapasos de ${(cp * 100).toFixed(1)} cm y pasos de ${(p * 100).toFixed(0)} cm · muévela a su lugar`);
     return { n, cp };
   }
+  // ---------------- importar sólidos (ArkiPro: escalera levantada) ----------------
+  // caras: [{ pts: [[x, y, z], ...] (metros, z arriba, ya orientadas hacia afuera), mat }]
+  function importarSolidos(caras, nombre) {
+    if (!caras || !caras.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity;
+    caras.forEach(c => c.pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); z0 = Math.min(z0, p[2]); }));
+    let o = [0, 0];
+    try { const r = cam.rayo(cam.w / 2, cam.h / 2); if (Math.abs(r.d[2]) > 1e-3) { const t = -r.o[2] / r.d[2]; if (t > 0 && t < 500) o = [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t]; } } catch (e) {}
+    const dx = Math.round(o[0] * 10) / 10 - (x0 + x1) / 2, dy = Math.round(o[1] * 10) / 10 - (y0 + y1) / 2, dz = -Math.min(0, z0);
+    let g = 0;
+    operacion(() => {
+      g = m.id(); m.grupos.set(g, { id: g, nombre: nombre || 'Escalera', capa: m.capaActiva || undefined });
+      if (!m.grupos.get(g).capa) delete m.grupos.get(g).capa;
+      for (const c of caras) {
+        const ids = []; for (const p of c.pts) { const id = m.vert([p[0] + dx, p[1] + dy, p[2] + dz], g); if (ids[ids.length - 1] !== id) ids.push(id); }
+        if (ids.length > 1 && ids[0] === ids[ids.length - 1]) ids.pop();
+        if (new Set(ids).size >= 3) m.cara([ids], g, { mat: c.mat || 0, matB: c.mat || 0 });
+      }
+    });
+    if (!g) return null;
+    limpiarSel(); est.selGrupos.add(g); estVer++; pintarSelBar(); usar('mover'); pedir();
+    avisar((nombre || 'Escalera') + ' puesta en el modelo · muévela a su lugar');
+    return g;
+  }
   // ---------------- para Láminas (ArkiPro): vistas guardadas, captura con escala real y DXF de la vista ----------------
   function conVista(id, fn) {
     const antes = camEstado(), ca = m.corteActivo, ea = escenaActual, ej = AJ.ejes;
@@ -2973,7 +2997,7 @@
     let disp = leerLS('r3d-dispositivo'); if (!disp) { disp = (crypto.randomUUID ? crypto.randomUUID() : 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2)); try { localStorage.setItem('r3d-dispositivo', JSON.stringify(disp)); } catch (e) {} }
     RaikiInvitar.iniciar({ app: 'flexio', rpc: (n, x) => RaikiAuth.rpc(n, x), contenedor: () => $('gInv'), dispositivo: disp, version: window.R3D_VERSION, nativo: N, avisar, email: () => (RaikiAuth.sesion() || {}).email || '' });
   }, { once: true });
-  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, origen, firmaMuros, escalera, capturaVista, dxfVista, escenas: escenasLista, sol(op) {
+  window.R3D = { m, cam, H, usar, inferir, abrirNuevo, verTodo, vista, est, operacion, pedir, guardar, exportar, avisar, bib, elegirItem, abrirBib, archivoAComponente, cargarPropios, captura, importarPlano, levantarMuros, origen, firmaMuros, escalera, importarSolidos, capturaVista, dxfVista, escenas: escenasLista, sol(op) {
       // op: null = sin sol · { hora: 6..18, norte: grados (hacia dónde queda el norte), lat: latitud (Lima ≈ -12) }
       if (!op) { vis.sol = null; pedir(); return; }
       const lat = (op.lat == null ? -12 : op.lat) * Math.PI / 180, ha = (op.hora - 12) * 15 * Math.PI / 180, dec = (op.dec || 0) * Math.PI / 180;

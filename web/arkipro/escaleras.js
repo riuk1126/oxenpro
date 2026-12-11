@@ -52,12 +52,22 @@ function nueva(o){
   o = o || {};
   const w = o.ancho || 0.9, c = o.cp || 0.175, h = o.p || 0.25, n = Math.max(2, o.n || 15), t = o.giro === 'izq' ? 1 : -1, forma = o.forma || 'recta';
   const els = [], pasos = k => { for (let i = 0; i < k; i++) els.push({ id: uid(), t: 'p', c, h }); };
+  const desc = (g, pz) => els.push({ id: uid(), t: 'd', c, l: g ? w : 1.0, g, pz: pz || 1, lAuto: !!g });
   if (forma === 'cero') pasos(1);
   else if (forma === 'recta') pasos(n - 1);
-  else {
+  else if (forma === 'curva' || forma === 'caracol') {
+    // tramo curvo: todos los pasos giran alrededor de un centro
+    const k = n - 1, ang = forma === 'caracol' ? Math.min(360, Math.max(180, k * 24)) : 180;
+    els.push({ id: uid(), t: 'v', c, n: k, ri: forma === 'caracol' ? 0.08 : (o.ri || 0.30), ang: ang * t });
+  } else if (forma === 'tres') {
+    const n1 = Math.max(2, Math.round(n / 3)), n2 = Math.max(2, Math.round(n / 3)), n3 = Math.max(2, n - n1 - n2);
+    pasos(n1 - 1); desc(90 * t); pasos(n2 - 1); desc(90 * t); pasos(n3 - 1);
+  } else {
     const n1 = Math.ceil(n / 2), n2 = n - n1;
     pasos(n1 - 1);
-    els.push({ id: uid(), t: 'd', c, l: forma === 'recta-d' ? 1.0 : w, g: forma === 'l' ? 90 * t : forma === 'u' ? 180 * t : 0 });
+    if (forma === 'recta-d') desc(0);
+    else if (forma === 'l' || forma === 'l-ab') desc(90 * t, forma === 'l-ab' ? 3 : 1);
+    else desc(180 * t, forma === 'u-ab' ? 5 : 1);
     pasos(Math.max(1, n2 - 1));
   }
   els.push({ id: uid(), t: 'f', c });
@@ -66,15 +76,17 @@ function nueva(o){
     n0: 0, ancho: w, ojo: 0.10, garganta: 0.15, els,
     muros: { izq: { on: false, e: 0.15, alto: 0 }, der: { on: false, e: 0.15, alto: 0 } }, murosL: [],
     baranda: { on: true, lado: 'der', alto: 0.90 }, vigas: [], losa: { on: false, cubre: 'inicio', borde: 1.2, fondo: 0, e: 0.20 },
-    ladoCorte: 'izq', fotos: [], notas: [], datos: { lugar: '', autor: '', acabado: '', notas: '' }
+    ladoCorte: 'izq', cortePlanta: true, hCorte: 1.20, fotos: [], notas: [], datos: { lugar: '', autor: '', acabado: '', notas: '' }
   });
 }
 function normalizar(P){
-  P.els = (P.els || []).filter(e => e && ['p', 'd', 'f'].includes(e.t));
+  P.els = (P.els || []).filter(e => e && ['p', 'd', 'f', 'v'].includes(e.t));
   P.els.forEach(e => { if (!e.id) e.id = uid(); if (!(e.c >= 0)) e.c = 0.175; if (e.t === 'p' && !(e.h > 0)) e.h = 0.25; if (e.t === 'd') { if (!(e.l > 0)) e.l = P.ancho || 0.9; e.g = [0, 90, -90, 180, -180].includes(+e.g) ? +e.g : 0; if (e.lAuto === undefined) e.lAuto = !!e.g; e.pz = Math.max(1, Math.min(6, Math.round(+e.pz) || 1)); e.cs = Array.isArray(e.cs) ? e.cs.slice(0, e.pz - 1) : []; while (e.cs.length < e.pz - 1) e.cs.push(e.c); e.cs = e.cs.map(v => v > 0 ? v : e.c); } });
   // una sola llegada, al final
   const f = P.els.filter(e => e.t === 'f'); P.els = P.els.filter(e => e.t !== 'f'); P.els.push(f[0] || { id: uid(), t: 'f', c: 0.175 });
-  if (!P.els.some(e => e.t === 'p' || e.t === 'd')) P.els.unshift({ id: uid(), t: 'p', c: 0.175, h: 0.25 });
+  P.els.forEach(e => { if (e.t !== 'v') return; e.n = Math.max(1, Math.min(80, Math.round(+e.n) || 8)); e.ri = Math.max(0.03, Math.min(8, +e.ri || 0.3)); let a = +e.ang || 180; if (Math.abs(a) < 15) a = 15 * (Math.sign(a) || 1); if (Math.abs(a) > 720) a = 720 * Math.sign(a); e.ang = a; });
+  if (P.cortePlanta === undefined) P.cortePlanta = true; if (!(P.hCorte > 0)) P.hCorte = 1.20;
+  if (!P.els.some(e => e.t === 'p' || e.t === 'd' || e.t === 'v')) P.els.unshift({ id: uid(), t: 'p', c: 0.175, h: 0.25 });
   P.muros = P.muros || {}; ['izq', 'der'].forEach(s => { P.muros[s] = Object.assign({ on: false, e: 0.15, alto: 0 }, P.muros[s]); });
   P.murosL = (P.murosL || []).filter(m => m && m.a && m.b && len(sub(m.b, m.a)) > 0.02).map(m => Object.assign({ id: uid(), e: 0.15, alto: 0 }, m));
   P.baranda = Object.assign({ on: false, lado: 'der', alto: 0.90 }, P.baranda);
@@ -98,6 +110,24 @@ function geo(P){
   const els = [], pz = [];
   P.els.forEach((e, i) => {
     const n = rot(d), y0 = y; y += e.c; nro++;
+    if (e.t === 'v') {
+      // tramo curvo / caracol: cada paso es un sector alrededor del centro C (del lado hacia donde gira)
+      const t = Math.sign(e.ang) || 1, ri = e.ri, ro = ri + w, rm = ri + hw, dT = (e.ang * Math.PI / 180) / e.n, C = add(p, mul(n, t * rm));
+      const a0 = Math.atan2(p[1] - C[1], p[0] - C[0]), U = a => [Math.cos(a), Math.sin(a)], pt = (r, a) => add(C, mul(U(a), r)), SUB = 4;
+      for (let j = 0; j < e.n; j++) {
+        const aA = a0 + j * dT, aB = a0 + (j + 1) * dT, yA = j ? y : y0;
+        if (j > 0) { y += e.c; nro++; }
+        const poly = []; for (let q = 0; q <= SUB; q++) poly.push(pt(ri, aA + (aB - aA) * q / SUB)); for (let q = SUB; q >= 0; q--) poly.push(pt(ro, aA + (aB - aA) * q / SUB));
+        const pa = pt(rm, aA), pb = pt(rm, aB), L = len(sub(pb, pa)), dd = mul(sub(pb, pa), 1 / L);
+        const riser = t > 0 ? [pt(ro, aA), pt(ri, aA)] : [pt(ri, aA), pt(ro, aA)];
+        for (let q = 1; q <= SUB; q++) { S(t).push(pt(ri, aA + (aB - aA) * q / SUB)); S(-t).push(pt(ro, aA + (aB - aA) * q / SUB)); }
+        pz.push({ x0: x, x1: x + L, p0: pa, d: dd });
+        els.push({ i, id: e.id, t: 'p', tv: true, parte: j, e: { t: 'p', c: e.c, h: L }, ev: e, y0: j ? els[els.length - 1].y1 : y0, y1: y, c: e.c, xr: x, xa: x, xb: x + L, nro, p0: pa, d: dd, n: rot(dd), riser, poly, cen: pt(rm, (aA + aB) / 2), largo: L });
+        x += L;
+      }
+      const aF = a0 + e.n * dT; p = pt(rm, aF); d = t > 0 ? rot(U(aF)) : mul(rot(U(aF)), -1);
+      return;
+    }
     const P0 = p, D0 = d, loc = (a, c) => add(add(P0, mul(D0, a)), mul(n, c)), lD = e.t === 'd' && e.g && e.lAuto ? w : e.l;
     const g = { i, id: e.id, t: e.t, e, y0, y1: y, c: e.c, xr: x, nro, p0: P0, d: D0, n, riser: [loc(0, -hw), loc(0, hw)] };
     if (e.t === 'p' || (e.t === 'd' && !e.g)) {
@@ -466,9 +496,28 @@ function dibPlanta(x, T, o){
     if (esSel(ll) && o.ui) { D.pl([a, b, c, d], true); x.fillStyle = ACC_A + '.22)'; x.fill(); } }
   // contrapasos
   x.strokeStyle = INK;
-  G.els.forEach(g => { x.lineWidth = (g.t === 'f' ? 2 : 1.1) * u; D.ln(g.riser[0], g.riser[1]); });
+  // convención de planta: se corta a ~1.20 m; lo que está más arriba va en punteado
+  const yc = P.n0 + (P.hCorte || 1.2), conCorte = P.cortePlanta !== false && G.els.some(g => g.t !== 'f' && g.y1 > yc + 1e-6);
+  const arriba = g => conCorte && g.y1 > yc + 1e-6;
+  G.els.forEach(g => { x.lineWidth = (g.t === 'f' ? 2 : 1.1) * u; if (arriba(g)) { x.setLineDash([4 * u, 3 * u]); x.strokeStyle = GRIS; x.lineWidth = 0.8 * u; } D.ln(g.riser[0], g.riser[1]); x.setLineDash([]); x.strokeStyle = INK; });
   // orillas
-  x.lineWidth = 1.6 * u; G.L.concat(G.R).forEach(pl => { if (pl.length > 1) { D.pl(pl); x.stroke(); } });
+  const orillas = () => G.L.concat(G.R).forEach(pl => { if (pl.length > 1) { D.pl(pl); x.stroke(); } });
+  if (!conCorte) { x.lineWidth = 1.6 * u; orillas(); }
+  else {
+    // zona cortada (pasos bajo el plano de corte): orilla llena; el resto: punteada
+    const zona = () => { x.beginPath(); G.els.forEach(g => { if (!g.poly || arriba(g)) return; const c = mul(g.poly.reduce((a, q) => add(a, q), [0, 0]), 1 / g.poly.length), f = 1 + Math.max(0.03, 4 / (T.k * 0.3)); g.poly.forEach((q, i) => { const sp = D.S(add(c, mul(sub(q, c), f))); i ? x.lineTo(sp[0], sp[1]) : x.moveTo(sp[0], sp[1]); }); x.closePath(); }); };
+    x.save(); zona(); x.clip(); x.strokeStyle = INK; x.lineWidth = 1.6 * u; orillas(); x.restore();
+    x.save(); zona(); x.rect(-1e5, -1e5, 2e5, 2e5); x.clip('evenodd'); x.strokeStyle = GRIS; x.lineWidth = 0.9 * u; x.setLineDash([5 * u, 3.5 * u]); orillas(); x.restore();
+    x.setLineDash([]); x.strokeStyle = INK;
+    // línea de corte quebrada sobre el primer paso que queda arriba
+    const gb = G.els.find(g => g.t !== 'f' && arriba(g) && g.poly);
+    if (gb) {
+      const a = gb.riser[0], b = gb.riser[1], dd = gb.d, nn = gb.n, l = Math.min(gb.largo || 0.25, 0.5);
+      const A = add(add(a, mul(nn, -0.12)), mul(dd, -0.04)), B = add(add(b, mul(nn, 0.12)), mul(dd, l * 0.9)), M = mul(add(A, B), 0.5), v = sub(B, A), L = len(v), e = mul(v, 1 / L), o = rot(e);
+      const pts = [A, add(M, mul(e, -0.06)), add(add(M, mul(e, -0.02)), mul(o, 0.07)), add(add(M, mul(e, 0.02)), mul(o, -0.07)), add(M, mul(e, 0.06)), B];
+      x.strokeStyle = '#fff'; x.lineWidth = 5 * u; D.pl(pts); x.stroke(); x.strokeStyle = INK; x.lineWidth = 1.4 * u; D.pl(pts); x.stroke();
+    }
+  }
   // baranda (línea doble por dentro)
   if (P.baranda.on) {
     const s = lados(P.baranda.lado);
@@ -523,8 +572,8 @@ function cotasPlanta(x, T, D){
   if (E[0]) cota(x, T, D, E[0].riser[0], E[0].riser[1], 0.32, m2(G.w), { forzar: true });
   for (let i = 0; i < E.length;) {
     const g = E[i];
-    if (g.t === 'p') {
-      let j = i; while (j < E.length && E[j].t === 'p') j++;
+    if (g.t === 'p' && !g.tv) {
+      let j = i; while (j < E.length && E[j].t === 'p' && !E[j].tv) j++;
       // las cotas van por el lado de afuera del giro más cercano
       const giroDe = k => k >= 0 && k < E.length && E[k].t === 'd' && E[k].giro ? Math.sign(E[k].giro) : 0;
       let gAnt = 0; for (let k = i - 1; k >= 0 && !gAnt; k--) gAnt = giroDe(k);
@@ -560,7 +609,7 @@ function manijaPlanta(x, T, D){
   { const mv = objMovible(); if (mv) { const xx = mv.t === 'l' ? mv.o.borde : mv.o.x + mv.o.b / 2, sp = D.S(enX(ST.G, Math.max(0, Math.min(ST.G.xEnd, xx))).p); manijaMover(x, T, sp); V.planta.mover = { x: sp[0], y: sp[1], mv }; } }
   if (ST.modoMuro && ST.modoMuro.a) { const s0 = D.S(ST.modoMuro.a); x.fillStyle = ACC; x.strokeStyle = '#fff'; x.lineWidth = 2 * T.u; x.beginPath(); x.arc(s0[0], s0[1], 7 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); }
   if (ST.sel && ST.sel.t === 'w') { const m = ST.P.murosL.find(q => q.id === ST.sel.id); if (m) ['a', 'b'].forEach(k => { const sp = D.S(m[k]); x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 8 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); V.planta.manijasMuro.push({ x: sp[0], y: sp[1], id: m.id, k }); }); }
-  const s = ST.sel; if (!s || s.t !== 'e') return; const g = elDe(ST.G, s.id); if (!g || g.t === 'f') return;
+  const s = ST.sel; if (!s || s.t !== 'e') return; const g = elDe(ST.G, s.id); if (!g || g.t === 'f' || !g.fin) return;
   const p = g.fin, sp = D.S(p);
   x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 9 * T.u, 0, Math.PI * 2); x.fill(); x.stroke();
   const dp = D.S(add(p, g.d)), an = Math.atan2(dp[1] - sp[1], dp[0] - sp[0]);
@@ -717,7 +766,7 @@ function escena(){
     // con losa: cada escalón baja por delante hasta el paso anterior (el contrapaso nace del paso de abajo)
     if (g.t === 'p') {
       const fb = U ? Math.min(g.y0, g.y1 - 0.03, Math.max(n0, U.f(g.xa))) : g.y1 - 0.04, bb = U ? Math.min(g.y1 - 0.03, Math.max(n0, U.f(g.xb))) : g.y1 - 0.04;
-      prisma(F, g.poly, [fb, fb, bb, bb], g.y1, piedra, 1, ref);
+      prisma(F, g.poly, g.poly.length === 4 ? [fb, fb, bb, bb] : Math.min(fb, bb), g.y1, piedra, 1, ref);
     } else if (g.t === 'd') prisma(F, g.poly, U ? Math.max(n0, Math.min(g.y0, g.y1 - t, U.f(g.xa))) : g.y1 - 0.06, g.y1, piedra, 1, ref);
     // sin losa (metálica o de madera): contrapaso como plancha, del paso de abajo al de arriba
     if (!U && g.riser) {
@@ -739,7 +788,7 @@ function escena(){
   if (P.baranda.on) {
     const s = lados(P.baranda.lado), a = P.baranda.alto, rail = [];
     G.els.forEach(g => {
-      if (g.parte > 0) return;
+      if (g.parte > 0 && !g.tv) return;
       const pa = add(g.riser[s > 0 ? 1 : 0], mul(g.n, -s * 0.05)); rail.push(W3(pa, g.y1 + a)); L.push([W3(pa, g.y1), W3(pa, g.y1 + a)]);
       if (g.t !== 'd' || !g.poly) return;
       // la baranda rodea el descanso por su borde (esquinas incluidas)
@@ -912,7 +961,7 @@ function preparar2D(k){
           if (k === 'planta') { const L = r05(Math.max(0.05, dot(sub(w, g.p0), g.d))); if (e.t === 'p') e.h = Math.min(1.5, L); else { e.l = Math.min(8, Math.max(0.3, L)); e.lAuto = false; } v.drag = { sx: q[0], sy: q[1], etq: e.t === 'p' ? 'Paso ' + cm(e.h) + ' cm' : 'Largo ' + m2(e.l) + ' m' }; }
           else {
             const c = r05(Math.min(0.6, Math.max(0.01, w[1] - g.y0)));
-            if (e.t !== 'f') { const L = r05(Math.max(0.05, w[0] - g.xa)); if (e.t === 'p') e.h = Math.min(1.5, L); else if (!e.g && !(e.pz > 1)) e.l = Math.min(8, Math.max(0.3, L)); }
+            if (e.t !== 'f' && e.t !== 'v') { const L = r05(Math.max(0.05, w[0] - g.xa)); if (e.t === 'p') e.h = Math.min(1.5, L); else if (e.t === 'd' && !e.g && !(e.pz > 1)) e.l = Math.min(8, Math.max(0.3, L)); }
             e.c = c; v.drag = { sx: q[0], sy: q[1], etq: 'CP ' + cm(e.c) + (e.t === 'p' ? '  ·  P ' + cm(e.h) : e.t === 'd' ? '  ·  ' + m2(e.l) + ' m' : '') };
           }
           recalcular(); refrescarPanel();
@@ -999,6 +1048,7 @@ const ICO = {
   fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  m3d: '<path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M12 12v9M12 12l8-4.5M12 12 4 7.5"/><path d="M16 2h5v5"/>',
   muro: '<path d="M3 8h18v8H3z"/><path d="M3 12h18M9 8v4M15 12v4"/>',
   nota: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M10 10h4M12 8v4"/>'
 };
@@ -1008,7 +1058,7 @@ function barra(el){
   if (!ST.P) { t.innerHTML = ''; return; }
   const B = (id, nom, on, dis) => `<button class="tool${on ? ' on' : ''}" data-et="${id}" title="${nom}" aria-label="${nom}"${dis ? ' disabled' : ''}>${svg(id)}</button>`, sep = '<div class="sep"></div>';
   t.innerHTML = B('gal', 'Mis escaleras') + sep + B('planta', 'Solo planta', ST.vista === 'planta') + B('corte', 'Solo corte', ST.vista === 'corte') + B('d3', 'Solo 3D', ST.vista === 'd3') + B('todo', 'Planta, corte y 3D juntos', ST.vista === 'todo') + sep +
-    B('des', 'Deshacer', false, !ST.hist.length) + B('reh', 'Rehacer', false, !ST.redo.length) + B('fit', 'Encajar los dibujos') + sep + B('muro', 'Dibujar un muro en la planta', !!ST.modoMuro) + B('nota', 'Nota con descripción y foto: toca un punto de la planta o el corte', ST.modoNota) + B('foto', 'Tomar foto') + B('pdf', 'Informe PDF, imagen o CAD');
+    B('des', 'Deshacer', false, !ST.hist.length) + B('reh', 'Rehacer', false, !ST.redo.length) + B('fit', 'Encajar los dibujos') + sep + B('muro', 'Dibujar un muro en la planta', !!ST.modoMuro) + B('nota', 'Nota con descripción y foto: toca un punto de la planta o el corte', ST.modoNota) + B('foto', 'Tomar foto') + B('pdf', 'Informe PDF, imagen o CAD') + (window.ArkiPro && window.ArkiPro.aModelo3D ? B('m3d', 'Pasar la escalera al Modelo 3D') : '');
   t.querySelectorAll('[data-et]').forEach(b => b.onclick = () => {
     const k = b.dataset.et;
     if (k === 'gal') return cerrarEscalera();
@@ -1018,6 +1068,7 @@ function barra(el){
     if (k === 'muro') { ST.tab = 'ent'; return clicPanel({ target: { closest: s => s === '[data-acc]' ? { dataset: { acc: 'muro' } } : null } }); }
     if (k === 'nota') { ST.modoNota = !ST.modoNota; barra(); if (ST.modoNota) aviso('Toca el punto de la planta o del corte donde va la nota'); return; }
     if (k === 'pdf') return exportar();
+    if (k === 'm3d') return aModelo3D();
   });
 }
 function marcarVistas(){ ST.root.querySelectorAll('.vw').forEach(w => w.classList.toggle('on', ST.vista === 'todo' || w.dataset.t === ST.vista)); pedir(); }
@@ -1102,6 +1153,9 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .ep .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650;color:var(--tx)}
 .ep .chk input{width:20px;height:20px;accent-color:#3DB8E0}
 .ep .nota{font-size:12px;color:var(--tx3);margin:6px 0 0;line-height:1.4}
+.tiposEsc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+.tiposEsc button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;background:var(--ui2);color:var(--tx2);font-size:12px;font-weight:700;line-height:1.15;text-align:center}
+.tiposEsc button.on{background:#3DB8E0;color:#1D2226}
 .ep .seg2{display:flex;gap:3px;padding:3px;border-radius:9px;background:var(--ui)}
 .ep .seg2 button{flex:1;height:32px;border-radius:7px;font-size:12.5px;font-weight:700;color:var(--tx2)}
 .ep .seg2 button.on{background:#3DB8E0;color:var(--ink)}
@@ -1197,7 +1251,7 @@ function miniatura(cv, P){
 function titulo(t){ const e = document.getElementById('proyecto'); if (e && ST.visible) e.textContent = t; }
 
 function dialogo(html, al){
-  const velo = document.createElement('div'); velo.className = 'velo'; velo.innerHTML = `<div class="dlgm" role="dialog">${html}</div>`;
+  const velo = document.createElement('div'); velo.className = 'velo'; velo.innerHTML = `<div class="dlgm" role="dialog" style="max-height:92vh;overflow-y:auto">${html}</div>`;
   document.body.appendChild(velo);
   const fin = () => velo.remove();
   velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(); });
@@ -1209,7 +1263,8 @@ function asistente(){
   dialogo(`<h3>Nueva escalera</h3><p>Pon lo que ves a simple vista. Luego corriges cada paso con lo que mides con la wincha.</p>
     <label><span>Nombre</span><span class="med"><input id="aNom" type="text" value="Escalera ${ST.lista.length + 1}" style="width:170px;text-align:left"></span></label>
     <div style="margin:6px 0 2px;font-size:13px;color:var(--tx2)">Forma</div>
-    <div class="seg" id="aForma" style="margin-bottom:6px"><button data-v="recta" class="on">Recta</button><button data-v="recta-d">Con descanso</button><button data-v="l">En L</button><button data-v="u">En U</button></div>
+    <div class="tiposEsc" id="aForma"><button data-v="recta" class="on"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="15" y="3" width="10" height="34"/><path d="M15 9h10M15 15h10M15 21h10M15 27h10M15 33h10"/></svg><span>Recta</span></button><button data-v="recta-d" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="15" y="3" width="10" height="34"/><path d="M15 8h10M15 12h10M15 16h10M15 24h10M15 28h10M15 32h10"/></svg><span>Con descanso</span></button><button data-v="l" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 37V8h29v10H18v19z"/><path d="M8 24h10M8 29h10M8 33h10M23 8v10M28 8v10M33 8v10M8 18h10"/></svg><span>En L</span></button><button data-v="l-ab" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 37V8h29v10H18v19z"/><path d="M8 25h10M8 31h10M24 8v10M30 8v10M18 18 8 8M18 18 8 14M18 18 13 8"/></svg><span>En L compensada</span></button><button data-v="u" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 37V5h30v32h-10V15H15v22z"/><path d="M5 15h30M5 22h10M5 29h10M25 22h10M25 29h10"/></svg><span>En U</span></button><button data-v="u-ab" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 37V5h30v32h-10V15H15v22z"/><path d="M5 23h10M5 30h10M25 23h10M25 30h10M20 15 5 9M20 15 12 5M20 15 28 5M20 15 35 9"/></svg><span>En U compensada</span></button><button data-v="tres" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 37V5h34v32h-9V14H12v23z"/><path d="M3 14h9M28 14h9M3 22h9M3 29h9M28 22h9M28 29h9M17 5v9M23 5v9"/></svg><span>Tres tramos</span></button><button data-v="curva" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 37V20a15 15 0 0 1 30 0v17h-9V20a6 6 0 0 0-12 0v17z"/><path d="M5 28h9M26 28h9M7 12l7 5M33 12l-7 5M20 5v9"/></svg><span>Curva</span></button><button data-v="caracol" class=""><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="2.5"/><path d="M20 4v13.5M36 20H22.5M20 36v-13.5M8.7 8.7l9.5 9.5M31.3 31.3l-9.5-9.5M31.3 8.7l-9.5 9.5"/></svg><span>Caracol</span></button></div>
+    <label id="aRiW" class="oculto"><span>Radio interior<small>Del centro al borde de adentro</small></span><span class="med"><input id="aRi" type="text" inputmode="decimal" value="0.30"> m</span></label>
     <div class="seg oculto" id="aGiro"><button data-v="izq">Gira a la izquierda</button><button data-v="der" class="on">Gira a la derecha</button></div>
     <label><span>Contrapasos<small>Cuántas veces subes el pie</small></span><span class="med"><input id="aN" type="text" inputmode="numeric" value="15"></span></label>
     <label><span>Contrapaso<small>Alto de cada escalón</small></span><span class="med"><input id="aC" type="text" inputmode="decimal" value="17.5"> cm</span></label>
@@ -1218,11 +1273,11 @@ function asistente(){
     <div class="fila"><button class="btn" id="aCero">Empezar en blanco</button><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi" style="background:#3DB8E0;color:#1D2226">Crear</button></div>`, (v, fin) => {
     const q = s => v.querySelector(s);
     const segs = (id, fn) => q(id).querySelectorAll('button').forEach(b => b.onclick = () => { q(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); });
-    segs('#aForma', f => { forma = f; q('#aGiro').classList.toggle('oculto', !(f === 'l' || f === 'u')); });
+    segs('#aForma', f => { forma = f; q('#aGiro').classList.toggle('oculto', ['recta', 'recta-d'].includes(f)); q('#aRiW').classList.toggle('oculto', f !== 'curva'); if (f === 'caracol' && num(q('#aW').value) > 0.85) q('#aW').value = '0.75'; });
     segs('#aGiro', g => { giro = g; });
     v.querySelectorAll('.seg button.on').forEach(b => { b.style.background = '#3DB8E0'; });
-    v.addEventListener('click', () => v.querySelectorAll('.seg button').forEach(b => { b.style.background = b.classList.contains('on') ? '#3DB8E0' : ''; b.style.color = b.classList.contains('on') ? '#1D2226' : ''; }));
-    const crear = f => { const o = { nombre: q('#aNom').value.trim() || 'Escalera', forma: f || forma, giro, n: Math.round(num(q('#aN').value)) || 15, cp: (num(q('#aC').value) || 17.5) / 100, p: (num(q('#aP').value) || 25) / 100, ancho: num(q('#aW').value) || 0.9 };
+    v.addEventListener('click', () => v.querySelectorAll('.seg button, .tiposEsc button').forEach(b => { b.style.background = b.classList.contains('on') ? '#3DB8E0' : ''; b.style.color = b.classList.contains('on') ? '#1D2226' : ''; }));
+    const crear = f => { const o = { nombre: q('#aNom').value.trim() || 'Escalera', forma: f || forma, giro, n: Math.round(num(q('#aN').value)) || 15, cp: (num(q('#aC').value) || 17.5) / 100, p: (num(q('#aP').value) || 25) / 100, ancho: num(q('#aW').value) || 0.9, ri: num(q('#aRi').value) || 0.3 };
       if (!(o.cp > 0.05 && o.cp < 0.4 && o.p > 0.1 && o.p < 0.8 && o.ancho > 0.3 && o.ancho < 5 && o.n >= 2 && o.n < 200)) return aviso('Revisa las medidas: contrapaso y paso en cm, ancho en metros');
       fin(); const P = nueva(o); BD.poner(P).catch(() => {}); abrir(P); };
     q('#aSi').onclick = () => crear(); q('#aCero').onclick = () => crear('cero'); q('#aNo').onclick = fin;
@@ -1264,6 +1319,14 @@ function panel(){
     G.els.forEach(g => {
       if (g.parte > 0) return; const i = g.i;
       const s = ST.sel && ST.sel.t === 'e' && ST.sel.id === g.id ? ' sel' : '';
+      if (g.tv) {
+        const ev = P.els[i], partes = G.els.filter(q => q.id === g.id);
+        h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Tramo curvo</td><td>${inp(`els.${i}.c`, 'cm')}</td><td>${inp(`els.${i}.n`, 'n', ' title="Cuántos escalones tiene el tramo curvo"')}</td><td><button class="xx" data-quitar="${g.id}" aria-label="Quitar">×</button></td></tr>
+        <tr class="sub"><td></td><td colspan="3" style="font-size:11.5px;color:var(--tx3);padding:0 4px 4px">↑ contrapaso (cm) · escalones del tramo → del ${g.nro} al ${partes[partes.length - 1].nro}</td><td></td></tr>
+        <tr class="sub"><td></td><td colspan="3"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label class="f" style="font-size:11px">Radio interior (m)${inp(`els.${i}.ri`, 'm')}</label><label class="f" style="font-size:11px">Gira<select data-b="els.${i}.ang" data-u="n">${[90, 180, 270, 360].map(a => `<option value="${a}">${a}° a la izq.</option><option value="${-a}">${a}° a la der.</option>`).join('')}${[90, 180, 270, 360].includes(Math.abs(ev.ang)) ? '' : `<option value="${ev.ang}">${Math.abs(ev.ang)}° a la ${ev.ang > 0 ? 'izq.' : 'der.'}</option>`}</select></label></div></td><td></td></tr>
+        <tr class="sub"><td></td><td colspan="3" style="font-size:11.5px;color:var(--tx3);padding:0 4px 6px">Paso en la línea de huella: ${cm(g.largo)} cm${ev.ri < 0.2 ? ' (caracol)' : ''}</td><td></td></tr>`;
+        return;
+      }
       if (g.t === 'p') h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Paso</td><td>${inp(`els.${i}.c`, 'cm')}</td><td>${inp(`els.${i}.h`, 'cm')}</td><td><button class="xx" data-quitar="${g.id}" aria-label="Quitar">×</button></td></tr>`;
       else if (g.t === 'd') h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Des&shy;canso</td><td>${inp(`els.${i}.c`, 'cm')}</td><td>${inp(`els.${i}.l`, 'm', ' title="Largo del descanso (m)"')}</td><td><button class="xx" data-quitar="${g.id}" aria-label="Quitar">×</button></td></tr>
         <tr class="sub"><td></td><td colspan="3"><select data-b="els.${i}.g" data-u="n"><option value="0">Sigue recto (largo en m)</option><option value="90">Gira a la izquierda (L)</option><option value="-90">Gira a la derecha (L)</option><option value="180">Da la vuelta a la izquierda (U)</option><option value="-180">Da la vuelta a la derecha (U)</option></select></td><td></td></tr>
@@ -1273,11 +1336,12 @@ function panel(){
       else h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Llegada</td><td>${inp(`els.${i}.c`, 'cm')}</td><td style="font-size:11.5px;color:var(--tx3);padding-left:6px">piso de arriba</td><td></td></tr>`;
     });
     h += `</tbody></table>
-      <div class="ep-btns"><button class="ep-b pri" data-acc="paso">+ Paso</button><button class="ep-b" data-acc="varios">+ Varios pasos</button><button class="ep-b" data-acc="desc">+ Descanso</button><button class="ep-b" data-acc="igualar">Igualar…</button></div>
+      <div class="ep-btns"><button class="ep-b pri" data-acc="paso">+ Paso</button><button class="ep-b" data-acc="varios">+ Varios pasos</button><button class="ep-b" data-acc="desc">+ Descanso</button><button class="ep-b" data-acc="curvo">+ Tramo curvo</button><button class="ep-b" data-acc="igualar">Igualar…</button></div>
       <p class="nota">Si el descanso tiene un escalón dentro, elige «Con 1 peldaño dentro» debajo del descanso: en L o U se parte en abanico desde la esquina interior; si es recto, a lo largo. Toca un paso en la planta, el corte o el 3D para marcarlo. Arrastra el círculo celeste para cambiar su medida (en el corte cambias contrapaso y paso a la vez). Los nuevos pasos se agregan después del marcado.</p>
       <h4>Observaciones</h4><ul class="obs" id="eObs"></ul>`;
   } else if (ST.tab === 'ent') {
     const sv = ST.sel && ST.sel.t === 'v' ? ST.sel.id : null;
+    h += `<h4>Planta <label class="chk"><input type="checkbox" data-b="cortePlanta" data-u="chk"> Línea de corte</label></h4><div class="ep-g"><label class="f">Altura del corte (m)${inp('hCorte', 'm')}</label><div class="nota" style="align-self:end">Como en los planos: lo que queda más arriba del corte va en punteado.</div></div>`;
     h += `<h4>Garganta (losa de la escalera)</h4><div class="ep-g"><label class="f">Espesor (cm)${inp('garganta', 'cm')}</label><div class="nota" style="align-self:end">0 = escalera sin losa (metálica o de madera).</div></div>`;
     const sw = ST.sel && ST.sel.t === 'w' ? ST.sel.id : null;
     h += `<h4>Muros (dibújalos donde están)</h4><button class="ep-b pri full" data-acc="muro" style="margin-top:0">${ST.modoMuro ? (ST.modoMuro.a ? 'Toca el final del muro…' : 'Toca el inicio del muro en la planta…') : '+ Dibujar muro en la planta'}</button>
@@ -1325,7 +1389,7 @@ function panel(){
       <div class="ep-g" style="margin-top:8px"><label class="f">Levantó<input data-b="datos.autor" data-u="t"></label><label class="f">Acabado del paso<input data-b="datos.acabado" data-u="t" placeholder="cemento, cerámico…"></label></div>
       <label class="f" style="margin-top:8px">Notas (estado, fisuras, lo que falte medir)<textarea data-b="datos.notas" data-u="t"></textarea></label>
       <h4>Resumen</h4><div class="res">${r.nCP} contrapasos (${r.nP} pasos${r.nD ? ', ' + r.nD + ' descanso' + (r.nD > 1 ? 's' : '') : ''})<br>Altura a subir: <b>${m2(r.alto)} m</b> · contrapaso promedio ${cm(r.prom)} cm<br>Recorrido por la línea de huella: <b>${m2(r.des)} m</b><br>Llega a NPT ${nivelTxt(G.yTop)} · ${P.fotos.length} fotos</div>
-      <h4>Exportar</h4><button class="ep-b pri full" data-acc="pdf">Informe PDF (planta, corte, 3D, medidas y fotos)</button><button class="ep-b full" data-acc="png">Imagen de lo que ves (PNG)</button><button class="ep-b full" data-acc="dxf">Planta y corte para AutoCAD (DXF)</button><button class="ep-b full" data-acc="json">Copia de respaldo (.json)</button>
+      <h4>Exportar</h4><button class="ep-b pri full" data-acc="pdf">Informe PDF (planta, corte, 3D, medidas y fotos)</button><button class="ep-b full" data-acc="png">Imagen de lo que ves (PNG)</button><button class="ep-b full" data-acc="dxf">Planta y corte para AutoCAD (DXF)</button><button class="ep-b full" data-acc="m3d">Pasar al Modelo 3D</button><button class="ep-b full" data-acc="json">Copia de respaldo (.json)</button>
       <h4>Otros</h4><button class="ep-b full" data-acc="duplicar">Duplicar esta escalera</button><button class="ep-b full" data-acc="importar">Abrir una copia de respaldo</button><input type="file" id="eJson" accept=".json,application/json" hidden>`;
   }
   c.innerHTML = h; c.scrollTop = top;
@@ -1374,7 +1438,7 @@ function escribir(path, v){
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e) e.lAuto = false; }
   let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v;
 }
-const RANGOS = { x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
+const RANGOS = { ri: [0.03, 8], hCorte: [0.3, 6], x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
 function aplicar(el, fin){
   const u = el.dataset.u, path = el.dataset.b, k = /\.cs\.\d+$/.test(path) ? 'c' : path.split('.').pop();
   let v;
@@ -1396,7 +1460,7 @@ function aplicar(el, fin){
   if (path === 'losa.on' && v && !ST.P.losa.on && !(ST.P.losa.fondo > ST.P.n0 + 0.5)) { ST.P.losa.fondo = r05(ST.G.yTop - (ST.P.losa.e || 0.2)); ST.P.losa.borde = r05(Math.max(0.6, ST.G.xEnd * 0.4)); }
   if (u === 't') { escribir(path, v); if (path === 'nombre') titulo(v || 'Escalera'); guardar(); return; }
   if (!fin && (u === 'chk' || u === 'n' || u === 's')) return;
-  const estructural = u === 'chk' || path.endsWith('.g') || path.endsWith('.pz') || path === 'losa.on';
+  const estructural = u === 'chk' || path.endsWith('.g') || path.endsWith('.pz') || path.endsWith('.n') || path.endsWith('.ang') || path === 'losa.on';
   if (fin) cambiar(() => escribir(path, v), { snap: ST.snap || foto(), panel: estructural });
   else { escribir(path, v); normalizar(ST.P); recalcular(); refrescarPanel(el); }
   if (fin) ST.snap = foto();
@@ -1445,6 +1509,7 @@ function clicPanel(e){
   if (k === 'paso') { const { pos, ref } = nuevoElemento(); const id = uid(); cambiar(() => { P.els.splice(pos, 0, { id, t: 'p', c: ref.c, h: ref.h }); ST.sel = { t: 'e', id }; }); const fi = ST.root.querySelector(`[data-fila="${id}"]`); if (fi) fi.scrollIntoView({ block: 'nearest' }); }
   else if (k === 'varios') varios();
   else if (k === 'desc') { const { pos, ref } = nuevoElemento(); const id = uid(); cambiar(() => { P.els.splice(pos, 0, { id, t: 'd', c: ref.c, l: P.ancho, g: 0 }); ST.sel = { t: 'e', id }; }); }
+  else if (k === 'curvo') { const { pos, ref } = nuevoElemento(); const id = uid(); cambiar(() => { P.els.splice(pos, 0, { id, t: 'v', c: ref.c, n: 6, ri: 0.30, ang: 90 }); ST.sel = { t: 'e', id }; }); }
   else if (k === 'igualar') igualar();
   else if (k === 'viga') { const g = ST.sel && ST.sel.t === 'e' ? elDe(ST.G, ST.sel.id) : ST.G.els[Math.floor(ST.G.els.length * 0.6)], id = uid(); cambiar(() => { P.vigas.push({ id, x: g.xr, b: 0.25, h: 0.40, fondo: r05(g.y1 + 2.2) }); ST.sel = { t: 'v', id }; }); }
   else if (k === 'lauto') { const id = a.dataset.id; cambiar(() => { const e = P.els.find(q => q.id === id); if (e) e.lAuto = true; }); }
@@ -1458,6 +1523,7 @@ function clicPanel(e){
   else if (k === 'png') imagenActual();
   else if (k === 'dxf') entregar(new Blob([dxf()], { type: 'application/dxf' }), nombreArchivo('dxf'));
   else if (k === 'json') respaldo();
+  else if (k === 'm3d') aModelo3D();
   else if (k === 'duplicar') { const C = normalizar(JSON.parse(JSON.stringify(P))); C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); BD.poner(C).then(() => { aviso('Copia creada (sin fotos)'); abrir(C); }); }
   else if (k === 'importar') { const i = ST.root.querySelector('#eJson'); i.onchange = () => importar(i.files[0]); i.click(); }
 }
@@ -1583,6 +1649,27 @@ async function editarNota(id, nueva){
       aviso('Nota ' + q.n + ' guardada');
     };
   });
+}
+
+/* ---------- al Modelo 3D ---------- */
+function carasModelo(){
+  const muros = V.d3 ? V.d3.muros : true; if (V.d3) V.d3.muros = true;
+  const { F } = escena(); if (V.d3) V.d3.muros = muros; V.d3c = null;
+  const out = [];
+  F.forEach(c => {
+    // de la escena (X, alto, −Y) a Flexio (X, Y, Z arriba), con la cara mirando hacia afuera del sólido
+    let pts = c.pts.map(q => [q[0], -q[2], q[1]]); const cen = [c.cen[0], -c.cen[2], c.cen[1]];
+    const a = pts[0], b = pts[1], d = pts[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], cc = pts.reduce((s2, q) => [s2[0] + q[0], s2[1] + q[1], s2[2] + q[2]], [0, 0, 0]).map(v => v / pts.length);
+    if (nn[0] * (cc[0] - cen[0]) + nn[1] * (cc[1] - cen[1]) + nn[2] * (cc[2] - cen[2]) < 0) pts = pts.reverse();
+    out.push({ pts, mat: c.ref && c.ref.t === 'e' ? 21 : 0 });
+  });
+  return out;
+}
+function aModelo3D(){
+  if (!ST.P) return;
+  if (!(window.ArkiPro && window.ArkiPro.aModelo3D)) return aviso('Esto funciona dentro de ArkiPro');
+  window.ArkiPro.aModelo3D(carasModelo(), ST.P.nombre);
 }
 
 /* ===================== EXPORTAR ===================== */
@@ -1735,7 +1822,7 @@ async function informe(){
       { const r = [176, 12, 82, 140], c = document.createElement('canvas'); c.width = Math.round(mm(r[2])); c.height = Math.round(mm(r[3] - 10)); dib3D(c.getContext('2d'), c.width, c.height, (V.d3 && V.d3.cam) || camaraInicial(), { u: 2.2, fondo: '#ffffff' }); x.drawImage(c, mm(r[0]), mm(r[1])); tituloVista(x, 'VISTA 3D', '', r); }
       // cuadro de pasos
       { let y = 18; const x0 = 264; texto(x, 'CUADRO DE PASOS', x0, y, 3.4, 800); y += 6;
-        const filas = G.els.map(g => [String(g.nro), g.t === 'p' ? 'Paso' : g.t === 'd' ? (g.parte > 0 ? '  peldaño desc.' : 'Descanso' + (g.giro ? (g.giro > 0 ? ' izq.' : ' der.') : '')) : 'Llegada', cm(g.c), g.t === 'p' ? cm(g.e.h) : g.t === 'd' ? (g.parte > 0 ? '—' : m2(g.largo) + ' m') : '—', g.t === 'p' ? cm(2 * g.e.c + g.e.h) : '', nivelTxt(g.y1)]);
+        const filas = G.els.map(g => [String(g.nro), g.t === 'p' ? (g.tv ? 'Paso curvo' : 'Paso') : g.t === 'd' ? (g.parte > 0 ? '  peldaño desc.' : 'Descanso' + (g.giro ? (g.giro > 0 ? ' izq.' : ' der.') : '')) : 'Llegada', cm(g.c), g.t === 'p' ? cm(g.e.h) : g.t === 'd' ? (g.parte > 0 ? '—' : m2(g.largo) + ' m') : '—', g.t === 'p' ? cm(2 * g.e.c + g.e.h) : '', nivelTxt(g.y1)]);
         const dosCol = filas.length > 26, porCol = dosCol ? Math.ceil(filas.length / 2) : filas.length, ws = [7, 17, 11, 12, 9, 13], cab = ['N°', 'Tipo', 'CP cm', 'P cm', '2CP+P', 'Nivel'];
         const tabla = (fs, xx, yy) => { let cx = xx; cab.forEach((c, i) => { texto(x, c, cx, yy, 2.3, 700, '#666'); cx += ws[i]; }); yy += 1.5; x.strokeStyle = INK; x.lineWidth = mm(0.25); x.beginPath(); x.moveTo(mm(xx), mm(yy)); x.lineTo(mm(xx + 69), mm(yy)); x.stroke(); yy += 4;
           fs.forEach(f => { let cx = xx; const g = G.els[+f[0] - 1], mal = g && (g.c > 0.18 || (g.t === 'p' && g.e.h < 0.25)); f.forEach((c, i) => { texto(x, c, cx, yy, 2.5, i === 0 ? 700 : 400, i > 1 && i < 4 && mal ? '#C0392B' : INK); cx += ws[i]; }); yy += 4.2; }); return yy; };
@@ -1787,7 +1874,8 @@ window.ArkiEsc = {
   montar,
   mostrar(){ ST.visible = true; if (ST.P) { titulo(ST.P.nombre); barra(); pedir(); setTimeout(pedir, 60); } else galeria(); },
   ocultar(){ ST.visible = false; if (ST.P) { clearTimeout(tGuardar); BD.poner(ST.P).catch(() => {}); } },
-  barra, exportar, imagen,
+  barra, exportar, imagen, carasModelo,
+  asistente: () => { if (!ST.root) return; if (ST.P) cerrarEscalera(); setTimeout(asistente, 120); },
   lista: async () => (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod).map(P => { const r = resumen(P, geo(P)); return { id: P.id, nombre: P.nombre, mod: P.mod, nCP: r.nCP, alto: r.alto, lugar: P.datos.lugar, abierta: !!ST.P && ST.P.id === P.id }; }),
   // fotos de todas las escaleras (y de sus notas) para ponerlas en Láminas
   fotos: async () => {

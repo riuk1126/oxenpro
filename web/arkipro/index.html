@@ -466,6 +466,15 @@ let modo = 'oxen';
 window.ArkiPro = {
   capas: () => alternarCapas(),
   escalera: () => pedirEscalera(),
+  // pone en el Modelo 3D la escalera levantada (sólidos ya armados)
+  aModelo3D: async (caras, nombre) => {
+    ir('flexio'); aviso('Abriendo el Modelo 3D…');
+    for (let i = 0; i < 80; i++) { const r = R3(); if (r && r.importarSolidos && r.abrirNuevo) break; await new Promise(ok => setTimeout(ok, 250)); }
+    const r = R3(); if (!r || !r.importarSolidos) return aviso('El Modelo 3D no terminó de abrir; vuelve a intentarlo');
+    if (!enEditor('flexio')) { await r.abrirNuevo(nombre || 'Escalera'); await new Promise(ok => setTimeout(ok, 300)); }
+    r.importarSolidos(caras, nombre);
+  },
+  nuevaEscalera: () => { ir('esc'); setTimeout(() => window.ArkiEsc && window.ArkiEsc.asistente && window.ArkiEsc.asistente(), 250); },
   aviso: t => aviso(t),
   entregar: (b, n) => entregar(b, n),
   capacitor(){
