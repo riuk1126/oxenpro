@@ -899,7 +899,13 @@ function dibCorteT(x, T, o, k){
       const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pt(sg)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
     G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
     // la llegada es parte del perfil: así se dibuja el último contrapaso que sube a ella
-    { const r = en(M, llegada); if (r.corta && r.corta[1] - r.corta[0] > 0.02) { const eL = G.yTop - Math.max(P.losa.e || 0.2, 0.15); piezas.push({ g: { t: 'f', y1: G.yTop }, s0: r.corta[0], s1: r.corta[1], b0: eL, b1: eL, top: G.yTop }); } }
+    { const r = en(M, llegada); if (r.corta && r.corta[1] - r.corta[0] > 0.02) {
+      // debajo de la llegada, la losa inclinada sigue subiendo hasta encontrarse con la losa del piso de arriba
+      const eL = G.yTop - Math.max(P.losa.e || 0.2, 0.15), fl = sg => U ? Math.max(P.n0, Math.min(eL, U.f(proyectar(G, pt(sg)).x))) : eL;
+      piezas.push({ g: { t: 'f', y1: G.yTop }, s0: r.corta[0], s1: r.corta[1], b0: fl(r.corta[0]), b1: fl(r.corta[1]), top: G.yTop });
+      // si la losa sube en diagonal, se parte en dos (tramo inclinado + tramo plano) para que el fondo siga la forma real
+      const q = piezas[piezas.length - 1]; if (U && q.b0 < eL - 0.005 && q.b1 >= eL - 0.005) { let a0 = q.s0, a1 = q.s1; for (let i = 0; i < 30; i++) { const m = (a0 + a1) / 2; if (fl(m) < eL - 0.002) a0 = m; else a1 = m; } if (a1 - q.s0 > 0.01 && q.s1 - a1 > 0.01) { piezas.push({ g: q.g, s0: a1, s1: q.s1, b0: eL, b1: eL, top: G.yTop }); q.s1 = a1; q.b1 = eL; } }
+    } }
   });
   piezas.sort((p1, p2) => p1.s0 - p2.s0);
   piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
