@@ -302,7 +302,9 @@ function losaInf(P, G){
   for (let i = 0; i < E.length;) {
     const enRun = g => g.t === 'p' || g.parte != null;
     if (enRun(E[i])) {
-      let j = i; while (j < E.length && enRun(E[j])) j++;
+      // los peldaños del abanico (o de un tramo curvo) llevan su propia pendiente, aparte de los pasos rectos
+      const tipo = g => g.parte != null && !g.tv ? 'w' : 'p', t0 = tipo(E[i]);
+      let j = i; while (j < E.length && enRun(E[j]) && tipo(E[j]) === t0) j++;
       const cs = []; for (let k = i; k <= Math.min(j, E.length - 1); k++) cs.push([E[k].xr, E[k].y0]);
       const a = cs[0], b = cs[cs.length - 1], m = b[0] - a[0] > 1e-6 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
       let bb = Infinity; cs.forEach(c => { bb = Math.min(bb, c[1] - m * c[0]); });
@@ -803,11 +805,17 @@ const corteSel = () => { const P = ST.P; return P && P.corteVer !== 'A' ? (P.cor
 // línea del corte B-B en la planta: de a a b (se puede mover y alargar). Sin línea guardada: de muro a muro, a lo ancho
 function lineaCorte(P, G, k){
   if (k.a && k.b && len(sub(k.b, k.a)) > 0.05) return { a: k.a, b: k.b };
+  if (esCurva(G)) { const bx = cajaPlanta(P, G); return lineaCentro(P, G, bx[2] - bx[0] >= bx[3] - bx[1]); }
   const e = enX(G, xCorte(G, k)), n = rot(e.d); let e1 = G.hw + 0.45, e2 = G.hw + 0.45;
   // de muro a muro: llega hasta los muros y columnas que cruza (hasta 3 m a cada lado)
   objetosCorte(P, G).forEach(ob => { if (ob.nom === 'LOSA' || /^V-/.test(ob.nom)) return; const r = cortarPoly(ob.poly, e.p, e.d, n); if (!r.corta) return; if (r.corta[0] > 0 && r.corta[1] < G.hw + 3) e1 = Math.max(e1, r.corta[1] + 0.25); if (r.corta[1] < 0 && r.corta[0] > -G.hw - 3) e2 = Math.max(e2, -r.corta[0] + 0.25); });
   return { a: add(e.p, mul(n, e1)), b: add(e.p, mul(n, -e2)) };
 }
+const esCurva = G => G.els.some(g => g.tv);
+function tramoRecto(G){ const q = G.pz[0]; if (!q) return 0; let j = 0; while (j + 1 < G.pz.length && dot(G.pz[j + 1].d, q.d) > 0.999) j++; return (j === G.pz.length - 1 ? G.xEnd : G.pz[j].x1) - q.x0; }
+// en curvas y caracoles, el corte de lado a lado pasa por el centro
+function lineaCentro(P, G, vertical){ const bx = cajaPlanta(P, G), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
+  return vertical ? { a: [r05(cx), r05(bx[3] - 0.3)], b: [r05(cx), r05(bx[1] + 0.3)] } : { a: [r05(bx[0] + 0.3), r05(cy)], b: [r05(bx[2] - 0.3), r05(cy)] }; }
 // marco del corte: u va de a a b; se mira hacia v (por defecto, a la izquierda de a→b); en pantalla, x = distancia sobre la línea
 function marcoCorte(P, G, k){
   const L = lineaCorte(P, G, k), d = sub(L.b, L.a), largo = len(d) || 1, u = mul(d, 1 / largo), v = mul(rot(u), k.flip ? -1 : 1);
@@ -869,7 +877,7 @@ function dibCorteT(x, T, o, k){
   const pts = s => add(M.a, mul(M.u, M.flipX ? M.largo - s : s));
   const fondo = (g, s) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15)); const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pts(s)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
   const piezas = [];
-  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (!r.corta) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
+  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
   piezas.sort((p1, p2) => p1.s0 - p2.s0);
   piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
   x.strokeStyle = INK; x.lineWidth = 1.9 * u;
@@ -889,9 +897,12 @@ function dibCorteT(x, T, o, k){
     D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); });
   // 6) niveles y medidas
   marcaNivel(x, T, D, [M.largo + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
-  const pocos = piezas.filter(q => q.g.t === 'p').length <= 3;
-  const conNivel = piezas.filter(q => q.g.t === 'd' || q.g.t === 'f' || pocos);
-  const ya = new Set(); conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key); marcaNivel(x, T, D, [q.s1 + 0.1, q.top], 'NPT ' + key); });
+  const pocos = piezas.filter(q => q.g.t === 'p').length <= 2;
+  const conNivel = piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || q.g.t === 'f' || (pocos && q.g.t === 'p'));
+  const ya = new Set(), puestos = [];
+  conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key);
+    const px = q.s1 + 0.1; if (puestos.some(z => Math.abs(z[0] - px) < 0.9 && Math.abs(z[1] - q.top) < 0.22)) return; puestos.push([px, q.top]);
+    marcaNivel(x, T, D, [px, q.top], 'NPT ' + key); });
   { const r = enMarco(M, llegada); if (r.corta || (r.vista && r.aMin > 0 && r.aMin < PROF)) { const z = r.corta || r.vista; marcaNivel(x, T, D, [z[1] + 0.1, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); } }
   if (piezas.length && o.cotas !== false) { const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1; if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.35, m2(s1 - s0), { w: 700, c: INK }); }
   D.tx('CORTE ' + k.n + '-' + k.n + ' · largo de la línea ' + m2(M.largo) + ' m', [-0.55, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
@@ -2175,7 +2186,12 @@ function clicPanel(e){
   else if (k === 'voltearcorte' || k === 'anchocorte' || k === 'largocorte') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return; const G = ST.G;
     cambiar(() => {
       if (k === 'voltearcorte') o.flip = !o.flip;
+      else if (k === 'anchocorte' && esCurva(G)) { delete o.a; delete o.b; delete o.x; delete o.f; o.flip = false; }
       else if (k === 'anchocorte') { const L = lineaCorte(P, G, o), mid = mul(add(L.a, L.b), 0.5); o.x = r05(Math.max(0, Math.min(G.xEnd, proyectar(G, mid).x))); delete o.a; delete o.b; delete o.f; o.flip = false; }
+      else if (esCurva(G) || tramoRecto(G) < 1.0) {
+        // curva o caracol: por el centro, de lado a lado de toda la planta (se ven los peldaños subiendo a cada lado)
+        const bx = cajaPlanta(P, G), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2, ancho = bx[2] - bx[0] >= bx[3] - bx[1];
+        o.a = ancho ? [r05(bx[0] + 0.3), r05(cy)] : [r05(cx), r05(bx[1] + 0.3)]; o.b = ancho ? [r05(bx[2] - 0.3), r05(cy)] : [r05(cx), r05(bx[3] - 0.3)]; o.flip = false; delete o.x; delete o.f; }
       else { // a lo largo del primer tramo, por el costado que se ve, mirando hacia la escalera
         const q = G.pz[0] || { p0: [0, 0], d: [0, 1], x0: 0, x1: G.xEnd }, n = rot(q.d), off = G.hw * 0.5;
         // hasta donde el tramo sigue recto
