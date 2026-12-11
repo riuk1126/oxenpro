@@ -145,6 +145,13 @@ button.kpi:hover{border-color:var(--ink)}
 /* cuentas */
 .ct{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(84px,1fr)) 150px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
 .ct:last-child{border-bottom:0}
+.eq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,2fr) 120px;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.eq:last-child{border-bottom:0}.eq.th{border-bottom:1.5px solid var(--line)}
+.eq-ico{font-size:22px;width:34px;text-align:center;flex:none}
+.eq-apps{display:flex;flex-wrap:wrap;gap:6px}.eq-app{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 9px 3px 4px}
+.eq-app .ap{width:20px;height:20px}
+.celda small.donde{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+@media (max-width:820px){.eq{grid-template-columns:1fr;gap:6px}.eq.th{display:none}}
 .ct.th{border-bottom:1.5px solid var(--line)}
 .celda{font-size:13px;line-height:1.3}
 .celda b{display:block;font-size:13px}
@@ -279,6 +286,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     <button class="nav on" data-v="clientes"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.7 2.5 3 5.2"/></svg>Clientes<span class="cnt" id="nCli"></span></button>
     <button class="nav" data-v="pagos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Pagos</button>
     <button class="nav" data-v="avisos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>Instalaciones<span class="badge oculto" id="nAvisos"></span></button>
+    <button class="nav" data-v="equipos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="13" height="16" rx="2"/><path d="M8.5 17h2"/><rect x="18" y="9" width="4" height="11" rx="1"/></svg>Equipos<span class="cnt" id="nEq"></span></button>
     <button class="nav" data-v="cuentas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M18.5 4.5 21 7"/></svg>Cuentas</button>
     <button class="nav" data-v="precios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg>Precios</button>
     <div class="pie-side">
@@ -320,16 +328,29 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     <!-- INSTALACIONES -->
     <section data-sec="avisos" class="oculto">
       <div class="top">
-        <div><h1>Instalaciones</h1><div class="sub">Cuando alguien abre por primera vez OXEN PRO, Flexio o Kivo en un equipo, te aviso con un sonido.</div></div>
+        <div><h1>Instalaciones</h1><div class="sub">Cuando alguien abre por primera vez ArkiPro, OXEN PRO, Flexio o Kivo en un equipo, te aviso con un sonido.</div></div>
         <div class="acc"><button class="btn btn-l oculto" id="alPermiso">Activar notificaciones</button></div>
       </div>
       <div id="alCuerpo"></div>
     </section>
 
+    <!-- EQUIPOS -->
+    <section data-sec="equipos" class="oculto">
+      <div class="top">
+        <div><h1>Equipos</h1><div class="sub">Cada tablet, celular o computadora donde están instaladas las apps: de qué cuenta es y qué apps tiene.</div></div>
+      </div>
+      <div class="kpis" id="eqKpis"></div>
+      <div class="tools">
+        <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="eqBuscar" placeholder="Buscar por cuenta, modelo o equipo"></label>
+        <select class="sel" id="eqApp" aria-label="Filtrar por app"><option value="todas">Todas las apps</option><option value="arkipro">Con ArkiPro</option><option value="oxen">Con OXEN PRO</option><option value="flexio">Con Flexio</option><option value="kivo">Con Kivo</option></select>
+      </div>
+      <div id="eqCuerpo"></div>
+    </section>
+
     <!-- CUENTAS -->
     <section data-sec="cuentas" class="oculto">
       <div class="top">
-        <div><h1>Cuentas RAIKI</h1><div class="sub">Una sola cuenta por persona para las tres apps. Aquí ves qué tiene activo e instalado, y cambias contraseñas.</div></div>
+        <div><h1>Cuentas RAIKI</h1><div class="sub">Una sola cuenta por persona para todas las apps. Aquí ves qué tiene activo e instalado, y cambias contraseñas.</div></div>
       </div>
       <div class="caja" style="margin-bottom:12px">
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -374,8 +395,10 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   const PRODUCTOS = {
     arkipro: { n: 'ArkiPro' }, oxen: { n: 'OXEN PRO' }, flexio: { n: 'Flexio' }, kivo: { n: 'Kivo' },
     combo: { n: 'OXEN PRO + Kivo' }, oxen_flexio: { n: 'OXEN PRO + Flexio' }, kivo_flexio: { n: 'Kivo + Flexio' },
-    todo: { n: 'Combo 3 en 1 (OXEN PRO + Flexio + Kivo)' }
+    todo: { n: 'Combo 3 en 1 (OXEN PRO + Flexio + Kivo)' },
+    'arkipro+flexio+kivo+oxen': { n: 'Todas las apps (ArkiPro + OXEN PRO + Flexio + Kivo)' }
   };
+  const TODAS = 'arkipro+flexio+kivo+oxen';
   const VENTA = ['arkipro', 'oxen', 'flexio', 'kivo', 'combo', 'todo'];   // filas de la lista de precios
   // con ArkiPro el plan se escribe como lista: 'arkipro', 'arkipro+kivo', 'arkipro+flexio+kivo+oxen'…
   const productoDe = set => set.has('arkipro') ? [...set].filter(a => APPS.includes(a)).sort().join('+') : (Object.keys(APPS_DE).find(k => APPS_DE[k].length === set.size && APPS_DE[k].every(x => set.has(x))) || null);
@@ -391,6 +414,34 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   ];
   const METODOS = ['Yape', 'Plin', 'Transferencia', 'Efectivo', 'Mercado Pago', 'Otro'];
   const PLAT = { android: 'Android', windows: 'Windows', linux: 'Linux', mac: 'Mac', web: 'Navegador', ios: 'iPhone/iPad' };
+  // códigos de modelo que manda Android → nombre comercial
+  const MODELOS = {
+    'LRT-W09': 'Huawei MatePad 12 X', 'TB-Q706F': 'Lenovo Tab P12 Pro', 'TB-Q706Z': 'Lenovo Tab P12 Pro 5G',
+    'TB350FU': 'Lenovo Tab P12', 'TB370FU': 'Lenovo Tab P12', 'TB-J716F': 'Lenovo Tab P11 Pro', 'TB-J606F': 'Lenovo Tab P11',
+    'SM-X710': 'Samsung Galaxy Tab S9', 'SM-X810': 'Samsung Galaxy Tab S9+', 'SM-X910': 'Samsung Galaxy Tab S9 Ultra',
+    'SM-X610': 'Samsung Galaxy Tab S9 FE+', 'SM-X510': 'Samsung Galaxy Tab S9 FE', 'SM-X700': 'Samsung Galaxy Tab S8', 'SM-X800': 'Samsung Galaxy Tab S8+',
+    'SM-X900': 'Samsung Galaxy Tab S8 Ultra', 'SM-X200': 'Samsung Galaxy Tab A8', 'SM-X110': 'Samsung Galaxy Tab A9', 'SM-X210': 'Samsung Galaxy Tab A9+',
+    'SM-X820': 'Samsung Galaxy Tab S10+', 'SM-X920': 'Samsung Galaxy Tab S10 Ultra', 'BTK-W09': 'Huawei MatePad 11.5', 'MLR-W09': 'Huawei MatePad Mini'
+  };
+  // nombre que guardan las apps ('Android · LRT-W09', 'Windows', 'Windows (navegador)'…) → { modelo, tipo, codigo, ico }
+  function equipoDe(nombre, plataforma) {
+    const n = String(nombre || ''), pl = plataforma || '';
+    const nav = /navegador/i.test(n) || pl === 'web';
+    const m = n.match(/Android\s*·\s*(.+)$/);
+    if (m || pl === 'android' || /^Android/.test(n)) {
+      const cod = m ? m[1].trim().replace(/^(Lenovo|Huawei|Samsung|Xiaomi|Honor)\s+/i, '') : '';
+      const conocido = MODELOS[cod] || MODELOS[cod.replace(/[A-Z]$/, '')];
+      const tablet = !!conocido && !/phone/i.test(conocido) || /^TB|^SM-[TXP]|Tab|Pad|^KF|^BAH|^AGS|^DBY|^LRT|^MRX|^BTK|^MLR|^SCM|^GOT/i.test(cod);
+      const marca = /^TB/.test(cod) ? 'Lenovo ' : /^SM-/.test(cod) ? 'Samsung ' : /-[WAL]\d\d$/.test(cod) ? 'Huawei ' : '';
+      return { modelo: conocido || (cod ? marca + cod : 'Android'), tipo: tablet ? 'Tablet' : cod ? 'Celular' : 'Android', codigo: conocido ? cod : '', ico: tablet ? '📱' : '📲' };
+    }
+    if (/iPad|iPhone/.test(n) || pl === 'ios') return { modelo: 'iPad / iPhone', tipo: 'Apple', codigo: '', ico: '📱' };
+    const so = /Windows/.test(n) || pl === 'windows' ? 'Windows' : /Mac/.test(n) || pl === 'mac' ? 'Mac' : /Linux/.test(n) || pl === 'linux' ? 'Linux' : '';
+    if (so) return { modelo: 'Computadora ' + so, tipo: nav ? 'En el navegador' : 'Programa instalado', codigo: '', ico: nav ? '🌐' : '🖥️' };
+    return { modelo: 'Navegador', tipo: 'Web', codigo: '', ico: '🌐' };
+  }
+  const textoEquipo = (nombre, pl) => { const e = equipoDe(nombre, pl); return e.modelo + (e.tipo && !/^Computadora/.test(e.modelo) ? ' (' + e.tipo.toLowerCase() + ')' : ''); };
+  const verOk = v => v && !/^__/.test(v) ? v : '';
 
   // ---------- Ayudas ----------
   const $ = id => document.getElementById(id);
@@ -504,13 +555,14 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     if (v === 'pagos') pintarPagos();
     if (v === 'avisos') verAlertas();
     if (v === 'cuentas') verCuentas();
+    if (v === 'equipos') verEquipos();
     if (v === 'precios') pintarPrecios();
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('.nav').forEach(b => b.onclick = () => ir(b.dataset.v));
 
   // ---------- Datos ----------
-  let LIC = [], DISP = [], PAGOS = [], MIEM = [], PRECIOS = [], filtro = 'todos';
+  let LIC = [], DISP = [], PAGOS = [], MIEM = [], PRECIOS = [], DISP_APPS = [], filtro = 'todos';
   const precioDe = (producto, planId) => { const x = PRECIOS.find(p => p.producto === producto && p.plan === planId); return x ? Number(x.monto) : null; };
   async function cargar() {
     try {
@@ -521,6 +573,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
         A.tabla('equipo_miembros?select=*&order=agregado.asc')
       ]);
       try { PRECIOS = await A.tabla('precios?select=*'); } catch (e) { PRECIOS = []; }
+      try { DISP_APPS = await A.rpc('raiki_equipos'); } catch (e) { DISP_APPS = []; }
+      $('nEq').textContent = DISP_APPS.length || '';
     } catch (e) { if (e.sinSesion) return verLogin('Tu sesión se cerró. Vuelve a entrar.'); avisar(A.traducir(e)); }
     pintar();
     if (vista === 'pagos') pintarPagos();
@@ -603,7 +657,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     const cuerpo = `
       <div class="paso"><div class="lab">¿Qué apps ${nuevo ? 'compró' : 'renueva'}?</div>
         <div class="elige-apps" id="vApps">${APPS.map(a => `<button class="ea${sel.has(a) ? ' on' : ''}${fijas.has(a) ? ' fijo' : ''}" data-a="${a}">${marca(a)}<div><b>${NOM[a]}</b><br><small>${DESC[a]}</small></div></button>`).join('')}</div>
-        <button class="atajo" id="vTodas">Las tres apps (combo 3 en 1)</button>
+        <button class="atajo" id="vTodas">Todas las apps (sin límite de equipos)</button>
       </div>
       ${nuevo ? `<div class="paso"><div class="lab">Cliente</div><div class="campos">
         <div class="campo ancho"><label for="vMail">Correo *</label><input class="in" id="vMail" type="email" placeholder="cliente@gmail.com"></div>
@@ -619,7 +673,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
         <div class="chips" id="vMet" style="margin-top:10px">${METODOS.map(m => `<button class="chip${m === metodo ? ' on' : ''}" data-m="${m}">${m}</button>`).join('')}</div>
       </div>
       ${nuevo ? `<details class="mas" id="vOxenOpc"><summary>Opciones de OXEN PRO</summary><div class="campos">
-        <div class="campo"><label for="vMax">Equipos donde puede entrar</label><select class="in" id="vMax"><option>1</option><option selected>2</option><option>3</option></select></div>
+        <div class="campo"><label for="vMax">Equipos donde puede entrar</label><select class="in" id="vMax"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option><option value="0">Sin límite</option></select></div>
         <div class="campo"><label for="vEq">Personas en su equipo</label><select class="in" id="vEq">${[0, 1, 2, 3, 4, 5, 8, 10, 15, 20].map(n => `<option value="${n}">${n ? n + ' persona' + (n > 1 ? 's' : '') : 'Sin equipo'}</option>`).join('')}</select></div></div></details>` : ''}
       <div class="err" id="vErr"></div>`;
     abrir({ titulo, sub, cuerpo, pie: `<div class="resu" id="vRes"></div><button class="btn btn-l" id="vNo">Cancelar</button><button class="btn btn-p" id="vSi">${nuevo ? 'Activar acceso' : 'Guardar'}</button>` }, () => {
@@ -635,7 +689,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
         const h = new Date(base); h.setMonth(h.getMonth() + meses()); h.setDate(h.getDate() + ds());
         const m = $('vMonto').value;
         $('vRes').innerHTML = `Tendrá <b>${esc(nomProd(p))}</b> hasta el <b>${fecha(h)}</b>${m && +m > 0 ? ` · cobras <b>${soles(m)}</b>` : plan.id === 'prueba' ? ' · <b>gratis</b>' : ''}.`;
-        if ($('vOxenOpc')) $('vOxenOpc').classList.toggle('oculto', !sel.has('oxen'));
+        if ($('vOxenOpc')) $('vOxenOpc').classList.toggle('oculto', !sel.has('oxen') && !sel.has('arkipro'));
+        if ($('vMax') && sel.size >= APPS.length) $('vMax').value = '0';
         $('vPago').classList.toggle('oculto', plan.id === 'prueba');
       };
       $('vApps').querySelectorAll('.ea').forEach(b => b.onclick = () => {
@@ -667,7 +722,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
           const monto = plan.id === 'prueba' || $('vMonto').value === '' ? null : +$('vMonto').value;
           const r = await A.rpc('admin_guardar_licencia', {
             p_email: email, p_nombre: nuevo ? $('vNom').value.trim() || null : null, p_telefono: nuevo ? $('vTel').value.trim() || null : null,
-            p_meses: meses(), p_dias: ds(), p_max: nuevo ? +$('vMax').value : null,
+            p_meses: meses(), p_dias: ds(), p_max: sel.size >= APPS.length ? 0 : nuevo ? +$('vMax').value : null,
             p_monto: monto, p_metodo: plan.id === 'prueba' ? 'Prueba gratis' : metodo,
             p_nota: $('vNota').value.trim(), p_plan: nombrePlan, p_producto: p
           });
@@ -714,7 +769,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     const e = estadoDe(l), v = textoVence(l), disp = DISP.filter(d => d.email === l.email);
     const miembros = MIEM.filter(m => m.dueno === l.email), deEquipo = MIEM.find(m => m.miembro === l.email);
     const vLocal = new Date(new Date(l.vence).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const tieneOxen = appsDe(l).includes('oxen');
+    const tieneOxen = appsDe(l).includes('oxen') || appsDe(l).includes('arkipro');
+    const inst = DISP_APPS.filter(x => x.email === l.email);
     const wa = l.telefono ? whats(l.telefono, e.k === 'venc' || e.k === 'pronto' ? msgRenovar(l) : msgAcceso(l)) : '';
     abrir({
       titulo: `<h2>${esc(l.nombre || l.email)}</h2>`,
@@ -743,14 +799,15 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
           <details class="mas" style="margin-top:12px"><summary>Ajustes avanzados</summary><div class="campos">
             <div class="campo ancho"><label for="dProd">Apps del plan (corrección manual)</label><select class="in" id="dProd">${[...new Set(Object.keys(PRODUCTOS).concat(l.producto || []))].map(k => `<option value="${k}"${k === (l.producto || 'oxen') ? ' selected' : ''}>${esc(nomProd(k))}</option>`).join('')}</select></div>
             <div class="campo"><label for="dVence">Vence (corrección manual)</label><input class="in" id="dVence" type="date" value="${vLocal}"></div>
-            <div class="campo"><label for="dMax">Equipos permitidos</label><select class="in" id="dMax">${[1, 2, 3, 4, 5].map(n => `<option${n === l.max_dispositivos ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div class="campo"><label for="dMax">Equipos permitidos</label><select class="in" id="dMax">${[0, 1, 2, 3, 4, 5, 10].map(n => `<option value="${n}"${n === l.max_dispositivos ? ' selected' : ''}>${n ? n : 'Sin límite'}</option>`).join('')}</select></div>
             <div class="campo ancho"><label for="dEq">Personas en su equipo</label><select class="in" id="dEq">${[...new Set([0, 1, 2, 3, 4, 5, 8, 10, 15, 20, l.max_equipo || 0])].sort((a, b) => a - b).map(n => `<option value="${n}"${n === (l.max_equipo || 0) ? ' selected' : ''}>${n ? n + ' persona' + (n > 1 ? 's' : '') : 'Sin equipo'}</option>`).join('')}</select></div>
           </div></details>
           <div class="err" id="dErr"></div>
           <button class="btn btn-p" id="dGuardar" style="width:100%;margin-top:6px">Guardar cambios</button>
         </div>
-        ${tieneOxen || disp.length ? `<div class="caja"><h3>Equipos donde entra <span class="nota">(${disp.length} de ${l.max_dispositivos})</span></h3><div class="lineas">${disp.length ? disp.map(d => `<div><div>${esc(d.nombre || 'Equipo')}<small>Último uso: ${fechaHora(d.ultimo_uso)}</small></div><button class="btn btn-l btn-s" data-lib="${d.id}">Liberar</button></div>`).join('') : '<div><small>Todavía no entra desde ningún equipo.</small></div>'}</div>
+        ${tieneOxen || disp.length ? `<div class="caja"><h3>Equipos donde entra <span class="nota">(${disp.length}${l.max_dispositivos && appsDe(l).length < 4 ? ' de ' + l.max_dispositivos : ' · sin límite'})</span></h3><div class="lineas">${disp.length ? disp.map(d => `<div><div>${equipoDe(d.nombre).ico} ${esc(textoEquipo(d.nombre))}<small>${equipoDe(d.nombre).codigo ? esc(equipoDe(d.nombre).codigo) + ' · ' : ''}Último uso: ${fechaHora(d.ultimo_uso)}</small></div><button class="btn btn-l btn-s" data-lib="${d.id}">Liberar</button></div>`).join('') : '<div><small>Todavía no entra desde ningún equipo.</small></div>'}</div>
           <p class="nota" style="margin:8px 0 0">«Liberar» deja libre ese lugar para que entre desde otro equipo.</p></div>` : ''}
+        <div class="caja"><h3>Dónde tiene instaladas sus apps</h3><div class="lineas">${inst.length ? inst.map(x => { const e = equipoDe(x.nombre, x.plataforma); return `<div><div style="display:flex;gap:10px;align-items:center"><span class="eq-ico">${e.ico}</span><div><b>${esc(e.modelo)}</b><small>${esc(e.tipo)}${e.codigo ? ' · ' + esc(e.codigo) : ''}</small></div></div><div class="eq-apps">${x.apps.map(a => `<span class="eq-app">${marca(a.app)}${esc(NOM[a.app] || a.app)}${verOk(a.version) ? ' ' + esc(verOk(a.version)) : ''}</span>`).join('')}</div></div>`; }).join('') : '<div><small>Todavía no instala ninguna app.</small></div>'}</div></div>
         ${l.max_equipo || miembros.length ? `<div class="caja"><h3>Su equipo <span class="nota">(${miembros.length} de ${l.max_equipo || 0})</span></h3><div class="lineas">${miembros.map(m => `<div><div>${esc(m.miembro)}<small>${m.debe_cambiar ? 'Aún no entra' : 'Activo'} · desde ${fecha(m.agregado)}</small></div><button class="btn btn-l btn-s" data-quitar="${esc(m.miembro)}">Quitar</button></div>`).join('') || '<div><small>Todavía no agrega a nadie. Lo hace desde la app: Mi cuenta → Mi equipo.</small></div>'}</div></div>` : ''}
         ${deEquipo ? `<div class="caja"><h3>Es parte del equipo de</h3><p class="nota" style="margin:0">${esc(deEquipo.dueno)}</p></div>` : ''}
         <div class="caja"><h3>Pagos</h3><div class="lineas">${pagos.length ? pagos.map(p => `<div><div>${esc(p.plan || 'Tiempo agregado')}${p.metodo ? ' · ' + esc(p.metodo) : ''}<small>${fechaHora(p.creado)} → hasta ${fecha(p.hasta)}${p.nota ? ' · ' + esc(p.nota) : ''}</small></div><b class="num">${Number(p.monto) > 0 ? soles(p.monto) : 'Gratis'}</b></div>`).join('') : '<div><small>Sin pagos registrados.</small></div>'}</div></div>
@@ -848,7 +905,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   const K_VISTO = 'raiki-panel-inst-visto';
   let alertasOn = false, INST = [];
   const visto = () => { try { return localStorage.getItem(K_VISTO) || new Date(Date.now() - 7 * 864e5).toISOString(); } catch (e) { return null; } };
-  const dondeInst = x => x.equipo ? x.equipo : x.plataforma ? (PLAT[x.plataforma] || x.plataforma) : '';
+  const dondeInst = x => x.equipo || x.plataforma ? textoEquipo(x.equipo, x.plataforma) : '';
   const textoInst = x => `${x.nombre || x.email} instaló ${NOM[x.app] || x.app}${dondeInst(x) ? ' en ' + dondeInst(x) : ''}`;
   function sonar() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.05; o.connect(g); g.connect(c.destination); o.start(); setTimeout(() => { o.frequency.value = 1320; }, 120); setTimeout(() => { o.stop(); c.close(); }, 260); } catch (e) {} }
   async function revisarInstalaciones() {
@@ -877,12 +934,55 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     $('alPermiso').classList.toggle('oculto', permiso !== 'default');
     $('alPermiso').onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} verAlertas(); };
     $('alCuerpo').innerHTML = `<div class="caja"><div class="lineas">${T.length ? T.map(x => `<div><div style="display:flex;gap:12px;align-items:center">${marca(x.app)}<div><b>${esc(x.nombre || x.email)}</b> instaló <b>${esc(NOM[x.app] || x.app)}</b>${dondeInst(x) ? ' en ' + esc(dondeInst(x)) : ''}${x.primera_vez_app ? '' : ' <span class="nota">(otro equipo)</span>'}
-        <small>${fechaHora(x.primera)}${x.version ? ' · versión ' + esc(x.version) : ''}${x.nombre ? ' · ' + esc(x.email) : ''}</small></div></div>${x.primera > v ? '<span class="est e-prueba">Nuevo</span>' : ''}</div>`).join('')
+        <small>${fechaHora(x.primera)}${verOk(x.version) ? ' · versión ' + esc(verOk(x.version)) : ''}${x.nombre ? ' · ' + esc(x.email) : ''}</small></div></div>${x.primera > v ? '<span class="est e-prueba">Nuevo</span>' : ''}</div>`).join('')
       : '<div><small>Todavía no hay instalaciones registradas.</small></div>'}</div></div>
       ${permiso === 'denied' ? '<p class="nota">Las notificaciones de la computadora están bloqueadas para el panel. Igual te aviso con un sonido mientras está abierto.</p>' : ''}`;
     try { localStorage.setItem(K_VISTO, new Date().toISOString()); } catch (e) {}
     INST = []; $('nAvisos').classList.add('oculto');
   }
+
+  // ---------- Activar todas las apps a una cuenta ----------
+  async function activarTodas(email) {
+    const l = LIC.find(x => x.email === email);
+    if (!confirm('¿Activar ArkiPro, OXEN PRO, Flexio y Kivo a ' + email + ', sin límite de equipos?' + (l ? '' : '\nSe crea como cliente sin vencimiento.'))) return;
+    try {
+      if (l) await A.tabla('licencias?email=eq.' + q(email), 'PATCH', { producto: TODAS, max_dispositivos: 0, activo: true, actualizado: new Date().toISOString() });
+      else {
+        await A.rpc('admin_guardar_licencia', { p_email: email, p_meses: 0, p_dias: 0, p_max: 0, p_plan: 'Sin vencimiento', p_producto: TODAS });
+        await A.tabla('licencias?email=eq.' + q(email), 'PATCH', { vence: '2099-12-31T23:59:59Z', activo: true });
+      }
+      await cargar(); cerrar(); avisar('Todas las apps activadas');
+      if (vista === 'cuentas') verCuentas(); if (vista === 'equipos') verEquipos();
+    } catch (e) { avisar(A.traducir(e)); }
+  }
+
+  // ---------- Equipos ----------
+  async function verEquipos() {
+    $('eqCuerpo').innerHTML = '<div class="caja nota">Cargando…</div>';
+    try { DISP_APPS = await A.rpc('raiki_equipos'); } catch (e) { $('eqCuerpo').innerHTML = `<div class="caja err">${esc(A.traducir(e))}</div>`; return; }
+    $('nEq').textContent = DISP_APPS.length || '';
+    pintarEquipos();
+  }
+  function pintarEquipos() {
+    const T = DISP_APPS.map(x => Object.assign({ e: equipoDe(x.nombre, x.plataforma) }, x));
+    const n = f => T.filter(f).length, cuentas = new Set(T.map(x => x.email)).size;
+    $('eqKpis').innerHTML = [['Equipos', T.length, 'var(--ink)'], ['Tablets y celulares', n(x => /Tablet|Celular|Android|Apple/.test(x.e.tipo)), 'var(--green)'], ['Computadoras', n(x => /^Computadora/.test(x.e.modelo)), '#E0A100'], ['Cuentas', cuentas, '#6666ff']]
+      .map(([t, v, c]) => `<div class="kpi"><span><i style="background:${c}"></i>${t}</span><b class="num">${v}</b></div>`).join('');
+    const txt = $('eqBuscar').value.trim().toLowerCase(), fa = $('eqApp').value;
+    const vis = T.filter(x => (fa === 'todas' || x.apps.some(a => a.app === fa)) && (!txt || [x.email, x.cliente, x.nombre, x.e.modelo, x.e.codigo].some(v => (v || '').toLowerCase().includes(txt))));
+    if (!T.length) { $('eqCuerpo').innerHTML = '<div class="vacio"><b>Todavía no hay equipos</b>Aparecen solos cuando alguien abre una app RAIKI.</div>'; return; }
+    $('eqCuerpo').innerHTML = `<div class="tabla"><div class="eq th"><span>Equipo</span><span>Cuenta</span><span>Apps instaladas</span><span>Último uso</span></div>
+      ${vis.map(x => { const l = LIC.find(z => z.email === x.email);
+        return `<div class="eq"><div class="quien"><span class="eq-ico">${x.e.ico}</span><div style="min-width:0"><b>${esc(x.e.modelo)}</b><small>${esc(x.e.tipo)}${x.e.codigo ? ' · ' + esc(x.e.codigo) : ''}</small></div></div>
+          <div style="min-width:0"><b>${esc(x.cliente || x.email)}</b>${x.cliente ? `<small style="display:block">${esc(x.email)}</small>` : ''}${l ? '' : '<small style="display:block" class="nota">sin licencia</small>'}</div>
+          <div class="eq-apps">${x.apps.map(a => { const ok = l && l.activo && new Date(l.vence) >= new Date() && (appsDe(l).includes(a.app) || (a.app === 'arkipro' && appsDe(l).includes('oxen')) || a.app === 'kivo');
+            return `<span class="eq-app" title="${ok ? 'Activo' : 'Sin activar'} · instalado ${fechaHora(a.primera)}">${marca(a.app, ok)}${esc(NOM[a.app] || a.app)}${verOk(a.version) ? ' <small>' + esc(verOk(a.version)) + '</small>' : ''}</span>`; }).join('')}</div>
+          <div><small>${fechaHora(x.ultima)}</small>${!l || l.producto !== TODAS ? `<button class="btn btn-l btn-s" data-todas="${esc(x.email)}" style="margin-top:6px">Activar todo</button>` : ''}</div></div>`; }).join('') || '<div class="vacio">Nadie coincide.</div>'}</div>
+      <p class="nota">En gris: la app está instalada pero esa cuenta no la tiene activa. «Activar todo» le da las cuatro apps sin límite de equipos.</p>`;
+    $('eqCuerpo').querySelectorAll('[data-todas]').forEach(b => b.onclick = () => activarTodas(b.dataset.todas));
+  }
+  $('eqBuscar').oninput = pintarEquipos;
+  $('eqApp').onchange = pintarEquipos;
 
   // ---------- Cuentas RAIKI ----------
   let CUENTAS = [];
@@ -894,8 +994,9 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
       const L = c.licencia, E = c.equipo, ap = c.apps || {};
       const act = (L && L.activo && (L.apps || []).includes(k)) ? L : (E && E.activo && (E.apps || []).includes(k)) ? E : null;
       const inst = ap[k] || (k === 'kivo' && c.kivo);
+      const donde = [...new Set((c.equipos || []).filter(e => (e.apps || []).includes(k)).map(e => equipoDe(e.nombre, e.plataforma).modelo))];
       const est = act ? `<b class="ok">Activo</b>` : (L && !L.activo && (L.apps || []).includes(k)) ? '<b class="mal">Vencido</b>' : k === 'kivo' && c.cuenta ? '<b class="no">Gratis</b>' : '<b class="no">—</b>';
-      return `<div class="celda">${est}<small>${inst ? 'Instalado' : 'Sin instalar'}</small></div>`;
+      return `<div class="celda">${est}<small class="donde" title="${esc(donde.join(', '))}">${donde.length ? esc(donde.join(', ')) : inst ? 'Instalado' : 'Sin instalar'}</small></div>`;
     };
     $('ctCuerpo').innerHTML = `<div class="tabla"><div class="ct th"><span>Cuenta</span><span>ArkiPro</span><span>OXEN PRO</span><span>Flexio</span><span>Kivo</span><span></span></div>
       ${CUENTAS.map(c => {
@@ -926,21 +1027,23 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     const L = c.licencia, ICO = { android: '📱', windows: '🖥️', linux: '🐧', mac: '💻', web: '🌐', ios: '📱' };
     abrir({ titulo: `<h2>${esc((L && L.nombre) || c.email)}</h2>`, sub: `${esc(c.email)} · ${c.ultimo_ingreso ? 'entró ' + fechaHora(c.ultimo_ingreso) : 'nunca entró'}`,
       cuerpo: `${L ? `<button class="btn btn-l" id="fcCli" style="width:100%;margin-bottom:12px">Ver su ficha de cliente</button>` : ''}
+        ${!L || L.producto !== TODAS || !L.activo ? `<button class="btn btn-p" id="fcTodas" style="width:100%;margin-bottom:12px">Activar todas las apps (sin límite de equipos)</button>` : ''}
         <div class="caja"><h3>Contraseña</h3>
           <p class="nota" style="margin:0 0 12px">Van cifradas: nadie puede verlas, ni tú. Si la olvidó, ponle una nueva.</p>
           <input class="in" id="fcClave" placeholder="Escribe la nueva (mín. 8) o déjalo vacío" autocomplete="off">
           <label class="check" style="margin:12px 0"><input type="checkbox" id="fcTemp" checked> Que la cambie por una suya al entrar</label>
           <p class="nota" style="margin:0 0 12px">Si lo dejas vacío, se genera una contraseña temporal segura.</p>
           <button class="btn btn-p" id="fcPoner" style="width:100%">Poner contraseña</button></div>
-        <div class="caja"><h3>Dónde tiene instaladas sus apps</h3><div class="lineas">${(c.equipos || []).length ? c.equipos.map(qq => `<div><div style="display:flex;gap:10px;align-items:center"><span style="font-size:20px">${ICO[qq.plataforma] || '💻'}</span><div><b>${esc(qq.nombre || PLAT[qq.plataforma] || qq.plataforma)}</b><small>${(qq.apps || []).map(a => NOM[a] || a).join(', ')}</small></div></div><small>usó ${fechaHora(qq.ultima)}</small></div>`).join('') : '<div><small>Todavía no instala ninguna app.</small></div>'}</div></div>` }, () => {
+        <div class="caja"><h3>Dónde tiene instaladas sus apps</h3><div class="lineas">${(c.equipos || []).length ? c.equipos.map(qq => `<div><div style="display:flex;gap:10px;align-items:center"><span style="font-size:20px">${equipoDe(qq.nombre, qq.plataforma).ico}</span><div><b>${esc(equipoDe(qq.nombre, qq.plataforma).modelo)}</b><small>${esc(equipoDe(qq.nombre, qq.plataforma).tipo)} · ${(qq.apps || []).map(a => NOM[a] || a).join(', ')}</small></div></div><small>usó ${fechaHora(qq.ultima)}</small></div>`).join('') : '<div><small>Todavía no instala ninguna app.</small></div>'}</div></div>` }, () => {
       if ($('fcCli')) $('fcCli').onclick = () => { const l = LIC.find(x => x.email === c.email); if (l) ficha(l); };
+      if ($('fcTodas')) $('fcTodas').onclick = () => activarTodas(c.email);
       $('fcPoner').onclick = () => { const v = $('fcClave').value.trim(); if (v && v.length < 8) return avisar('Usa al menos 8 caracteres'); darClave(c.email, v || null, $('fcTemp').checked); };
     });
   }
   async function darClave(email, clave, temporal) {
     try {
       const r = await A.funcion('admin-contrasena', clave ? { email, clave, temporal } : { email });
-      const t = `Hola, tu ${clave ? 'nueva ' : ''}contraseña RAIKI (sirve para OXEN PRO, Flexio y Kivo):\nCorreo: ${r.email}\nContraseña: ${r.clave}` + (r.temporal ? '\nAl entrar, la app te pedirá crear la tuya.' : '');
+      const t = `Hola, tu ${clave ? 'nueva ' : ''}contraseña RAIKI (sirve para ArkiPro, OXEN PRO, Flexio y Kivo):\nCorreo: ${r.email}\nContraseña: ${r.clave}` + (r.temporal ? '\nAl entrar, la app te pedirá crear la tuya.' : '');
       abrir({ titulo: '<h2>Contraseña lista</h2>', sub: esc(r.email),
         cuerpo: `<div class="paso"><div class="clave"><div style="flex:1"><span>${r.temporal ? 'Contraseña temporal' : 'Contraseña'}</span><br><b>${esc(r.clave)}</b></div><button class="btn btn-l btn-s" id="dcCopiarC">Copiar</button></div>
           <p class="nota" style="margin:8px 0 0">${r.temporal ? 'La tendrá que cambiar la próxima vez que entre.' : 'Se queda con esta contraseña.'} Anótala ahora: no se guarda en ningún lado y no se vuelve a mostrar.</p></div>

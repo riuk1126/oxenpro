@@ -1371,6 +1371,15 @@ async function abrirApp(){
   $('bYo').textContent = (s.email || '?')[0].toUpperCase(); $('mCorreo').textContent = s.email;
   let m = 'oxen'; try { m = localStorage.getItem('arkipro-modo') || 'oxen'; } catch (e) {}
   ir(['oxen','flexio','lam','esc'].includes(m) ? m : 'oxen');
+  registrarArkiPro();
+}
+// avisa al panel RAIKI que ArkiPro está instalado en este equipo (con su modelo)
+function registrarArkiPro(){
+  let id = null; try { id = localStorage.getItem('arkipro-equipo'); if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('arkipro-equipo', id); } } catch (e) { return; }
+  const ua = navigator.userAgent, mm = ua.match(/Android [\d.]+;\s*([^;)]+)/);
+  const nombre = mm && mm[1] && !/^(K|wv)$/.test(mm[1].trim()) ? 'Android · ' + mm[1].replace(/Build.*/, '').trim() : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows (navegador)' : /Mac/.test(ua) ? 'Mac (navegador)' : 'Navegador';
+  const plat = /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : 'web';
+  A.rpc('registrar_app', { p_app: 'arkipro', p_device: id, p_plataforma: plat, p_version: VER, p_nombre: nombre }).catch(() => {});
 }
 function cerrarMotores(){ observadores.splice(0).forEach(o => o.disconnect()); Object.keys(marcos).forEach(k => { marcos[k].remove(); delete marcos[k]; }); firma = ''; }
 $('bYo').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('oculto'); };
