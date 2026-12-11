@@ -338,6 +338,7 @@ function supEn(G, xa, xb){
 }
 // el techo (losa superior) es una sola losa rectangular que tapa toda la zona cubierta, no una franja que sigue los giros
 function losaPlanta(P, G, extra){
+  const R = P.losa.rect; if (R && R.length === 4) return [[[R[0], R[1]], [R[2], R[1]], [R[2], R[3]], [R[0], R[3]]]];
   const r = rangoLosa(P, G), q = franja(G, r[0], r[1], G.hw + (extra || 0) + (P.losa.extra || 0));
   if (!q.length) return [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -348,6 +349,13 @@ const rangoLosa = (P, G) => { const L = P.losa, fin = L.cubre === 'final';
   const a = isFinite(L.x0) ? L.x0 : fin ? L.borde : -0.6, b = isFinite(L.x1) ? L.x1 : fin ? G.xEnd + 0.6 : L.borde;
   return [Math.min(a, b), Math.max(a, b)]; };
 // fija los dos extremos del techo; el «borde» es el extremo que da hacia la escalera
+// si la losa ya fue estirada a mano en la planta, lo que se cambia en el corte la corre por el mismo lado
+function seguirRect(P, G, r0){
+  const R = P.losa.rect; if (!R) return; const r = rangoLosa(P, G), d = (G.pz[0] || { d: [0, 1] }).d, d0 = r[0] - r0[0], d1 = r[1] - r0[1];
+  if (Math.abs(d[1]) > 0.99) { if (d[1] > 0) { R[1] = r05(R[1] + d0); R[3] = r05(R[3] + d1); } else { R[3] = r05(R[3] - d0); R[1] = r05(R[1] - d1); } }
+  else if (Math.abs(d[0]) > 0.99) { if (d[0] > 0) { R[0] = r05(R[0] + d0); R[2] = r05(R[2] + d1); } else { R[2] = r05(R[2] - d0); R[0] = r05(R[0] - d1); } }
+  else delete P.losa.rect;
+}
 function fijarRango(P, a, b){ const L = P.losa; if (b < a) [a, b] = [b, a]; if (b - a < 0.1) b = a + 0.1; L.x0 = r05(a); L.x1 = r05(b); L.borde = L.cubre === 'final' ? L.x0 : L.x1; }
 function moverRango(P, G, dx){ const r = rangoLosa(P, G); fijarRango(P, r[0] + dx, r[1] + dx); }
 function libreViga(P, G, v){ const s = supEn(G, v.x, v.x + v.b); return { libre: v.fondo - s.y, x: s.x, y: s.y }; }
@@ -656,22 +664,44 @@ function manijasSel(){
   const out = [], M = (w, k, forma, y) => out.push({ w, k, forma, h3: y, kind: s.t, id: s.id });
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
   if (s.t === 'w') { const m = P.murosL.find(q => q.id === s.id); if (!m) return []; const q = muroPoly(G, m), mid = mul(add(m.a, m.b), 0.5), y = P.n0 + altoMuro(P, G, m);
-    M(m.a, 'a', 'pt', y); M(m.b, 'b', 'pt', y); M(add(mid, mul(q.n, q.s * (m.e + 0.14))), 'e', 'cuad', y); M(add(mid, mul(sub(m.b, m.a), 0.18 / (q.L || 1))), 'mov', 'mov', y); }
+    M(m.a, 'a', 'pt', y); M(m.b, 'b', 'pt', y); M(add(mid, mul(q.n, q.s * (m.e + 0.14))), 'e', 'cuad', y); M(add(mid, mul(sub(m.b, m.a), 0.18 / (q.L || 1))), 'mov', 'mov', y);
+    M(q.poly[2], 'k2', 'esq', y); M(q.poly[3], 'k3', 'esq', y); }
   if (s.t === 'c') { const c = P.columnas.find(q => q.id === s.id); if (!c) return []; const t = (c.ang || 0) * Math.PI / 180, uu = [Math.cos(t), Math.sin(t)], nn = rot(uu), y = P.n0 + altoCol(P, G, c);
-    M(add(c.p, mul(uu, c.a / 2 + 0.12)), 'a', 'cuad', y); M(add(c.p, mul(nn, c.b / 2 + 0.12)), 'b', 'cuad', y); M(c.p, 'mov', 'mov', y); }
+    M(add(c.p, mul(uu, c.a / 2 + 0.12)), 'a', 'cuad', y); M(add(c.p, mul(nn, c.b / 2 + 0.12)), 'b', 'cuad', y); M(c.p, 'mov', 'mov', y);
+    colPoly(c).forEach((q, i) => M(q, 'k' + i, 'esq', y)); }
   if (s.t === 'b') { const v = P.vigasL.find(q => q.id === s.id); if (!v) return []; const d = sub(v.b, v.a), L = len(d) || 1, nn = rot(mul(d, 1 / L)), mid = mul(add(v.a, v.b), 0.5), y = fondoVL(P, G, v) + v.h;
     M(v.a, 'a', 'pt', y); M(v.b, 'b', 'pt', y); M(add(mid, mul(nn, v.w / 2 + 0.12)), 'w', 'cuad', y); M(add(mid, mul(d, 0.25 / L * Math.min(1, L))), 'mov', 'mov', y); }
   if (s.t === 'v') { const v = P.vigas.find(q => q.id === s.id); if (!v) return []; const e = enX(G, v.x + v.b / 2), n = rot(e.d), y = v.fondo + v.h;
     M(e.p, 'mov', 'mov', y); M(add(enX(G, v.x + v.b).p, mul(n, G.hw * 0.5)), 'vb', 'cuad', y); }
-  if (s.t === 'l' && P.losa.on) { const r = rangoLosa(P, G), y = P.losa.fondo + P.losa.e, em = enX(G, (r[0] + r[1]) / 2), n = rot(em.d);
-    M(enX(G, r[0]).p, 'x0', 'cuad', y); M(enX(G, r[1]).p, 'x1', 'cuad', y); M(add(em.p, mul(n, G.hw + eMax + 0.05 + (P.losa.extra || 0) + 0.14)), 'ext', 'cuad', y); M(add(em.p, mul(em.d, 0.2)), 'mov', 'mov', y); }
+  if (s.t === 'l' && P.losa.on) { const z = losaPlanta(P, G, eMax + 0.05)[0]; if (!z) return out; const y = P.losa.fondo + P.losa.e, x0 = z[0][0], y0 = z[0][1], x1 = z[2][0], y1 = z[2][1], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    // lados (cuadritos) y esquinas (círculos): cada uno estira solo su lado
+    M([x0 - 0.12, cy], 'L', 'cuad', y); M([x1 + 0.12, cy], 'R', 'cuad', y); M([cx, y0 - 0.12], 'B', 'cuad', y); M([cx, y1 + 0.12], 'T', 'cuad', y);
+    M([x0, y0], 'LB', 'pt', y); M([x1, y0], 'RB', 'pt', y); M([x1, y1], 'RT', 'pt', y); M([x0, y1], 'LT', 'pt', y); M([cx, cy], 'mov', 'mov', y); }
   return out;
 }
 // aplica el arrastre de una manija: w = punto en planta donde está ahora la manija
 function moverManija(h, ini, w, im){
   const P = ST.P, G = ST.G, d = sub(w, h.w), sn = q => im ? im(q) : [r05(q[0]), r05(q[1])];
   if (h.kind === 'l') {
-    const L = P.losa, r0 = ini.r, px = proyectar(G, w).x, px0 = proyectar(G, h.w).x;
+    const L = P.losa, z0 = ini.box;
+    if (z0) {
+      let [x0, y0, x1, y1] = z0; const k = h.k, rad = im ? 0.12 : 0.06;
+      const sn = (val, eje) => { const c = encajeEsquinas([eje === 0 ? [val, (y0 + y1) / 2] : [(x0 + x1) / 2, val]], 99); return val; };
+      if (k === 'mov') { let dx = d[0], dy = d[1]; const aj = encajeEsquinas([[x0 + dx, y0 + dy], [x1 + dx, y0 + dy], [x1 + dx, y1 + dy], [x0 + dx, y1 + dy]], rad); if (aj) { dx += aj[0]; dy += aj[1]; } x0 += dx; x1 += dx; y0 += dy; y1 += dy; }
+      else {
+        if (k.includes('L')) x0 = Math.min(x1 - 0.1, z0[0] + d[0]); if (k.includes('R')) x1 = Math.max(x0 + 0.1, z0[2] + d[0]);
+        if (k.includes('B')) y0 = Math.min(y1 - 0.1, z0[1] + d[1]); if (k.includes('T')) y1 = Math.max(y0 + 0.1, z0[3] + d[1]);
+        // la esquina o el lado que jalas encaja con esquinas de muros, columnas o la escalera
+        const pe = [k.includes('L') ? x0 : k.includes('R') ? x1 : null, k.includes('B') ? y0 : k.includes('T') ? y1 : null];
+        const pts = ptsIman(); let bx = rad, by = rad;
+        pts.forEach(p => { if (pe[0] != null && Math.abs(p[0] - pe[0]) < bx) { bx = Math.abs(p[0] - pe[0]); if (k.includes('L')) x0 = p[0]; else x1 = p[0]; } if (pe[1] != null && Math.abs(p[1] - pe[1]) < by) { by = Math.abs(p[1] - pe[1]); if (k.includes('B')) y0 = p[1]; else y1 = p[1]; } });
+      }
+      L.rect = [r05(x0), r05(y0), r05(x1), r05(y1)];
+      // el corte y la altura libre siguen la parte de la losa que está sobre la escalera
+      const xs = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => proyectar(G, q).x); fijarRango(P, Math.min(...xs), Math.max(...xs));
+      return 'Losa ' + m2(L.rect[2] - L.rect[0]) + ' × ' + m2(L.rect[3] - L.rect[1]) + ' m';
+    }
+    const r0 = ini.r, px = proyectar(G, w).x, px0 = proyectar(G, h.w).x;
     if (h.k === 'x0') fijarRango(P, Math.min(px, r0[1] - 0.1), r0[1]);
     else if (h.k === 'x1') fijarRango(P, r0[0], Math.max(px, r0[0] + 0.1));
     else if (h.k === 'mov') fijarRango(P, r0[0] + px - px0, r0[1] + px - px0);
@@ -684,9 +714,14 @@ function moverManija(h, ini, w, im){
     if (h.k === 'mov') { o.x = r05(I.x + px - px0); return 'Sobre el paso ' + elDeX(o.x).nro; }
     o.b = Math.max(0.05, r05(I.b + px - px0)); return 'Ancho ' + cm(o.b) + ' cm';
   }
-  if (h.k === 'mov') {
-    if (h.kind === 'c') { o.p = sn(add(I.p, d)); return 'Columna en ' + m2(o.p[0]) + ', ' + m2(o.p[1]); }
-    const na = sn(add(I.a, d)), dl = sub(na, I.a); o.a = na; o.b = add(I.b, dl); return 'Moviendo ' + m2(len(dl)) + ' m';
+  if (h.k === 'mov' || /^k\d$/.test(h.k)) {
+    // se mueve entero; si cualquiera de sus esquinas cae cerca de otra esquina, encaja
+    const rad = im ? 0.12 : 0.06, poly0 = h.kind === 'c' ? colPoly(I) : h.kind === 'b' ? vlPoly(I) : muroPoly(G, I, []).poly;
+    let dd = [r05(d[0]), r05(d[1])];
+    const lista0 = /^k\d$/.test(h.k) ? [poly0[+h.k[1]]] : poly0.concat(h.kind === 'c' ? [I.p] : [I.a, I.b]);
+    const aj = encajeEsquinas(lista0.map(q => add(q, dd)), rad); if (aj) dd = add(dd, aj);
+    if (h.kind === 'c') { o.p = add(I.p, dd); return 'Columna en ' + m2(o.p[0]) + ', ' + m2(o.p[1]) + (aj ? ' · encajada' : ''); }
+    o.a = add(I.a, dd); o.b = add(I.b, dd); return 'Moviendo ' + m2(len(dd)) + ' m' + (aj ? ' · encajado' : '');
   }
   if (h.kind === 'c') {
     const t = (o.ang || 0) * Math.PI / 180, uu = h.k === 'a' ? [Math.cos(t), Math.sin(t)] : rot([Math.cos(t), Math.sin(t)]);
@@ -703,7 +738,8 @@ function moverManija(h, ini, w, im){
 function agarrarManija(h, aPlanta, p, im){
   const P = ST.P, w0 = aPlanta(p); if (!w0) return null;
   const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas, l: null }[h.kind], o = h.kind === 'l' ? P.losa : lista.find(q => q.id === h.id); if (!o) return null;
-  const snap = foto(), ini = { o: JSON.parse(JSON.stringify(o)), r: h.kind === 'l' ? rangoLosa(P, ST.G) : null };
+  const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0), zl = h.kind === 'l' ? losaPlanta(P, ST.G, eMax + 0.05)[0] : null;
+  const snap = foto(), ini = { o: JSON.parse(JSON.stringify(o)), r: h.kind === 'l' ? rangoLosa(P, ST.G) : null, box: zl ? [zl[0][0], zl[0][1], zl[2][0], zl[2][1]] : null };
   const restaurar = () => { Object.assign(o, JSON.parse(JSON.stringify(ini.o))); delete o._mov; };
   o._mov = true;
   return {
@@ -714,6 +750,7 @@ function agarrarManija(h, aPlanta, p, im){
 }
 function dibManija(x, sp, forma, u){
   x.fillStyle = forma === 'mov' ? ACC : '#fff'; x.strokeStyle = forma === 'mov' ? '#fff' : ACC; x.lineWidth = 2.5 * u; x.beginPath();
+  if (forma === 'esq') { x.fillStyle = ACC; x.strokeStyle = '#fff'; x.lineWidth = 2 * u; x.beginPath(); x.arc(sp[0], sp[1], 6.5 * u, 0, Math.PI * 2); x.fill(); x.stroke(); return; }
   if (forma === 'cuad') x.rect(sp[0] - 7 * u, sp[1] - 7 * u, 14 * u, 14 * u); else x.arc(sp[0], sp[1], (forma === 'mov' ? 9 : 8) * u, 0, Math.PI * 2); x.fill(); x.stroke();
   if (forma === 'mov') { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * u; x.beginPath(); x.moveTo(sp[0] - 5 * u, sp[1]); x.lineTo(sp[0] + 5 * u, sp[1]); x.moveTo(sp[0], sp[1] - 5 * u); x.lineTo(sp[0], sp[1] + 5 * u); x.stroke(); }
 }
@@ -1056,15 +1093,16 @@ function preparar2D(k){
       const pu = k === 'corte' && (v.puntas || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
       if (pu) {
         const snap = foto(), L = ST.P.losa, ini = { x0: L.x0, x1: L.x1, borde: L.borde }, r0 = rangoLosa(ST.P, ST.G);
-        return { mover(z){ const w = aMundo(v, z[0], z[1]); if (pu.k === 0) fijarRango(ST.P, Math.min(w[0], r0[1] - 0.1), r0[1]); else fijarRango(ST.P, r0[0], Math.max(w[0], r0[0] + 0.1)); const r = rangoLosa(ST.P, ST.G); v.drag = { sx: z[0], sy: z[1], etq: 'Largo ' + m2(r[1] - r[0]) + ' m · libre ' + m2(libreLosa(ST.P, ST.G).libre) + ' m' }; recalcular(); refrescarPanel(); },
-          fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); }, cancelar(){ Object.assign(L, ini); v.drag = null; recalcular(); refrescarPanel(); } };
+        const R0 = L.rect ? L.rect.slice() : null;
+        return { mover(z){ const w = aMundo(v, z[0], z[1]); const ra = rangoLosa(ST.P, ST.G); if (pu.k === 0) fijarRango(ST.P, Math.min(w[0], r0[1] - 0.1), r0[1]); else fijarRango(ST.P, r0[0], Math.max(w[0], r0[0] + 0.1)); seguirRect(ST.P, ST.G, ra); const r = rangoLosa(ST.P, ST.G); v.drag = { sx: z[0], sy: z[1], etq: 'Largo ' + m2(r[1] - r[0]) + ' m · libre ' + m2(libreLosa(ST.P, ST.G).libre) + ' m' }; recalcular(); refrescarPanel(); },
+          fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); }, cancelar(){ Object.assign(L, ini); if (R0) L.rect = R0; v.drag = null; recalcular(); refrescarPanel(); } };
       }
       // mover techo (losa superior) o viga arrastrando en el corte
       if (k === 'corte' && v.mover && Math.hypot(p[0] - v.mover.x, p[1] - v.mover.y) <= 30) {
-        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, fondo: o.fondo, x0: o.x0, x1: o.x1 }, r0 = mv.t === 'l' ? rangoLosa(ST.P, ST.G) : null, w0 = aMundo(v, p[0], p[1]);
+        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, fondo: o.fondo, x0: o.x0, x1: o.x1, rect: o.rect ? o.rect.slice() : undefined }, r0 = mv.t === 'l' ? rangoLosa(ST.P, ST.G) : null, w0 = aMundo(v, p[0], p[1]);
         return {
           mover(z){ const w = aMundo(v, z[0], z[1]), dx = w[0] - w0[0], dy = w[1] - w0[1];
-            if (mv.t === 'l') { fijarRango(ST.P, r0[0] + dx, r0[1] + dx); o.fondo = r05(ini.fondo + dy); } else { o.x = r05(ini.x + dx); o.fondo = r05(ini.fondo + dy); }
+            if (mv.t === 'l') { const ra = rangoLosa(ST.P, ST.G); fijarRango(ST.P, r0[0] + dx, r0[1] + dx); seguirRect(ST.P, ST.G, ra); o.fondo = r05(ini.fondo + dy); } else { o.x = r05(ini.x + dx); o.fondo = r05(ini.fondo + dy); }
             const L = mv.t === 'l' ? libreLosa(ST.P, ST.G).libre : libreViga(ST.P, ST.G, o).libre, sb = elDeX(mv.t === 'l' ? o.borde : o.x);
             v.drag = { sx: z[0], sy: z[1], etq: `Sobre el paso ${sb.nro} · libre ${m2(L)} m` }; recalcular(); refrescarPanel(); },
           fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); },
@@ -1151,10 +1189,21 @@ function preparar2D(k){
     }
   });
 }
-function iman(v, w, a){
+function ptsIman(){
   const pts = []; ST.G.L.concat(ST.G.R).forEach(pl => pl.forEach(p => pts.push(p))); ST.G.els.forEach(g => g.poly && g.poly.forEach(p => pts.push(p)));
   ST.P.murosL.forEach(m => { if (!m._mov) muroPoly(ST.G, m).poly.forEach(p => pts.push(p)); });
-  (ST.P.columnas || []).forEach(c => { if (c._mov) return; pts.push(c.p); colPoly(c).forEach(p => pts.push(p)); }); (ST.P.vigasL || []).forEach(q => { if (!q._mov) pts.push(q.a, q.b); });
+  (ST.P.columnas || []).forEach(c => { if (c._mov) return; pts.push(c.p); colPoly(c).forEach(p => pts.push(p)); }); (ST.P.vigasL || []).forEach(q => { if (!q._mov) vlPoly(q).concat([q.a, q.b]).forEach(p => pts.push(p)); });
+  if (ST.P.losa.on && !ST.P.losa._mov) losaPlanta(ST.P, ST.G, 0.05).forEach(z => z.forEach(p => pts.push(p)));
+  return pts;
+}
+// mueve un grupo de esquinas: si alguna cae cerca de una esquina de otro objeto, encaja justo ahí
+function encajeEsquinas(esq, radio){
+  const pts = ptsIman(); let best = null, bd = radio;
+  esq.forEach(e => pts.forEach(p => { const d = len(sub(p, e)); if (d < bd) { bd = d; best = sub(p, e); } }));
+  return best;
+}
+function iman(v, w, a){
+  const pts = ptsIman();
   let best = null, bd = 22 / v.k; pts.forEach(p => { const d = len(sub(p, w)); if (d < bd) { bd = d; best = p; } });
   if (best) return [best[0], best[1]];
   if (a) { const d = sub(w, a); if (Math.abs(d[0]) < Math.abs(d[1]) * 0.12) return [a[0], w[1]]; if (Math.abs(d[1]) < Math.abs(d[0]) * 0.12) return [w[0], a[1]]; }
@@ -1403,7 +1452,7 @@ function montar(root){
   let paso3 = 0.05;
   root.querySelectorAll('#pad3 [data-p]').forEach(b => b.onclick = () => { paso3 = +b.dataset.p / 100; root.querySelectorAll('#pad3 [data-p]').forEach(q => q.classList.toggle('on', q === b)); });
   root.querySelectorAll('#pad3 [data-m]').forEach(b => b.onclick = () => { const mv = objMovible(); if (!mv) return; const o = mv.o, d = b.dataset.m;
-    cambiar(() => { if (d === 'arr') o.fondo = r05(o.fondo + paso3); else if (d === 'aba') o.fondo = r05(o.fondo - paso3); else { const k = d === 'ade' ? 1 : -1; if (mv.t === 'l') moverRango(ST.P, ST.G, k * paso3); else o.x = r05(o.x + k * paso3); } }, { panel: false }); });
+    cambiar(() => { if (d === 'arr') o.fondo = r05(o.fondo + paso3); else if (d === 'aba') o.fondo = r05(o.fondo - paso3); else { const k = d === 'ade' ? 1 : -1; if (mv.t === 'l') { const ra = rangoLosa(ST.P, ST.G); moverRango(ST.P, ST.G, k * paso3); seguirRect(ST.P, ST.G, ra); } else o.x = r05(o.x + k * paso3); } }, { panel: false }); });
   root.querySelector('#b3Muros').onclick = e => { V.d3.muros = !V.d3.muros; e.currentTarget.classList.toggle('on', V.d3.muros); pedir(); };
   root.querySelectorAll('[data-lc]').forEach(b => b.onclick = () => cambiar(() => { ST.P.ladoCorte = b.dataset.lc; }));
   root.querySelector('#efCam').onchange = e => { agregarFotos([...e.target.files]); e.target.value = ''; };
@@ -1875,6 +1924,7 @@ function escribir(path, v){
     if (k[2] === 'paso') { const n = elDe(ST.G, v); if (n) vg.x = n.xr + Math.min(desp, Math.max(0, n.xb - n.xr)); return; }
     vg.x = g.xr + v; return;
   }
+  if (['losa.paso', 'losa.borde', 'losa.x0', 'losa.x1', 'losa.extra'].includes(path)) delete P.losa.rect;
   if (path === 'losa.libre') { P.losa.fondo = r05(libreLosa(P, ST.G).y + v); return; }
   // el borde (lado que da a la escalera) se mueve solo; la otra punta se queda
   const ponerBorde = b => { const r = rangoLosa(P, ST.G); if (P.losa.cubre === 'final') fijarRango(P, b, Math.max(r[1], b + 0.1)); else fijarRango(P, Math.min(r[0], b - 0.1), b); };
