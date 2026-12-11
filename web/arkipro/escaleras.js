@@ -71,7 +71,7 @@ function nueva(o){
 }
 function normalizar(P){
   P.els = (P.els || []).filter(e => e && ['p', 'd', 'f'].includes(e.t));
-  P.els.forEach(e => { if (!e.id) e.id = uid(); if (!(e.c >= 0)) e.c = 0.175; if (e.t === 'p' && !(e.h > 0)) e.h = 0.25; if (e.t === 'd') { if (!(e.l > 0)) e.l = P.ancho || 0.9; e.g = [0, 90, -90, 180, -180].includes(+e.g) ? +e.g : 0; } });
+  P.els.forEach(e => { if (!e.id) e.id = uid(); if (!(e.c >= 0)) e.c = 0.175; if (e.t === 'p' && !(e.h > 0)) e.h = 0.25; if (e.t === 'd') { if (!(e.l > 0)) e.l = P.ancho || 0.9; e.g = [0, 90, -90, 180, -180].includes(+e.g) ? +e.g : 0; e.pz = Math.max(1, Math.min(6, Math.round(+e.pz) || 1)); e.cs = Array.isArray(e.cs) ? e.cs.slice(0, e.pz - 1) : []; while (e.cs.length < e.pz - 1) e.cs.push(e.c); e.cs = e.cs.map(v => v > 0 ? v : e.c); } });
   // una sola llegada, al final
   const f = P.els.filter(e => e.t === 'f'); P.els = P.els.filter(e => e.t !== 'f'); P.els.push(f[0] || { id: uid(), t: 'f', c: 0.175 });
   if (!P.els.some(e => e.t === 'p' || e.t === 'd')) P.els.unshift({ id: uid(), t: 'p', c: 0.175, h: 0.25 });
@@ -97,10 +97,11 @@ function geo(P){
   P.els.forEach((e, i) => {
     const n = rot(d), y0 = y; y += e.c; nro++;
     const P0 = p, D0 = d, loc = (a, c) => add(add(P0, mul(D0, a)), mul(n, c));
-    const g = { i, id: e.id, t: e.t, e, y0, y1: y, xr: x, nro, p0: P0, d: D0, n, riser: [loc(0, -hw), loc(0, hw)] };
+    const g = { i, id: e.id, t: e.t, e, y0, y1: y, c: e.c, xr: x, nro, p0: P0, d: D0, n, riser: [loc(0, -hw), loc(0, hw)] };
     if (e.t === 'p' || (e.t === 'd' && !e.g)) {
       const l = e.t === 'p' ? e.h : e.l;
       g.xa = x; g.poly = [loc(0, -hw), loc(0, hw), loc(l, hw), loc(l, -hw)]; g.cen = loc(l / 2, 0); g.fin = loc(l, 0); g.largo = l;
+      if (e.t === 'd') g.partir = () => Array.from({ length: e.pz }, (_, j) => { const a0 = l * j / e.pz, a1 = l * (j + 1) / e.pz; return { poly: [loc(a0, -hw), loc(a0, hw), loc(a1, hw), loc(a1, -hw)], riser: [loc(a0, -hw), loc(a0, hw)] }; });
       pz.push({ x0: x, x1: x + l, p0: P0, d: D0 });
       S(1).push(loc(l, hw)); S(-1).push(loc(l, -hw));
       p = loc(l, 0); x += l;
@@ -109,12 +110,14 @@ function geo(P){
       g.xa = x; g.fin = loc(l, 0); g.largo = l; g.giro = e.g;
       if (Math.abs(e.g) === 90) {
         g.poly = [loc(0, -hw), loc(0, hw), loc(l, hw), loc(l, -hw)]; g.cen = loc(l / 2, 0);
+        { const O = loc(Math.max(0, l - w), t * hw), path = [loc(0, t * hw), loc(0, -t * hw), loc(l, -t * hw), loc(l, t * hw)]; g.partir = () => sectores(O, path, 1, 3, e.pz, g.riser); }
         S(s).push(loc(l, s * hw), loc(l, t * hw)); S(t).push(loc(Math.max(0, l - w), t * hw));
         pz.push({ x0: x, x1: x + l - hw, p0: P0, d: D0 }); pz.push({ x0: x + l - hw, x1: x + l, p0: loc(l - hw, 0), d: mul(n, t) });
         p = loc(l - hw, t * hw); d = mul(n, t); x += l;
       } else {
         const far = t * (1.5 * w + o), cs = [s * hw, far].sort((a, b) => a - b);
         g.poly = [loc(0, cs[0]), loc(0, cs[1]), loc(l, cs[1]), loc(l, cs[0])]; g.cen = loc(l / 2, t * (w + o) / 2); g.ancho2 = [cs[0], cs[1]];
+        { const O = loc(0, t * (hw + o / 2)), path = [loc(0, t * hw), loc(0, s * hw), loc(l, s * hw), loc(l, far), loc(0, far), loc(0, t * (hw + o))]; g.partir = () => sectores(O, path, 1, 4, e.pz, g.riser); }
         S(s).push(loc(l, s * hw), loc(l, far), loc(0, far));
         (t > 0 ? L : R).push([loc(0, t * (hw + o))]);
         pz.push({ x0: x, x1: x + l - hw, p0: P0, d: D0 });
@@ -124,9 +127,43 @@ function geo(P){
       }
     } else { g.xa = x; g.cen = P0; }
     g.xb = x;
-    els.push(g);
+    if (e.t === 'd' && e.pz > 1 && g.partir) {
+      // descanso con peldaños: cada parte es un escalón con su propio contrapaso
+      const partes = g.partir(), Ld = g.xb - g.xa;
+      partes.forEach((q, j) => {
+        if (j > 0) { y += e.cs[j - 1]; nro++; }
+        const cen = mul(q.poly.reduce((a, b) => add(a, b), [0, 0]), 1 / q.poly.length);
+        const gj = Object.assign({}, g, { parte: j, poly: q.poly, cen, riser: q.riser, xr: g.xa + Ld * j / e.pz, xa: g.xa + Ld * j / e.pz, xb: g.xa + Ld * (j + 1) / e.pz, y0: j ? els[els.length - 1].y1 : g.y0, y1: y, c: j ? e.cs[j - 1] : e.c, nro: j ? nro : g.nro });
+        delete gj.partir; els.push(gj);
+      });
+    } else { delete g.partir; els.push(g); }
   });
   return { els, pz, L, R, xEnd: x, yTop: y, pEnd: p, dEnd: d, w, hw, n0: P.n0 };
+}
+// parte un descanso que gira en k escalones en abanico desde el punto O (esquina interior)
+function sectores(O, path, iA, iB, k, riser0){
+  const ang = v => Math.atan2(v[1], v[0]), v0 = sub(path[iA], O), v1 = sub(path[iB], O);
+  let dA = ang(v1) - ang(v0); while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI;
+  const cortes = [];
+  for (let j = 1; j < k; j++) {
+    const a = ang(v0) + dA * j / k, r = [Math.cos(a), Math.sin(a)]; let best = null;
+    for (let q = 0; q < path.length - 1; q++) {
+      const A = path[q], e = sub(path[q + 1], A), den = r[0] * e[1] - r[1] * e[0]; if (Math.abs(den) < 1e-12) continue;
+      const w = sub(A, O), u = (w[0] * e[1] - w[1] * e[0]) / den, v = (w[0] * r[1] - w[1] * r[0]) / den;
+      if (u > 1e-6 && v >= -1e-9 && v <= 1 + 1e-9 && (!best || u < best.u)) best = { u, s: q, v: Math.max(0, Math.min(1, v)), p: add(O, mul(r, u)) };
+    }
+    cortes.push(best || { s: iA, v: 0, p: path[iA] });
+  }
+  cortes.sort((a, b) => a.s - b.s || a.v - b.v);
+  const pts = [{ s: 0, v: 0, p: path[0] }].concat(cortes, [{ s: path.length - 2, v: 1, p: path[path.length - 1] }]), out = [];
+  for (let j = 0; j < k; j++) {
+    const a = pts[j], b = pts[j + 1], poly = [O, a.p];
+    for (let q = a.s + 1; q <= b.s; q++) poly.push(path[q]);
+    poly.push(b.p);
+    const lim = []; poly.forEach(p => { if (!lim.length || len(sub(p, lim[lim.length - 1])) > 1e-6) lim.push(p); }); if (lim.length > 2 && len(sub(lim[0], lim[lim.length - 1])) < 1e-6) lim.pop();
+    out.push({ poly: lim, riser: j ? [O, a.p] : riser0 });
+  }
+  return out;
 }
 const elDe = (G, id) => G.els.find(g => g.id === id);
 // punto de la línea de huella a una distancia x del arranque
@@ -173,8 +210,9 @@ function losaInf(P, G){
   if (t <= 0) return null;
   const pl = [];
   for (let i = 0; i < E.length;) {
-    if (E[i].t === 'p') {
-      let j = i; while (j < E.length && E[j].t === 'p') j++;
+    const enRun = g => g.t === 'p' || g.parte != null;
+    if (enRun(E[i])) {
+      let j = i; while (j < E.length && enRun(E[j])) j++;
       const cs = []; for (let k = i; k <= Math.min(j, E.length - 1); k++) cs.push([E[k].xr, E[k].y0]);
       const a = cs[0], b = cs[cs.length - 1], m = b[0] - a[0] > 1e-6 ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
       let bb = Infinity; cs.forEach(c => { bb = Math.min(bb, c[1] - m * c[0]); });
@@ -216,12 +254,12 @@ function libreLosa(P, G){ const r = rangoLosa(P, G), s = supEn(G, Math.max(0, r[
 
 /* ===================== REVISIÓN (observaciones) ===================== */
 function revisar(P, G){
-  const obs = [], ps = G.els.filter(g => g.t === 'p'), cps = G.els.map(g => g.e.c);
+  const obs = [], ps = G.els.filter(g => g.t === 'p'), cps = G.els.map(g => g.c);
   if (cps.length) {
     const mn = Math.min(...cps), mx = Math.max(...cps);
     if (mx - mn >= 0.01) obs.push({ n: 'alerta', t: `Los contrapasos varían de ${cm(mn)} a ${cm(mx)} cm (diferencia ${cm(mx - mn)} cm).` });
   }
-  const altos = G.els.filter(g => g.e.c > 0.18).map(g => g.nro), cortos = ps.filter(g => g.e.h < 0.25).map(g => g.nro);
+  const altos = G.els.filter(g => g.c > 0.18).map(g => g.nro), cortos = ps.filter(g => g.e.h < 0.25).map(g => g.nro);
   const fuera = ps.filter(g => { const b = 2 * g.e.c + g.e.h; return b < 0.60 || b > 0.64; }).map(g => g.nro);
   if (altos.length) obs.push({ n: 'alerta', t: `Contrapaso mayor a 18 cm en: ${lista(altos)}.` });
   if (cortos.length) obs.push({ n: 'alerta', t: `Paso menor a 25 cm en: ${lista(cortos)}.` });
@@ -235,7 +273,7 @@ function revisar(P, G){
 function lista(a){ if (a.length > 8) return 'pasos ' + a.slice(0, 8).join(', ') + '… (' + a.length + ')'; return (a.length > 1 ? 'pasos ' : 'paso ') + a.join(', '); }
 function resumen(P, G){
   const nCP = G.els.length, nP = G.els.filter(g => g.t === 'p').length, nD = G.els.filter(g => g.t === 'd').length;
-  const cps = G.els.map(g => g.e.c), prom = cps.reduce((a, b) => a + b, 0) / (cps.length || 1);
+  const cps = G.els.map(g => g.c), prom = cps.reduce((a, b) => a + b, 0) / (cps.length || 1);
   return { nCP, nP, nD, alto: G.yTop - P.n0, des: G.xEnd, prom };
 }
 
@@ -408,7 +446,7 @@ function dibPlanta(x, T, o){
   G.els.forEach(g => { if (g.t !== 'p' || !g.cen || g.largo * T.k < T.fs * 0.95) return; D.tx(String(g.nro), sub(g.cen, mul(g.n, G.hw * 0.5)), { s: 0.78, w: 650, c: GRIS }); });
   // niveles
   { const d0 = G.pz[0] ? G.pz[0].d : [0, 1], eD = P.muros.der.on ? P.muros.der.e : 0; marcaNivel(x, T, D, add(enX(G, 0).p, add(mul(d0, -0.30), mul(rot(d0), -(hw + eD + 0.95)))), 'NPT ' + nivelTxt(P.n0)); }
-  G.els.forEach(g => { if (g.t !== 'd') return; const t = 'DESCANSO  NPT ' + nivelTxt(g.y1), cab = D.ancho(t, 0.8) < Math.max(G.w, g.largo) * T.k; D.tx(cab ? t : nivelTxt(g.y1), g.cen, { s: 0.8, w: 700, fondo: 'rgba(247,245,239,.85)' }); });
+  G.els.forEach(g => { if (g.t !== 'd') return; if (g.parte != null) { D.tx(nivelTxt(g.y1), g.cen, { s: 0.72, w: 700, fondo: 'rgba(247,245,239,.85)' }); return; } const t = 'DESCANSO  NPT ' + nivelTxt(g.y1), cab = D.ancho(t, 0.8) < Math.max(G.w, g.largo) * T.k; D.tx(cab ? t : nivelTxt(g.y1), g.cen, { s: 0.8, w: 700, fondo: 'rgba(247,245,239,.85)' }); });
   D.tx('LLEGA  NPT ' + nivelTxt(G.yTop), add(G.pEnd, mul(G.dEnd, 0.62)), { s: 0.85, w: 750, fondo: 'rgba(255,255,255,.85)' });
   // cotas
   if (o.cotas !== false) cotasPlanta(x, T, D);
@@ -428,13 +466,17 @@ function cotasPlanta(x, T, D){
     const g = E[i];
     if (g.t === 'p') {
       let j = i; while (j < E.length && E[j].t === 'p') j++;
-      const off = -(eD + 0.25);
-      for (let k = i; k < j; k++) { const q = E[k], A = sub(q.p0, mul(q.n, hw)), B = add(A, mul(q.d, q.e.h)); cota(x, T, D, A, B, off, cm(q.e.h), { s: 0.85 }); }
-      const A = sub(g.p0, mul(g.n, hw)), last = E[j - 1], B = add(sub(last.p0, mul(last.n, hw)), mul(last.d, last.e.h));
-      cota(x, T, D, A, B, off - 0.34, m2(E.slice(i, j).reduce((a, q) => a + q.e.h, 0)), { w: 750, c: INK, forzar: true });
+      // las cotas van por el lado de afuera del giro más cercano
+      const giroDe = k => k >= 0 && k < E.length && E[k].t === 'd' && E[k].giro ? Math.sign(E[k].giro) : 0;
+      let gAnt = 0; for (let k = i - 1; k >= 0 && !gAnt; k--) gAnt = giroDe(k);
+      let gSig = 0; for (let k = j; k < E.length && !gSig; k++) gSig = giroDe(k);
+      const lado = -(gAnt || gSig || 1), eL = lado > 0 ? eI : eD, off = lado * (eL + 0.25);
+      for (let k = i; k < j; k++) { const q = E[k], A = add(q.p0, mul(q.n, lado * hw)), B = add(A, mul(q.d, q.e.h)); cota(x, T, D, A, B, off, cm(q.e.h), { s: 0.85 }); }
+      const A = add(g.p0, mul(g.n, lado * hw)), last = E[j - 1], B = add(add(last.p0, mul(last.n, lado * hw)), mul(last.d, last.e.h));
+      cota(x, T, D, A, B, off + lado * 0.34, m2(E.slice(i, j).reduce((a, q) => a + q.e.h, 0)), { w: 750, c: INK, forzar: true });
       i = j;
     } else {
-      if (g.t === 'd') {
+      if (g.t === 'd' && !(g.parte > 0)) {
         const t = Math.sign(g.giro || 0), s = g.giro ? -t : -1, e = s > 0 ? eI : eD;
         const A = add(g.p0, mul(g.n, s * (g.ancho2 ? (s > 0 ? g.ancho2[1] : -g.ancho2[0]) : hw))), B = add(A, mul(g.d, g.largo));
         cota(x, T, D, A, B, s * (e + 0.25), m2(g.largo), { w: 750, c: INK, forzar: true });
@@ -496,7 +538,7 @@ function dibCorte(x, T, o){
     D.pl([[xe, yt], [xe + 0.6, yt], [xe + 0.6, yt - eL], [xe, yt - eL]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6 * u; x.stroke();
   }
   // seleccionado
-  if (o.ui && ST.sel && ST.sel.t === 'e') { const g = elDe(G, ST.sel.id); if (g) { x.strokeStyle = ACC; x.lineWidth = 4.5 * u; x.lineJoin = 'round'; D.pl(g.xb > g.xr ? [[g.xr, g.y0], [g.xr, g.y1], [g.xb, g.y1]] : [[g.xr, g.y0], [g.xr, g.y1], [g.xr + 0.25, g.y1]]); x.stroke(); x.lineJoin = 'miter'; } }
+  if (o.ui && ST.sel && ST.sel.t === 'e') G.els.filter(q => q.id === ST.sel.id).forEach(g => { { x.strokeStyle = ACC; x.lineWidth = 4.5 * u; x.lineJoin = 'round'; D.pl(g.xb > g.xr ? [[g.xr, g.y0], [g.xr, g.y1], [g.xb, g.y1]] : [[g.xr, g.y0], [g.xr, g.y1], [g.xr + 0.25, g.y1]]); x.stroke(); x.lineJoin = 'miter'; } });
   // losa superior
   if (P.losa.on) {
     const r = rangoLosa(P, G), sel = o.ui && ST.sel && ST.sel.t === 'l';
@@ -530,7 +572,7 @@ function dibCorte(x, T, o){
   if (o.cotas !== false) {
     G.els.forEach(g => { if (g.xb > g.xa) cota(x, T, D, [g.xa, n0], [g.xb, n0], -0.32, g.t === 'p' ? cm(g.e.h) : m2(g.xb - g.xa), { w: g.t === 'd' ? 750 : 600, s: g.t === 'p' ? 0.85 : 0.92 }); });
     cota(x, T, D, [0, n0], [xe, n0], -0.68, m2(xe), { c: INK, w: 750, forzar: true });
-    G.els.forEach(g => cota(x, T, D, [xe + 0.6, g.y0], [xe + 0.6, g.y1], -0.30, cm(g.e.c), { s: 0.8 }));
+    G.els.forEach(g => cota(x, T, D, [xe + 0.6, g.y0], [xe + 0.6, g.y1], -0.30, cm(g.c), { s: 0.8 }));
     cota(x, T, D, [xe + 0.6, n0], [xe + 0.6, yt], -0.70, m2(yt - n0), { c: INK, w: 750, forzar: true });
   }
   // niveles
@@ -593,7 +635,7 @@ function escena(){
   });
   if (P.baranda.on) {
     const s = lados(P.baranda.lado), a = P.baranda.alto, rail = [];
-    G.els.forEach(g => { const pa = add(g.riser[s > 0 ? 1 : 0], mul(g.n, -s * 0.05)); rail.push(W3(pa, g.y1 + a)); L.push([W3(pa, g.y1), W3(pa, g.y1 + a)]); if (g.t === 'd' && g.poly) { const e = add(g.fin || pa, mul(g.n, s * (G.hw - 0.05))); rail.push(W3(e, g.y1 + a)); } });
+    G.els.forEach(g => { if (g.parte > 0) return; const pa = add(g.riser[s > 0 ? 1 : 0], mul(g.n, -s * 0.05)); rail.push(W3(pa, g.y1 + a)); L.push([W3(pa, g.y1), W3(pa, g.y1 + a)]); if (g.t === 'd' && g.poly) { const e = add(g.fin || pa, mul(g.n, s * (G.hw - 0.05))); rail.push(W3(e, g.y1 + a)); } });
     for (let i = 0; i < rail.length - 1; i++) L.push([rail[i], rail[i + 1]]);
   }
   return { F, L };
@@ -706,7 +748,7 @@ function preparar2D(k){
           if (k === 'planta') { const L = r05(Math.max(0.05, dot(sub(w, g.p0), g.d))); if (e.t === 'p') e.h = Math.min(1.5, L); else e.l = Math.min(8, Math.max(0.3, L)); v.drag = { sx: q[0], sy: q[1], etq: e.t === 'p' ? 'Paso ' + cm(e.h) + ' cm' : 'Largo ' + m2(e.l) + ' m' }; }
           else {
             const c = r05(Math.min(0.6, Math.max(0.01, w[1] - g.y0)));
-            if (e.t !== 'f') { const L = r05(Math.max(0.05, w[0] - g.xa)); if (e.t === 'p') e.h = Math.min(1.5, L); else if (!e.g) e.l = Math.min(8, Math.max(0.3, L)); }
+            if (e.t !== 'f') { const L = r05(Math.max(0.05, w[0] - g.xa)); if (e.t === 'p') e.h = Math.min(1.5, L); else if (!e.g && !(e.pz > 1)) e.l = Math.min(8, Math.max(0.3, L)); }
             e.c = c; v.drag = { sx: q[0], sy: q[1], etq: 'CP ' + cm(e.c) + (e.t === 'p' ? '  ·  P ' + cm(e.h) : e.t === 'd' ? '  ·  ' + m2(e.l) + ' m' : '') };
           }
           recalcular(); refrescarPanel();
@@ -996,7 +1038,7 @@ function cerrarEscalera(){ if (ST.P) { clearTimeout(tGuardar); ST.P.mod = Date.n
 /* ---------- panel de la derecha ---------- */
 function opcionesRef(sel){
   const P = ST.P, G = ST.G, o = [['g', 'General (sin ubicar)']];
-  G.els.forEach(g => o.push(['e:' + g.id, g.t === 'p' ? `Paso ${g.nro}` : g.t === 'd' ? `Descanso (contrapaso ${g.nro})` : 'Llegada']));
+  G.els.forEach(g => g.parte > 0 || o.push(['e:' + g.id, g.t === 'p' ? `Paso ${g.nro}` : g.t === 'd' ? `Descanso (contrapaso ${g.nro})` : 'Llegada']));
   P.vigas.forEach((v, i) => o.push(['v:' + v.id, 'Viga V-' + (i + 1)]));
   o.push(['m:izq', 'Muro izquierdo'], ['m:der', 'Muro derecho'], ['l', 'Losa superior'], ['b', 'Baranda']);
   return o.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${escH(t)}</option>`).join('');
@@ -1015,16 +1057,19 @@ function panel(){
       <div class="res" id="eRes"></div>
       <h4>Paso por paso <span style="text-transform:none;letter-spacing:0">de abajo hacia arriba</span></h4>
       <table class="ep-tab"><thead><tr><th>N°</th><th></th><th>Contrap. cm</th><th>Paso cm</th><th></th></tr></thead><tbody>`;
-    G.els.forEach((g, i) => {
+    G.els.forEach(g => {
+      if (g.parte > 0) return; const i = g.i;
       const s = ST.sel && ST.sel.t === 'e' && ST.sel.id === g.id ? ' sel' : '';
       if (g.t === 'p') h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Paso</td><td>${inp(`els.${i}.c`, 'cm')}</td><td>${inp(`els.${i}.h`, 'cm')}</td><td><button class="xx" data-quitar="${g.id}" aria-label="Quitar">×</button></td></tr>`;
       else if (g.t === 'd') h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Des&shy;canso</td><td>${inp(`els.${i}.c`, 'cm')}</td><td>${inp(`els.${i}.l`, 'm', ' title="Largo del descanso (m)"')}</td><td><button class="xx" data-quitar="${g.id}" aria-label="Quitar">×</button></td></tr>
-        <tr class="sub"><td></td><td colspan="3"><select data-b="els.${i}.g" data-u="n"><option value="0">Sigue recto (largo en m)</option><option value="90">Gira a la izquierda (L)</option><option value="-90">Gira a la derecha (L)</option><option value="180">Da la vuelta a la izquierda (U)</option><option value="-180">Da la vuelta a la derecha (U)</option></select></td><td></td></tr>`;
+        <tr class="sub"><td></td><td colspan="3"><select data-b="els.${i}.g" data-u="n"><option value="0">Sigue recto (largo en m)</option><option value="90">Gira a la izquierda (L)</option><option value="-90">Gira a la derecha (L)</option><option value="180">Da la vuelta a la izquierda (U)</option><option value="-180">Da la vuelta a la derecha (U)</option></select></td><td></td></tr>
+        <tr class="sub"><td></td><td colspan="3"><select data-b="els.${i}.pz" data-u="n"><option value="1">Descanso plano</option><option value="2">Con 1 peldaño dentro</option><option value="3">Con 2 peldaños dentro</option><option value="4">Con 3 peldaños dentro</option><option value="5">Con 4 peldaños dentro</option><option value="6">Con 5 peldaños dentro</option></select></td><td></td></tr>
+        ${(g.e.cs || []).map((c, j) => `<tr class="sub"><td class="nn" style="font-size:12px;color:var(--tx3)">${g.nro + j + 1}</td><td class="tp" style="cursor:default">Peldaño</td><td>${inp(`els.${i}.cs.${j}`, 'cm')}</td><td style="font-size:11px;color:var(--tx3);padding-left:6px">${g.giro ? 'en abanico' : 'a lo largo'}</td><td></td></tr>`).join('')}`;
       else h += `<tr class="fila${s}" data-fila="${g.id}"><td class="nn">${g.nro}</td><td class="tp">Llegada</td><td>${inp(`els.${i}.c`, 'cm')}</td><td style="font-size:11.5px;color:var(--tx3);padding-left:6px">piso de arriba</td><td></td></tr>`;
     });
     h += `</tbody></table>
       <div class="ep-btns"><button class="ep-b pri" data-acc="paso">+ Paso</button><button class="ep-b" data-acc="varios">+ Varios pasos</button><button class="ep-b" data-acc="desc">+ Descanso</button><button class="ep-b" data-acc="igualar">Igualar…</button></div>
-      <p class="nota">Toca un paso en la planta, el corte o el 3D para marcarlo. Arrastra el círculo celeste para cambiar su medida (en el corte cambias contrapaso y paso a la vez). Los nuevos pasos se agregan después del marcado.</p>
+      <p class="nota">Si el descanso tiene un escalón dentro, elige «Con 1 peldaño dentro» debajo del descanso: en L o U se parte en abanico desde la esquina interior; si es recto, a lo largo. Toca un paso en la planta, el corte o el 3D para marcarlo. Arrastra el círculo celeste para cambiar su medida (en el corte cambias contrapaso y paso a la vez). Los nuevos pasos se agregan después del marcado.</p>
       <h4>Observaciones</h4><ul class="obs" id="eObs"></ul>`;
   } else if (ST.tab === 'ent') {
     const sv = ST.sel && ST.sel.t === 'v' ? ST.sel.id : null;
@@ -1035,7 +1080,7 @@ function panel(){
     if (!P.vigas.length) h += `<p class="nota">Si pasa una viga sobre la escalera, agrégala: marca sobre qué paso está y mide la altura libre desde ese paso hasta el fondo de la viga.</p>`;
     P.vigas.forEach((v, i) => {
       h += `<div class="tar${sv === v.id ? ' sel' : ''}" data-viga="${v.id}"><div class="cab"><span>V-${i + 1}</span><button class="xx" data-quitarv="${v.id}" style="width:30px;height:30px;color:var(--tx3);font-size:18px">×</button></div>
-        <div class="ep-g"><label class="f">Sobre el paso<select data-b="vigas.${i}.paso" data-u="n">${G.els.map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><label class="f">Desde su borde (m)${inp(`vigas.${i}.desp`, 'm')}</label>
+        <div class="ep-g"><label class="f">Sobre el paso<select data-b="vigas.${i}.paso" data-u="n">${G.els.filter(g => !(g.parte > 0)).map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><label class="f">Desde su borde (m)${inp(`vigas.${i}.desp`, 'm')}</label>
         <label class="f">Altura libre (m)${inp(`vigas.${i}.libre`, 'm')}</label><label class="f">Fondo de viga (NPT)${inp(`vigas.${i}.fondo`, 'm')}</label>
         <label class="f">Ancho b (cm)${inp(`vigas.${i}.b`, 'cm')}</label><label class="f">Peralte h (cm)${inp(`vigas.${i}.h`, 'cm')}</label></div></div>`;
     });
@@ -1099,7 +1144,7 @@ function escribir(path, v){
 }
 const RANGOS = { c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
 function aplicar(el, fin){
-  const u = el.dataset.u, path = el.dataset.b, k = path.split('.').pop();
+  const u = el.dataset.u, path = el.dataset.b, k = /\.cs\.\d+$/.test(path) ? 'c' : path.split('.').pop();
   let v;
   if (u === 'chk') v = el.checked;
   else if (u === 't' || u === 's') v = el.value;
@@ -1118,11 +1163,12 @@ function aplicar(el, fin){
   if (path === 'losa.on' && v && !ST.P.losa.on && !(ST.P.losa.fondo > ST.P.n0 + 0.5)) { ST.P.losa.fondo = r05(ST.G.yTop - (ST.P.losa.e || 0.2)); ST.P.losa.borde = r05(Math.max(0.6, ST.G.xEnd * 0.4)); }
   if (u === 't') { escribir(path, v); if (path === 'nombre') titulo(v || 'Escalera'); guardar(); return; }
   if (!fin && (u === 'chk' || u === 'n' || u === 's')) return;
-  const estructural = u === 'chk' || path.endsWith('.g') || path === 'losa.on';
+  const estructural = u === 'chk' || path.endsWith('.g') || path.endsWith('.pz') || path === 'losa.on';
   if (fin) cambiar(() => escribir(path, v), { snap: ST.snap || foto(), panel: estructural });
   else { escribir(path, v); normalizar(ST.P); recalcular(); refrescarPanel(el); }
   if (fin) ST.snap = foto();
 }
+const G_c = g => Math.max(...ST.G.els.filter(q => q.id === g.id).map(q => q.c));
 function refrescarPanel(activo){
   const c = ST.root && ST.root.querySelector('#ePanel'); if (!c || !ST.P) return;
   c.querySelectorAll('[data-b]').forEach(el => {
@@ -1138,7 +1184,7 @@ function refrescarPanel(activo){
   if (r) { const s = resumen(ST.P, ST.G); r.innerHTML = `<b>${s.nCP} contrapasos</b> · sube <b>${m2(s.alto)} m</b> (de ${nivelTxt(ST.P.n0)} a ${nivelTxt(ST.G.yTop)})<br>Recorrido ${m2(s.des)} m · contrapaso promedio ${cm(s.prom)} cm`; }
   const o = c.querySelector('#eObs');
   if (o) o.innerHTML = revisar(ST.P, ST.G).map(q => `<li class="${q.n}">${escH(q.t)}</li>`).join('');
-  c.querySelectorAll('[data-fila]').forEach(f => { const g = elDe(ST.G, f.dataset.fila); f.classList.toggle('mal', !!g && (g.e.c > 0.18 || (g.t === 'p' && g.e.h < 0.25))); });
+  c.querySelectorAll('[data-fila]').forEach(f => { const g = elDe(ST.G, f.dataset.fila); f.classList.toggle('mal', !!g && (G_c(g) > 0.18 || (g.t === 'p' && g.e.h < 0.25))); });
 }
 function nuevoElemento(t){
   const P = ST.P, s = ST.sel && ST.sel.t === 'e' ? P.els.findIndex(e => e.id === ST.sel.id) : -1;
@@ -1382,10 +1428,10 @@ async function informe(){
       { const r = [176, 12, 82, 140], c = document.createElement('canvas'); c.width = Math.round(mm(r[2])); c.height = Math.round(mm(r[3] - 10)); dib3D(c.getContext('2d'), c.width, c.height, (V.d3 && V.d3.cam) || camaraInicial(), { u: 2.2, fondo: '#ffffff' }); x.drawImage(c, mm(r[0]), mm(r[1])); tituloVista(x, 'VISTA 3D', '', r); }
       // cuadro de pasos
       { let y = 18; const x0 = 264; texto(x, 'CUADRO DE PASOS', x0, y, 3.4, 800); y += 6;
-        const filas = G.els.map(g => [String(g.nro), g.t === 'p' ? 'Paso' : g.t === 'd' ? 'Descanso' + (g.giro ? (g.giro > 0 ? ' izq.' : ' der.') : '') : 'Llegada', cm(g.e.c), g.t === 'p' ? cm(g.e.h) : g.t === 'd' ? m2(g.largo) + ' m' : '—', g.t === 'p' ? cm(2 * g.e.c + g.e.h) : '', nivelTxt(g.y1)]);
+        const filas = G.els.map(g => [String(g.nro), g.t === 'p' ? 'Paso' : g.t === 'd' ? (g.parte > 0 ? '  peldaño desc.' : 'Descanso' + (g.giro ? (g.giro > 0 ? ' izq.' : ' der.') : '')) : 'Llegada', cm(g.c), g.t === 'p' ? cm(g.e.h) : g.t === 'd' ? (g.parte > 0 ? '—' : m2(g.largo) + ' m') : '—', g.t === 'p' ? cm(2 * g.e.c + g.e.h) : '', nivelTxt(g.y1)]);
         const dosCol = filas.length > 26, porCol = dosCol ? Math.ceil(filas.length / 2) : filas.length, ws = [7, 17, 11, 12, 9, 13], cab = ['N°', 'Tipo', 'CP cm', 'P cm', '2CP+P', 'Nivel'];
         const tabla = (fs, xx, yy) => { let cx = xx; cab.forEach((c, i) => { texto(x, c, cx, yy, 2.3, 700, '#666'); cx += ws[i]; }); yy += 1.5; x.strokeStyle = INK; x.lineWidth = mm(0.25); x.beginPath(); x.moveTo(mm(xx), mm(yy)); x.lineTo(mm(xx + 69), mm(yy)); x.stroke(); yy += 4;
-          fs.forEach(f => { let cx = xx; const g = G.els[+f[0] - 1], mal = g && (g.e.c > 0.18 || (g.t === 'p' && g.e.h < 0.25)); f.forEach((c, i) => { texto(x, c, cx, yy, 2.5, i === 0 ? 700 : 400, i > 1 && i < 4 && mal ? '#C0392B' : INK); cx += ws[i]; }); yy += 4.2; }); return yy; };
+          fs.forEach(f => { let cx = xx; const g = G.els[+f[0] - 1], mal = g && (g.c > 0.18 || (g.t === 'p' && g.e.h < 0.25)); f.forEach((c, i) => { texto(x, c, cx, yy, 2.5, i === 0 ? 700 : 400, i > 1 && i < 4 && mal ? '#C0392B' : INK); cx += ws[i]; }); yy += 4.2; }); return yy; };
         let yf;
         if (!dosCol) yf = tabla(filas, x0, y); else { const y1 = tabla(filas.slice(0, porCol), x0, y); x.save(); const y2 = tabla(filas.slice(porCol), x0, y1 + 3); x.restore(); yf = y2; }
         y = Math.max(yf, y) + 3;
