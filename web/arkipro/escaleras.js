@@ -1589,6 +1589,20 @@ window.ArkiEsc = {
   ocultar(){ ST.visible = false; if (ST.P) { clearTimeout(tGuardar); BD.poner(ST.P).catch(() => {}); } },
   barra, exportar, imagen,
   lista: async () => (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod).map(P => { const r = resumen(P, geo(P)); return { id: P.id, nombre: P.nombre, mod: P.mod, nCP: r.nCP, alto: r.alto, lugar: P.datos.lugar, abierta: !!ST.P && ST.P.id === P.id }; }),
+  // fotos de todas las escaleras (y de sus notas) para ponerlas en Láminas
+  fotos: async () => {
+    const L = (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod), out = [];
+    for (const P of L) {
+      const fs = [];
+      await conProyecto(P, () => {
+        P.notas.slice().sort((a, b) => a.n - b.n).forEach(q => { if (q.foto && q.th) fs.push({ id: q.foto, th: q.th, tit: ('Nota ' + q.n + (q.texto ? ': ' + q.texto : '')).slice(0, 60) }); });
+        P.fotos.forEach((f, i) => fs.push({ id: f.id, th: f.th, tit: ('Foto ' + (i + 1) + ' · ' + nomRef(f.ref) + (f.nota ? ': ' + f.nota : '')).slice(0, 60) }));
+      });
+      if (fs.length) out.push({ id: P.id, nombre: P.nombre, fotos: fs });
+    }
+    return out;
+  },
+  fotoData: async id => { try { const r = await BD.foto(id); return r ? r.data : null; } catch (e) { return null; } },
   dxfTexto: async id => { if (id && (!ST.P || ST.P.id !== id)) { const P = (await BD.todas()).find(p => p.id === id); return P ? conProyecto(normalizar(P), () => dxf()) : null; } return ST.P ? dxf() : null; },
   abierta: () => !!ST.P,
   _st: ST, _v: V // para pruebas
