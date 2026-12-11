@@ -4,7 +4,7 @@ const BASE = ['./', 'index.html', 'estilos.css?v=__PD_VERSION__', 'texturas.js?v
 // se guardan aparte (sin frenar la instalación) para abrir PDF de fondo sin internet
 const EXTRA = ['lib/pdf.min.js', 'lib/pdf.worker.min.js'];
 // ArkiPro (y su levantamiento de escaleras) también queda guardado para abrir sin internet
-const ARKIPRO = ['arkipro/', 'arkipro/index.html', 'arkipro/escaleras.js', 'arkipro/manifest.json', 'arkipro/icono.png', 'arkipro/icono-192.png', 'oxen-auth.js'];
+const ARKIPRO = ['arkipro/', 'arkipro/index.html', 'arkipro/escaleras.js?v=__PD_VERSION__', 'arkipro/manifest.json', 'arkipro/icono.png', 'arkipro/icono-192.png', 'oxen-auth.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(BASE).then(() => Promise.all([c.addAll(EXTRA).catch(() => {}), c.addAll(ARKIPRO).catch(() => {})]))).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('oxen-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

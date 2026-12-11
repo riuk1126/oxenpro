@@ -395,7 +395,7 @@ body.zurdo .psol{right:auto;left:76px}
 <div class="tip" id="tip"></div>
 
 <script src="../oxen-auth.js"></script>
-<script src="escaleras.js"></script>
+<script src="escaleras.js?v=__PD_VERSION__"></script>
 <script>
 (function(){
 'use strict';
@@ -1117,10 +1117,13 @@ async function ponerEscalera(id, tipo){
     Object.assign(v, { img: info.img, mPorPx: info.mPorPx, caja: null, cotas: false, fuente: { escalera: id, tipo }, esc: info.mPorPx ? 'auto' : '', tit: info.tit });
     if (info.mPorPx) { const im = await leerImg(v.img), u = ubicar(Object.assign({}, v, { esc: '1:50' }), marcoLamina(actual).rects[vpSel], im); if (!u.grande) v.esc = '1:50'; }
     await guardarLamina(); pintarLamina(); aviso(info.tit + ' puesta en el recuadro ' + (vpSel + 1));
-  } catch (e) { console.error(e); aviso('No se pudo poner la escalera'); }
+  } catch (e) { console.error(e); aviso('No se pudo poner la escalera: ' + (e && e.message || e)); }
 }
 $('tEsc').onclick = async () => {
-  const L = window.ArkiEsc ? await window.ArkiEsc.lista() : [];
+  // si quedó guardada una versión vieja del módulo de escaleras, se recarga la app para traer la nueva
+  if (!window.ArkiEsc || typeof window.ArkiEsc.lista !== 'function') { aviso('Actualizando ArkiPro…'); return setTimeout(() => location.reload(), 800); }
+  let L = [];
+  try { L = await window.ArkiEsc.lista(); } catch (e) { console.error(e); return aviso('No se pudieron leer las escaleras: ' + (e && e.message || e)); }
   if (!L.length) { aviso('Todavía no hay escaleras: créala en el modo Escalera'); return ir('esc'); }
   const velo = document.createElement('div'); velo.className = 'velo';
   velo.innerHTML = `<div class="dlgm" role="dialog"><h3>Poner una escalera en el recuadro ${vpSel + 1}</h3><p>Planta y corte salen a escala real (1:50 si entran). Toca la vista que quieres.</p>

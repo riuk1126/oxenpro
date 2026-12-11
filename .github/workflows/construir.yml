@@ -32,7 +32,7 @@ jobs:
         run: |
           V="$(node -p "require('./package.json').version")-$(git rev-parse --short HEAD)"
           rm -rf site && cp -r web site
-          sed -i "s/__PD_VERSION__/$V/g" site/index.html site/sw.js
+          sed -i "s/__PD_VERSION__/$V/g" site/index.html site/sw.js site/arkipro/index.html
           APK=$(node -p "require('./movil/package.json').version")
           echo "{\"version\":\"$V\",\"apk\":\"$APK\"}" > site/version.json
           cat site/version.json
