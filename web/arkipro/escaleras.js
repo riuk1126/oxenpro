@@ -819,12 +819,23 @@ function dibCorteT(x, T, o, k){
   const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, xc = xCorte(G, k), e = enX(G, xc), c = e.p, d = e.d, n = rot(d), hw = G.hw, H = (t, y) => [-t, y];
   if (o.ui) { V.corte.manija = null; V.corte.mover = null; V.corte.puntas = []; V.corte.vigas = []; V.corte.losa = null; }
   const caja = cajaCorteT(P, G, k);
-  // lo que está más allá del corte (en vista, gris claro): escalones y objetos
-  G.els.forEach(g => { if (!g.poly) return; const r = cortarPoly(g.poly, c, d, n); if (r.corta || r.aMin <= 0 || r.aMin > 10) return;
-    D.pl([H(r.t[0], g.y0), H(r.t[1], g.y0), H(r.t[1], g.y1), H(r.t[0], g.y1)], true); x.fillStyle = '#F4F3EE'; x.fill(); x.strokeStyle = '#B3B9BD'; x.lineWidth = 0.8 * u; x.stroke(); });
+  // lo que está más allá del corte (en vista): primero lo del fondo (muros, vigas, losa), luego los escalones encima
   const objs = objetosCorte(P, G);
   objs.forEach(ob => { const r = cortarPoly(ob.poly, c, d, n); if (r.corta || r.aMin <= 0 || r.aMin > 10) return;
-    D.pl([H(r.t[0], ob.y0), H(r.t[1], ob.y0), H(r.t[1], ob.y1), H(r.t[0], ob.y1)], true); x.fillStyle = 'rgba(226,230,232,.85)'; x.fill(); x.strokeStyle = '#9AA1A6'; x.lineWidth = 0.8 * u; x.stroke(); });
+    D.pl([H(r.t[0], ob.y0), H(r.t[1], ob.y0), H(r.t[1], ob.y1), H(r.t[0], ob.y1)], true); x.fillStyle = '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); });
+  // escalones que se ven más allá: cada contrapaso es una franja; la línea de arriba es la nariz del paso
+  const vistos = G.els.filter(g => { if (!g.poly) return false; const r = cortarPoly(g.poly, c, d, n); return !r.corta && r.aMin > 0 && r.aMin < 10; });
+  vistos.forEach(g => { const r = cortarPoly(g.poly, c, d, n);
+    const a = Math.min(r.t[0], r.t[1]), b = Math.max(r.t[0], r.t[1]);
+    D.pl([H(a, g.y0), H(b, g.y0), H(b, g.y1), H(a, g.y1)], true); x.fillStyle = g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill();
+    x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 1.3 * u; D.ln(H(a, g.y1), H(b, g.y1));
+    if ((g.y1 - g.y0) * T.k > 9 && g.nro) D.tx(String(g.nro), [-(a + b) / 2, (g.y0 + g.y1) / 2], { s: 0.62, w: 700, c: '#7A848A' }); });
+  // piso de llegada (al fondo)
+  { const aL = dot(sub(G.pEnd, c), d); if (aL > 0) { const eL = P.losa.e || 0.2, bL = hw + 0.15;
+    D.pl([H(-bL, G.yTop - eL), H(bL, G.yTop - eL), H(bL, G.yTop), H(-bL, G.yTop)], true); x.fillStyle = '#E6E3DA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 1.3 * u; D.ln(H(-bL, G.yTop), H(bL, G.yTop));
+    marcaNivel(x, T, D, [-(-hw) + 0.15, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); } }
   // piso
   x.fillStyle = trama(x, 'tierra', u); D.pl([H(-caja[2] - 0.3, P.n0), H(-caja[0] + 0.3, P.n0), H(-caja[0] + 0.3, P.n0 - 0.10), H(-caja[2] - 0.3, P.n0 - 0.10)].map(q => [q[0], q[1]]), true); x.fill();
   x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([caja[0], P.n0], [caja[2], P.n0]);
@@ -862,7 +873,7 @@ function marcasCorte(x, T, D, o){
   x.save(); x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.lineWidth = 1.1 * u;
   // A-A: por el eje de la escalera; las flechas miran al muro que se ve
   const sA = lados(P.ladoCorte), onA = P.corteVer === 'A';
-  const p0 = enX(G, -0.5), p1 = enX(G, G.xEnd + 0.5), cad = [p0.p].concat(G.pz.map(q => q.p0).slice(1), [G.pEnd, p1.p]);
+  const p0 = enX(G, -0.5), p1 = enX(G, G.xEnd + 1.0), cad = [p0.p].concat(G.pz.map(q => q.p0).slice(1), [G.pEnd, p1.p]);
   x.strokeStyle = onA ? ACC : '#5E676D'; D.pl(cad); x.stroke(); x.setLineDash([]);
   flecha(add(p0.p, mul(rot(p0.d), 0)), mul(rot(p0.d), sA), 'A', onA); flecha(p1.p, mul(rot(p1.d), sA), 'A', onA);
   if (o.ui) V.planta.cortesM = [{ id: 'A', pts: cad }];
