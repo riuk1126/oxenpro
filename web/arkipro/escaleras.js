@@ -280,7 +280,12 @@ function losaPlanta(P, G, extra){
   q.forEach(z => z.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
   return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
 }
-const rangoLosa = (P, G) => P.losa.cubre === 'final' ? [P.losa.borde, G.xEnd + 0.6] : [-0.6, P.losa.borde];
+const rangoLosa = (P, G) => { const L = P.losa, fin = L.cubre === 'final';
+  const a = isFinite(L.x0) ? L.x0 : fin ? L.borde : -0.6, b = isFinite(L.x1) ? L.x1 : fin ? G.xEnd + 0.6 : L.borde;
+  return [Math.min(a, b), Math.max(a, b)]; };
+// fija los dos extremos del techo; el «borde» es el extremo que da hacia la escalera
+function fijarRango(P, a, b){ const L = P.losa; if (b < a) [a, b] = [b, a]; if (b - a < 0.1) b = a + 0.1; L.x0 = r05(a); L.x1 = r05(b); L.borde = L.cubre === 'final' ? L.x0 : L.x1; }
+function moverRango(P, G, dx){ const r = rangoLosa(P, G); fijarRango(P, r[0] + dx, r[1] + dx); }
 function libreViga(P, G, v){ const s = supEn(G, v.x, v.x + v.b); return { libre: v.fondo - s.y, x: s.x, y: s.y }; }
 function libreLosa(P, G){ const r = rangoLosa(P, G), s = supEn(G, Math.max(0, r[0]), r[1]); return { libre: P.losa.fondo - s.y, x: s.x, y: s.y }; }
 
@@ -616,7 +621,10 @@ function dibCorte(x, T, o){
     const r = rangoLosa(P, G), sel = o.ui && ST.sel && ST.sel.t === 'l';
     D.pl([[r[0], P.losa.fondo], [r[1], P.losa.fondo], [r[1], P.losa.fondo + P.losa.e], [r[0], P.losa.fondo + P.losa.e]], true);
     x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = sel ? ACC : INK; x.lineWidth = (sel ? 2.5 : 1.6) * u; x.stroke();
-    const L = libreLosa(P, G); if (L.libre > 0.05) cota(x, T, D, [L.x, L.y], [L.x, P.losa.fondo], 0, m2(L.libre), { c: L.libre < LIBRE_MIN ? '#D64545' : '#2E8B57', w: 800, forzar: true });
+    const L = libreLosa(P, G); if (L.libre > 0.05) { cota(x, T, D, [L.x, L.y], [L.x, P.losa.fondo], 0, m2(L.libre), { c: L.libre < LIBRE_MIN ? '#D64545' : '#2E8B57', w: 800, forzar: true }); if (o.ui) { const sp = D.S([L.x, (L.y + P.losa.fondo) / 2]); V.corte.cotasEd.push({ x: sp[0], y: sp[1], tipo: 'libre' }); } }
+    // del piso (NPT de arranque) al fondo del techo
+    { const xp = r[0] < -0.2 ? Math.max(r[0] + 0.25, -0.45) : Math.min(r[1], G.xEnd + 0.5) - 0.25;
+      if (P.losa.fondo - n0 > 0.05) { cota(x, T, D, [xp, n0], [xp, P.losa.fondo], 0, m2(P.losa.fondo - n0), { c: INK, w: 800, forzar: true }); D.tx('piso a techo', [xp, n0 + (P.losa.fondo - n0) * 0.5], { dx: 10, dy: 14, al: 'left', s: 0.7, c: GRIS, fondo: 'rgba(255,255,255,.8)' }); if (o.ui) { const sp = D.S([xp, (n0 + P.losa.fondo) / 2]); V.corte.cotasEd.push({ x: sp[0], y: sp[1], tipo: 'piso' }); } } }
     if (o.ui) V.corte.losa = [r[0], P.losa.fondo, r[1], P.losa.fondo + P.losa.e];
   }
   // vigas
@@ -625,7 +633,7 @@ function dibCorte(x, T, o){
     D.pl([[v.x, v.fondo], [v.x + v.b, v.fondo], [v.x + v.b, v.fondo + v.h], [v.x, v.fondo + v.h]], true);
     x.fillStyle = trama(x, 'viga', u); x.fill(); x.strokeStyle = sel ? ACC : INK; x.lineWidth = (sel ? 2.6 : 1.7) * u; x.stroke();
     D.tx('V-' + (i + 1), [v.x + v.b / 2, v.fondo + v.h], { dy: -8, s: 0.85, w: 800 });
-    const L = libreViga(P, G, v); if (L.libre > 0.05) cota(x, T, D, [v.x + v.b / 2, L.y], [v.x + v.b / 2, v.fondo], 0, m2(L.libre), { c: L.libre < LIBRE_MIN ? '#D64545' : '#2E8B57', w: 800, forzar: true });
+    const L = libreViga(P, G, v); if (L.libre > 0.05) { cota(x, T, D, [v.x + v.b / 2, L.y], [v.x + v.b / 2, v.fondo], 0, m2(L.libre), { c: L.libre < LIBRE_MIN ? '#D64545' : '#2E8B57', w: 800, forzar: true }); if (o.ui) { const sp = D.S([v.x + v.b / 2, (L.y + v.fondo) / 2]); V.corte.cotasEd.push({ x: sp[0], y: sp[1], tipo: 'vlibre', id: v.id }); } }
     if (o.ui) V.corte.vigas.push({ id: v.id, r: [v.x, v.fondo, v.x + v.b, v.fondo + v.h] });
   });
   // baranda
@@ -675,8 +683,9 @@ function manijaMover(x, T, sp){
 }
 function objMovible(){ const s = ST.sel; if (!s) return null; if (s.t === 'l' && ST.P.losa.on) return { t: 'l', o: ST.P.losa }; if (s.t === 'v') { const v = ST.P.vigas.find(q => q.id === s.id); if (v) return { t: 'v', o: v }; } return null; }
 function manijaCorte(x, T, D){
-  V.corte.manija = null; V.corte.mover = null;
+  V.corte.manija = null; V.corte.mover = null; V.corte.puntas = [];
   const mv = objMovible();
+  if (mv && mv.t === 'l') { const r = rangoLosa(ST.P, ST.G), ym = mv.o.fondo + mv.o.e / 2; [r[0], r[1]].forEach((xx, k) => { const sp = D.S([xx, ym]), h = 8 * T.u; x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.fillRect(sp[0] - h, sp[1] - h, 2 * h, 2 * h); x.strokeRect(sp[0] - h, sp[1] - h, 2 * h, 2 * h); x.fillStyle = ACC; x.fillRect(sp[0] - 2 * T.u, sp[1] - 5 * T.u, 4 * T.u, 10 * T.u); V.corte.puntas.push({ x: sp[0], y: sp[1], k }); }); }
   if (mv) {
     let p;
     if (mv.t === 'l') { const r = rangoLosa(ST.P, ST.G), a = Math.max(r[0], 0), b = Math.min(r[1], ST.G.xEnd); p = [(a + b) / 2, mv.o.fondo]; }
@@ -800,7 +809,7 @@ function dibujarTodo(){
     const x = v.cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (k === 'd3') { if (!v.cam) v.cam = camaraInicial(); dib3D(x, w, h, v.cam, { ui: true }); padMover(); return; }
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
-    v.insignias = []; v.vigas = []; v.muros = []; v.losa = null; v.pines = []; v.murosL = []; v.manijasMuro = [];
+    v.insignias = []; v.vigas = []; v.muros = []; v.losa = null; v.pines = []; v.murosL = []; v.manijasMuro = []; v.cotasEd = [];
     const T = { k: v.k, ox: v.ox, oy: v.oy, fs: 11.5, u: 1 };
     if (k === 'planta') dibPlanta(x, T, { ui: true }); else dibCorte(x, T, { ui: true });
     if (v.drag && v.drag.etq) { x.font = '700 13px system-ui'; const t = v.drag.etq, m = x.measureText(t).width; x.fillStyle = INK; x.fillRect(v.drag.sx + 16, v.drag.sy - 34, m + 16, 24); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(t, v.drag.sx + 24, v.drag.sy - 22); }
@@ -852,12 +861,19 @@ function preparar2D(k){
     zoom(f, c){ const w = aMundo(v, c[0], c[1]); v.k = Math.max(5, Math.min(4000, v.k * f)); v.ox = c[0] - w[0] * v.k; v.oy = c[1] + w[1] * v.k; v.auto = false; pedir(); },
     doble(){ v.auto = true; encajar(k); pedir(); },
     agarrar(p){
+      // estirar el techo desde sus puntas
+      const pu = k === 'corte' && (v.puntas || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
+      if (pu) {
+        const snap = foto(), L = ST.P.losa, ini = { x0: L.x0, x1: L.x1, borde: L.borde }, r0 = rangoLosa(ST.P, ST.G);
+        return { mover(z){ const w = aMundo(v, z[0], z[1]); if (pu.k === 0) fijarRango(ST.P, Math.min(w[0], r0[1] - 0.1), r0[1]); else fijarRango(ST.P, r0[0], Math.max(w[0], r0[0] + 0.1)); const r = rangoLosa(ST.P, ST.G); v.drag = { sx: z[0], sy: z[1], etq: 'Largo ' + m2(r[1] - r[0]) + ' m · libre ' + m2(libreLosa(ST.P, ST.G).libre) + ' m' }; recalcular(); refrescarPanel(); },
+          fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); }, cancelar(){ Object.assign(L, ini); v.drag = null; recalcular(); refrescarPanel(); } };
+      }
       // mover techo (losa superior) o viga arrastrando en el corte
       if (k === 'corte' && v.mover && Math.hypot(p[0] - v.mover.x, p[1] - v.mover.y) <= 30) {
-        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, fondo: o.fondo }, w0 = aMundo(v, p[0], p[1]);
+        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, fondo: o.fondo, x0: o.x0, x1: o.x1 }, r0 = mv.t === 'l' ? rangoLosa(ST.P, ST.G) : null, w0 = aMundo(v, p[0], p[1]);
         return {
           mover(z){ const w = aMundo(v, z[0], z[1]), dx = w[0] - w0[0], dy = w[1] - w0[1];
-            if (mv.t === 'l') { o.borde = r05(ini.borde + dx); o.fondo = r05(ini.fondo + dy); } else { o.x = r05(ini.x + dx); o.fondo = r05(ini.fondo + dy); }
+            if (mv.t === 'l') { fijarRango(ST.P, r0[0] + dx, r0[1] + dx); o.fondo = r05(ini.fondo + dy); } else { o.x = r05(ini.x + dx); o.fondo = r05(ini.fondo + dy); }
             const L = mv.t === 'l' ? libreLosa(ST.P, ST.G).libre : libreViga(ST.P, ST.G, o).libre, sb = elDeX(mv.t === 'l' ? o.borde : o.x);
             v.drag = { sx: z[0], sy: z[1], etq: `Sobre el paso ${sb.nro} · libre ${m2(L)} m` }; recalcular(); refrescarPanel(); },
           fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); },
@@ -866,9 +882,9 @@ function preparar2D(k){
       }
       // en la planta: correr el borde del techo o la viga a lo largo de la escalera
       if (k === 'planta' && v.mover && Math.hypot(p[0] - v.mover.x, p[1] - v.mover.y) <= 30) {
-        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde };
+        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, x0: o.x0, x1: o.x1 }, r0 = mv.t === 'l' ? rangoLosa(ST.P, ST.G) : null, b0 = o.borde;
         return {
-          mover(z){ const px = proyectar(ST.G, aMundo(v, z[0], z[1])).x; if (mv.t === 'l') o.borde = r05(px); else o.x = r05(px - o.b / 2);
+          mover(z){ const px = proyectar(ST.G, aMundo(v, z[0], z[1])).x; if (mv.t === 'l') fijarRango(ST.P, r0[0] + px - b0, r0[1] + px - b0); else o.x = r05(px - o.b / 2);
             const sb = elDeX(mv.t === 'l' ? o.borde : o.x); v.drag = { sx: z[0], sy: z[1], etq: `Sobre el paso ${sb.nro}` }; recalcular(); refrescarPanel(); },
           fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); },
           cancelar(){ Object.assign(o, ini); v.drag = null; recalcular(); refrescarPanel(); }
@@ -908,6 +924,8 @@ function preparar2D(k){
     tocar(p){
       const pin = (v.pines || []).slice().reverse().find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= b.r + 6);
       if (pin) return editarNota(pin.id);
+      const ce = (v.cotasEd || []).find(b => Math.abs(p[0] - b.x) <= 28 && Math.abs(p[1] - b.y) <= 34);
+      if (ce) return editarCota(ce);
       if (ST.modoNota) { const w = aMundo(v, p[0], p[1]); ST.modoNota = false; barra(); return nuevaNota(k, w); }
       if (ST.modoMuro) {
         if (k !== 'planta') return aviso('Los muros se dibujan en la planta');
@@ -1131,7 +1149,7 @@ function montar(root){
   let paso3 = 0.05;
   root.querySelectorAll('#pad3 [data-p]').forEach(b => b.onclick = () => { paso3 = +b.dataset.p / 100; root.querySelectorAll('#pad3 [data-p]').forEach(q => q.classList.toggle('on', q === b)); });
   root.querySelectorAll('#pad3 [data-m]').forEach(b => b.onclick = () => { const mv = objMovible(); if (!mv) return; const o = mv.o, d = b.dataset.m;
-    cambiar(() => { if (d === 'arr') o.fondo = r05(o.fondo + paso3); else if (d === 'aba') o.fondo = r05(o.fondo - paso3); else { const k = d === 'ade' ? 1 : -1; if (mv.t === 'l') o.borde = r05(o.borde + k * paso3); else o.x = r05(o.x + k * paso3); } }, { panel: false }); });
+    cambiar(() => { if (d === 'arr') o.fondo = r05(o.fondo + paso3); else if (d === 'aba') o.fondo = r05(o.fondo - paso3); else { const k = d === 'ade' ? 1 : -1; if (mv.t === 'l') moverRango(ST.P, ST.G, k * paso3); else o.x = r05(o.x + k * paso3); } }, { panel: false }); });
   root.querySelector('#b3Muros').onclick = e => { V.d3.muros = !V.d3.muros; e.currentTarget.classList.toggle('on', V.d3.muros); pedir(); };
   root.querySelectorAll('[data-lc]').forEach(b => b.onclick = () => cambiar(() => { ST.P.ladoCorte = b.dataset.lc; }));
   root.querySelector('#efCam').onchange = e => { agregarFotos([...e.target.files]); e.target.value = ''; };
@@ -1279,8 +1297,8 @@ function panel(){
     h += `<h4>Losa superior <label class="chk"><input type="checkbox" data-b="losa.on" data-u="chk"> Hay losa encima</label></h4>
       <div class="tar${ST.sel && ST.sel.t === 'l' ? ' sel' : ''}" data-losa><div class="seg2" style="margin-bottom:8px"><button data-cubre="inicio" class="${P.losa.cubre === 'inicio' ? 'on' : ''}">Tapa el arranque</button><button data-cubre="final" class="${P.losa.cubre === 'final' ? 'on' : ''}">Tapa la llegada</button></div>
       <div class="ep-g" style="margin-bottom:8px"><label class="f">El borde está sobre el paso<select data-b="losa.paso" data-u="n">${G.els.filter(g => !(g.parte > 0)).map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><div class="nota" style="align-self:end">O tócalo en el corte y arrástralo con el dedo hasta donde está.</div></div>
-      <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label></div>
-      <p class="nota">El borde se mide por la línea de huella, desde el primer contrapaso.</p></div>
+      <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Empieza en (m)${inp('losa.x0', 'm')}</label><label class="f">Termina en (m)${inp('losa.x1', 'm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label></div>
+      <p class="nota">En el corte: arrastra el círculo para mover el techo y los cuadraditos de sus puntas para alargarlo o acortarlo. Toca una cota (altura libre o piso a techo) para escribir la medida real.</p></div>
       <h4>Baranda <label class="chk"><input type="checkbox" data-b="baranda.on" data-u="chk"> Hay baranda</label></h4>
       <div class="ep-g"><label class="f">Lado<select data-b="baranda.lado" data-u="s"><option value="izq">Izquierdo</option><option value="der">Derecho</option></select></label><label class="f">Alto (m)${inp('baranda.alto', 'm')}</label></div>`;
   } else if (ST.tab === 'not') {
@@ -1331,6 +1349,8 @@ function leer(path){
   }
   if (path === 'losa.libre') return libreLosa(P, ST.G).libre;
   if (path === 'losa.paso') return elDeX(P.losa.borde).id;
+  if (path === 'losa.x0') return rangoLosa(P, ST.G)[0];
+  if (path === 'losa.x1') return rangoLosa(P, ST.G)[1];
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e && e.g && e.lAuto) return P.ancho; }
   let o = P; for (const q of k) { if (o == null) return ''; o = o[q]; } return o;
 }
@@ -1345,11 +1365,15 @@ function escribir(path, v){
     vg.x = g.xr + v; return;
   }
   if (path === 'losa.libre') { P.losa.fondo = r05(libreLosa(P, ST.G).y + v); return; }
-  if (path === 'losa.paso') { const g = elDe(ST.G, v); if (g) P.losa.borde = g.xr; return; }
+  // el borde (lado que da a la escalera) se mueve solo; la otra punta se queda
+  const ponerBorde = b => { const r = rangoLosa(P, ST.G); if (P.losa.cubre === 'final') fijarRango(P, b, Math.max(r[1], b + 0.1)); else fijarRango(P, Math.min(r[0], b - 0.1), b); };
+  if (path === 'losa.paso') { const g = elDe(ST.G, v); if (g) ponerBorde(g.xr); return; }
+  if (path === 'losa.borde') { ponerBorde(v); return; }
+  if (path === 'losa.x0' || path === 'losa.x1') { const r = rangoLosa(P, ST.G); if (path === 'losa.x0') fijarRango(P, v, r[1]); else fijarRango(P, r[0], v); return; }
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e) e.lAuto = false; }
   let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v;
 }
-const RANGOS = { c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
+const RANGOS = { x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
 function aplicar(el, fin){
   const u = el.dataset.u, path = el.dataset.b, k = /\.cs\.\d+$/.test(path) ? 'c' : path.split('.').pop();
   let v;
@@ -1412,7 +1436,7 @@ function clicPanel(e){
   const qm = e.target.closest('[data-quitarm]'); if (qm) return cambiar(() => { P.murosL = P.murosL.filter(m => m.id !== qm.dataset.quitarm); if (ST.sel && ST.sel.id === qm.dataset.quitarm) ST.sel = null; });
   const tm = e.target.closest('[data-muro]'); if (tm && !qm && !e.target.closest('input') && (!ST.sel || ST.sel.id !== tm.dataset.muro)) { ST.sel = { t: 'w', id: tm.dataset.muro }; marcarSel(); pedir(); }
   const qv = e.target.closest('[data-quitarv]'); if (qv) return cambiar(() => { P.vigas = P.vigas.filter(v => v.id !== qv.dataset.quitarv); });
-  const cb = e.target.closest('[data-cubre]'); if (cb) return cambiar(() => { P.losa.cubre = cb.dataset.cubre; });
+  const cb = e.target.closest('[data-cubre]'); if (cb) return cambiar(() => { P.losa.cubre = cb.dataset.cubre; delete P.losa.x0; delete P.losa.x1; });
   const f = e.target.closest('[data-foto]'); if (f) return verFoto(f.dataset.foto);
   const nb = e.target.closest('[data-nota]'); if (nb) { const q = P.notas.find(n => n.id === nb.dataset.nota); if (q && ST.vista !== 'todo' && ST.vista !== q.vista) { ST.vista = q.vista; ST.root.querySelector('.ev').dataset.v = q.vista; marcarVistas(); barra(); } return editarNota(nb.dataset.nota); }
   const a = e.target.closest('[data-acc]'); if (!a) return;
@@ -1496,6 +1520,22 @@ async function verFoto(id){
   const mover = k => { cerrar(); const i = P.fotos.indexOf(f), n = P.fotos[(i + k + P.fotos.length) % P.fotos.length]; if (n && n !== f) verFoto(n.id); };
   d.querySelector('#fvAnt').onclick = () => mover(-1); d.querySelector('#fvSig').onclick = () => mover(1);
   d.querySelector('#fvBorrar').onclick = async () => { if (!confirm('¿Borrar esta foto?')) return; P.fotos = P.fotos.filter(q => q !== f); d.remove(); try { await BD.quitarFoto(f.id); } catch (e) {} guardar(); panel(); pedir(); };
+}
+
+/* ---------- tocar una cota y escribir la medida real ---------- */
+function editarCota(ce){
+  const P = ST.P, G = ST.G, vg = ce.id ? P.vigas.find(q => q.id === ce.id) : null;
+  const val = ce.tipo === 'piso' ? P.losa.fondo - P.n0 : ce.tipo === 'libre' ? libreLosa(P, G).libre : vg ? libreViga(P, G, vg).libre : 0;
+  const tit = ce.tipo === 'piso' ? 'Del piso al techo' : ce.tipo === 'libre' ? 'Altura libre bajo el techo' : 'Altura libre bajo la viga';
+  const ayuda = ce.tipo === 'piso' ? 'Mide con la wincha desde el piso de abajo (NPT ' + nivelTxt(P.n0) + ') hasta el fondo del techo.' : 'Mide en vertical desde el escalón que está debajo hasta el fondo ' + (ce.tipo === 'libre' ? 'del techo.' : 'de la viga.');
+  dialogo(`<h3>${tit}</h3><p>${ayuda} El techo se acomoda solo a esa altura.</p>
+    <label><span>Medida</span><span class="med"><input id="ceV" type="text" inputmode="decimal" value="${m2(val)}"> m</span></label>
+    <div class="fila"><button class="btn" id="ceNo">Cancelar</button><button class="btn pri" id="ceSi" style="background:#3DB8E0;color:#1D2226">Aplicar</button></div>`, (v, fin) => {
+    const i = v.querySelector('#ceV'); setTimeout(() => { i.focus(); i.select(); }, 60);
+    const ok = () => { let n = num(i.value); if (n > 5) n = n / 100; if (!(n > 0.05 && n < 30)) return aviso('Escribe la medida en metros, por ejemplo 2.05'); fin();
+      cambiar(() => { if (ce.tipo === 'piso') P.losa.fondo = r05(P.n0 + n); else if (ce.tipo === 'libre') P.losa.fondo = r05(libreLosa(P, G).y + n); else if (vg) vg.fondo = r05(libreViga(P, G, vg).y + n); }); };
+    v.querySelector('#ceSi').onclick = ok; v.querySelector('#ceNo').onclick = fin; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+  });
 }
 
 /* ---------- notas (punto + descripción + foto) ---------- */
