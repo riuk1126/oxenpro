@@ -1652,8 +1652,9 @@ window.ArkiEsc = {
     for (const P of L) {
       const fs = [];
       await conProyecto(P, () => {
-        P.notas.slice().sort((a, b) => a.n - b.n).forEach(q => { if (q.foto && q.th) fs.push({ id: q.foto, th: q.th, tit: ('Nota ' + q.n + (q.texto ? ': ' + q.texto : '')).slice(0, 60) }); });
-        P.fotos.forEach((f, i) => fs.push({ id: f.id, th: f.th, tit: ('Foto ' + (i + 1) + ' · ' + nomRef(f.ref) + (f.nota ? ': ' + f.nota : '')).slice(0, 60) }));
+        // notas (con o sin foto) y fotos sueltas, con su descripción completa
+        P.notas.slice().sort((a, b) => a.n - b.n).forEach(q => fs.push({ tipo: 'nota', n: q.n, id: q.foto && q.th ? q.foto : null, th: q.th || null, tit: ('Nota ' + q.n + (q.texto ? ': ' + q.texto : '')).slice(0, 60), titulo: 'Nota ' + q.n, texto: q.texto || '' }));
+        P.fotos.forEach((f, i) => fs.push({ tipo: 'foto', n: i + 1, id: f.id, th: f.th, tit: ('Foto ' + (i + 1) + ' · ' + nomRef(f.ref) + (f.nota ? ': ' + f.nota : '')).slice(0, 60), titulo: 'Foto ' + (i + 1) + ' · ' + nomRef(f.ref), texto: f.nota || '' }));
       });
       if (fs.length) out.push({ id: P.id, nombre: P.nombre, fotos: fs });
     }
