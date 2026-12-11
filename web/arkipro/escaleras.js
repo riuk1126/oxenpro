@@ -234,7 +234,26 @@ function desplazar(pts, dist){
   });
   return { P: Q, O };
 }
-function muroPoly(G, m){
+// muro con sus esquinas unidas (a inglete) con los muros que tocan sus extremos
+function muroPoly(G, m, todos){
+  const q = muroBase(G, m); if (!q.L) return q;
+  todos = todos || (ST.P && ST.P.murosL) || [];
+  const u = mul(sub(m.b, m.a), 1 / q.L), o = mul(q.n, q.s * m.e);
+  const cruce = (p1, d1, p2, d2) => { const cr = d1[0] * d2[1] - d1[1] * d2[0]; if (Math.abs(cr) < 1e-4) return null; const dd = sub(p2, p1); return add(p1, mul(d1, (dd[0] * d2[1] - dd[1] * d2[0]) / cr)); };
+  [['a', 3], ['b', 2]].forEach(([k, idx]) => {
+    const P0 = m[k];
+    for (const w of todos) {
+      if (w === m || w.id === m.id || !w.a || !w.b) continue;
+      const kk = len(sub(w.a, P0)) < 0.03 ? 'a' : len(sub(w.b, P0)) < 0.03 ? 'b' : null; if (!kk) continue;
+      const r = muroBase(G, w); if (!r.L) continue;
+      const uw = mul(sub(w.b, w.a), 1 / r.L), ow = mul(r.n, r.s * w.e);
+      const x = cruce(add(P0, o), u, add(w[kk], ow), uw);
+      if (x && len(sub(x, P0)) < 4 * Math.max(m.e, w.e) + 0.05) { q.poly[idx] = x; break; }
+    }
+  });
+  return q;
+}
+function muroBase(G, m){
   const v = sub(m.b, m.a), L = len(v), u = mul(v, 1 / L), n = rot(u), mid = mul(add(m.a, m.b), 0.5);
   let s;
   const dentro = q => G.els.some(g => g.poly && enPoli(q, g.poly));
@@ -252,7 +271,7 @@ function muroLargo(G, P, sd, M){
 // dónde cae un punto de la planta en el corte (x del recorrido y de qué lado está)
 function proyectar(G, p){
   let best = null;
-  G.pz.forEach(q => { const L = q.x1 - q.x0, t = Math.max(0, Math.min(L, dot(sub(p, q.p0), q.d))), c = add(q.p0, mul(q.d, t)), dd = len(sub(p, c)); if (!best || dd < best.dd) best = { dd, x: q.x0 + t, lado: dot(sub(p, c), rot(q.d)) >= 0 ? 1 : -1 }; });
+  G.pz.forEach((q, i) => { const L = q.x1 - q.x0, t0 = dot(sub(p, q.p0), q.d), t = Math.max(i === 0 ? -50 : 0, Math.min(i === G.pz.length - 1 ? L + 50 : L, t0)), c = add(q.p0, mul(q.d, t)), dd = len(sub(p, c)); if (!best || dd < best.dd) best = { dd, x: q.x0 + t, lado: dot(sub(p, c), rot(q.d)) >= 0 ? 1 : -1 }; });
   return best || { x: 0, lado: 1 };
 }
 const altoMuro = (P, G, M) => M.alto > 0 ? M.alto : (G.yTop - P.n0) + 0.90; // sin medir: hasta un poco más arriba de la llegada
@@ -632,13 +651,16 @@ function dibCorte(x, T, o){
   const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, n0 = P.n0, xe = G.xEnd, yt = G.yTop, eL = P.losa.e || 0.2;
   // muro del costado, en vista
   const sLC = lados(P.ladoCorte);
+  const cortados = [];
   P.murosL.forEach(m => {
     const pa = proyectar(G, m.a), pb = proyectar(G, m.b), pm = proyectar(G, mul(add(m.a, m.b), 0.5));
-    if (pm.lado !== sLC || pm.dd > G.hw + m.e + 0.6) return;
+    // el muro cruza el eje de la escalera: se corta (se dibuja con trama, al final)
+    if (pa.lado !== pb.lado && Math.min(pa.dd, pb.dd) < G.hw + 2.5) { const xs = muroPoly(G, m).poly.map(q => proyectar(G, q).x); cortados.push({ m, x0: Math.min(...xs), x1: Math.max(...xs) }); return; }
+    if (pm.lado !== sLC || pm.dd > G.hw + m.e + 3) return;
     const x0 = Math.min(pa.x, pb.x), x1 = Math.max(pa.x, pb.x); if (x1 - x0 < 0.02) return;
     const top = n0 + altoMuro(P, G, m);
     D.pl([[x0, n0], [x1, n0], [x1, top], [x0, top]], true); x.fillStyle = '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke();
-    D.tx('MURO (EN VISTA)', [x0 + 0.08, top - 0.08], { al: 'left', bl: 'top', s: 0.75, w: 700, c: '#8A9399' });
+    D.tx('MURO (EN VISTA) · ' + m2(x1 - x0) + ' × h ' + m2(top - n0), [x0 + 0.08, top - 0.08], { al: 'left', bl: 'top', s: 0.75, w: 700, c: '#8A9399' });
   });
   const M = P.muros[P.ladoCorte];
   if (M && M.on) {
@@ -646,6 +668,7 @@ function dibCorte(x, T, o){
     D.pl([[0, n0], [xe + 0.6, n0], [xe + 0.6, top], [0, top]], true); x.fillStyle = '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke();
     D.tx('MURO ' + (P.ladoCorte === 'izq' ? 'IZQUIERDO' : 'DERECHO') + ' (EN VISTA)', [0.1, top - 0.08], { al: 'left', bl: 'top', s: 0.8, w: 700, c: '#8A9399' });
   }
+  ST._cortados = cortados;
   // piso de arranque
   x.fillStyle = trama(x, 'tierra', u); D.pl([[-1.0, n0], [0, n0], [0, n0 - 0.10], [-1.0, n0 - 0.10]], true); x.fill();
   x.strokeStyle = INK; x.lineWidth = 1.8 * u; D.ln([-1.0, n0], [0, n0]);
@@ -709,6 +732,12 @@ function dibCorte(x, T, o){
   marcaNivel(x, T, D, [-0.75, n0], 'NPT ' + nivelTxt(n0));
   G.els.forEach(g => { if (g.t === 'd') marcaNivel(x, T, D, [(g.xa + g.xb) / 2, g.y1], nivelTxt(g.y1)); });
   marcaNivel(x, T, D, [xe + 0.12, yt], 'NPT ' + nivelTxt(yt));
+  // muros que el corte atraviesa: con trama, su espesor y su alto
+  (ST._cortados || []).forEach(({ m, x0, x1 }) => {
+    const top = n0 + altoMuro(P, G, m); if (x1 - x0 < 0.02) x1 = x0 + m.e;
+    D.pl([[x0, n0], [x1, n0], [x1, top], [x0, top]], true); x.fillStyle = trama(x, 'muro', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
+    D.tx('MURO e=' + cm(m.e) + ' · h=' + m2(top - n0), [x1 + 0.06, top - 0.08], { al: 'left', bl: 'top', s: 0.75, w: 700, c: INK });
+  });
   dibNotas(x, T, D, 'corte', o.ui ? V.corte : null);
   if (G.els.some(g => g.t === 'd' && g.giro)) D.tx('Corte desarrollado: sigue la línea de huella', [0, n0 - 1.02], { al: 'left', s: 0.8, c: '#8A9399' });
   if (o.ui) {
@@ -784,7 +813,7 @@ function escena(){
     const M = P.muros[sd]; if (!M.on) return; const s = lados(sd), alto = altoMuro(P, G, M);
     (s > 0 ? G.L : G.R).forEach(pl => { const of = desplazar(pl, s * M.e); if (!of) return; for (let i = 0; i < of.P.length - 1; i++) prisma(F, [of.P[i], of.P[i + 1], of.O[i + 1], of.O[i]], n0, n0 + alto, [205, 212, 216], 0.24, { t: 'm', sd }, { solido: true }); });
   });
-  if (V.d3 && V.d3.muros !== false) P.murosL.forEach(m => prisma(F, muroPoly(G, m).poly, n0, n0 + altoMuro(P, G, m), [205, 212, 216], 0.3, { t: 'w', id: m.id }, { solido: true }));
+  if (V.d3 && V.d3.muros !== false) P.murosL.forEach(m => prisma(F, muroPoly(G, m).poly, n0, n0 + altoMuro(P, G, m), [205, 212, 216], 0.45, { t: 'w', id: m.id }, { solido: true }));
   if (P.baranda.on) {
     const s = lados(P.baranda.lado), a = P.baranda.alto, rail = [];
     G.els.forEach(g => {
@@ -1575,7 +1604,8 @@ function panel(){
     h += `<h4>Muros (dibújalos donde están)</h4><button class="ep-b pri full" data-acc="muro" style="margin-top:0">${ST.modoMuro ? (ST.modoMuro.a ? 'Toca el final del muro…' : 'Toca el inicio del muro en la planta…') : '+ Dibujar muro en la planta'}</button>
       <p class="nota">Toca en la planta dónde empieza y dónde termina el muro: se pega a las esquinas de la escalera. El espesor crece hacia afuera. Para cambiarlo, tócalo y arrastra sus extremos.</p>`;
     P.murosL.forEach((m, i) => { h += `<div class="tar${sw === m.id ? ' sel' : ''}" data-muro="${m.id}"><div class="cab"><span>Muro ${i + 1} · ${m2(len(sub(m.b, m.a)))} m</span><span style="flex:1"></span><button class="ep-b" data-acc="voltear" data-id="${m.id}" style="height:30px;padding:0 9px;font-size:12px;margin-right:6px">Voltear espesor</button><button class="xx" data-quitarm="${m.id}" style="width:30px;height:30px;color:var(--tx3);font-size:18px">×</button></div>
-      <div class="ep-g"><label class="f">Espesor (cm)${inp(`murosL.${i}.e`, 'cm')}</label><label class="f">Alto total (m)${inp(`murosL.${i}.alto`, 'm0', ' placeholder="auto"')}</label></div></div>`; });
+      <div class="ep-g"><label class="f">Largo interior (m)${inp(`murosL.${i}.largo`, 'm')}</label><label class="f">Espesor (cm)${inp(`murosL.${i}.e`, 'cm')}</label><label class="f">Alto total (m)${inp(`murosL.${i}.alto`, 'm0', ' placeholder="auto"')}</label></div>
+      <p class="nota" style="margin:4px 0 0">Exterior: ${m2(len(sub(muroPoly(ST.G, m).poly[2], muroPoly(ST.G, m).poly[3])))} m · el largo se cambia desde el inicio (punto 1); los muros pegados al final se mueven con él.</p></div>`; });
     h += `<div class="ep-btns" style="margin-top:6px"><button class="ep-b" data-acc="lado" data-s="izq" style="flex:1">+ Muro a todo el lado izq.</button><button class="ep-b" data-acc="lado" data-s="der" style="flex:1">+ Muro a todo el lado der.</button></div>
       `;
     h += `<p class="nota">«Izquierdo» y «derecho» son mirando hacia arriba, como cuando subes. Cada lado recto queda como un muro aparte: borra los que no van.</p>`;
@@ -1645,11 +1675,25 @@ function leer(path){
   if (path === 'losa.x0') return rangoLosa(P, ST.G)[0];
   if (path === 'losa.x1') return rangoLosa(P, ST.G)[1];
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e && e.g && e.lAuto) return P.ancho; }
+  if (/^murosL\.\d+\.largo$/.test(path)) { const m = P.murosL[+k[1]]; return m ? len(sub(m.b, m.a)) : ''; }
   let o = P; for (const q of k) { if (o == null) return ''; o = o[q]; } return o;
 }
 function elDeX(x){ const E = ST.G.els; let r = E[0]; for (const g of E) if (g.xr <= x + 1e-6) r = g; return r; }
 function escribir(path, v){
   const P = ST.P, k = path.split('.');
+  // largo interior de un muro: se mueve su final (y los muros pegados a ese final)
+  if (/^murosL\.\d+\.largo$/.test(path)) {
+    const m = P.murosL[+k[1]]; if (!m || !(v > 0.04)) return;
+    const L0 = len(sub(m.b, m.a)); if (L0 < 1e-6) return;
+    const vieja = m.b.slice(), nueva = add(m.a, mul(sub(m.b, m.a), v / L0)), d = sub(nueva, vieja);
+    P.murosL.forEach(w => { if (w === m) return; ['a', 'b'].forEach(q => { if (len(sub(w[q], vieja)) < 0.03) {
+      // si el muro vecino sigue en la misma dirección, se corre entero; si dobla, solo se mueve la punta pegada
+      const otro = q === 'a' ? 'b' : 'a', dw = sub(w[otro], w[q]), Lw = len(dw), par = Lw > 1e-6 && Math.abs((dw[0] * d[1] - dw[1] * d[0]) / (Lw * (len(d) || 1))) > 0.99;
+      if (par) { const ve = w[otro].slice(); w[otro] = add(w[otro], d); P.murosL.forEach(z => { if (z !== m && z !== w) ['a', 'b'].forEach(t => { if (len(sub(z[t], ve)) < 0.03) z[t] = w[otro].slice(); }); }); }
+      w[q] = nueva.slice();
+    } }); });
+    m.b = nueva; return;
+  }
   if (k[0] === 'vigas' && ['libre', 'paso', 'desp'].includes(k[2])) {
     const vg = P.vigas[+k[1]]; if (!vg) return;
     if (k[2] === 'libre') { vg.fondo = r05(supEn(ST.G, vg.x, vg.x + vg.b).y + v); return; }
@@ -1666,7 +1710,7 @@ function escribir(path, v){
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e) e.lAuto = false; }
   let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v;
 }
-const RANGOS = { ri: [0.03, 8], hCorte: [0.3, 6], x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
+const RANGOS = { largo: [0.05, 60], ri: [0.03, 8], hCorte: [0.3, 6], x0: [-5, 60], x1: [-5, 60], c: [0.005, 0.6], h: [0.03, 2], l: [0.2, 10], ancho: [0.3, 6], n0: [-100, 300], ojo: [0, 3], garganta: [0, 0.8], e: [0.02, 2], alto: [0, 40], b: [0.05, 2], fondo: [-100, 300], libre: [0.1, 20], borde: [-5, 50], desp: [-1, 5] };
 function aplicar(el, fin){
   const u = el.dataset.u, path = el.dataset.b, k = /\.cs\.\d+$/.test(path) ? 'c' : path.split('.').pop();
   let v;
@@ -1688,7 +1732,7 @@ function aplicar(el, fin){
   if (path === 'losa.on' && v && !ST.P.losa.on && !(ST.P.losa.fondo > ST.P.n0 + 0.5)) { ST.P.losa.fondo = r05(ST.G.yTop - (ST.P.losa.e || 0.2)); ST.P.losa.borde = r05(Math.max(0.6, ST.G.xEnd * 0.4)); }
   if (u === 't') { escribir(path, v); if (path === 'nombre') titulo(v || 'Escalera'); guardar(); return; }
   if (!fin && (u === 'chk' || u === 'n' || u === 's')) return;
-  const estructural = u === 'chk' || path.endsWith('.g') || path.endsWith('.pz') || path.endsWith('.n') || path.endsWith('.ang') || path === 'losa.on';
+  const estructural = u === 'chk' || path.endsWith('.g') || path.endsWith('.pz') || path.endsWith('.n') || path.endsWith('.ang') || path === 'losa.on' || path.endsWith('.largo');
   if (fin) cambiar(() => escribir(path, v), { snap: ST.snap || foto(), panel: estructural });
   else { escribir(path, v); normalizar(ST.P); recalcular(); refrescarPanel(el); }
   if (fin) ST.snap = foto();
