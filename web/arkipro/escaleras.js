@@ -635,10 +635,17 @@ function escena(){
   const piedra = [214, 210, 202], suelo = [233, 231, 225];
   G.els.forEach(g => {
     const ref = { t: 'e', id: g.id };
+    // con losa: cada escalón baja por delante hasta el paso anterior (el contrapaso nace del paso de abajo)
     if (g.t === 'p') {
-      const fb = U ? Math.min(g.y1 - 0.03, Math.max(n0, U.f(g.xa))) : g.y1 - 0.04, bb = U ? Math.min(g.y1 - 0.03, Math.max(n0, U.f(g.xb))) : g.y1 - 0.04;
+      const fb = U ? Math.min(g.y0, g.y1 - 0.03, Math.max(n0, U.f(g.xa))) : g.y1 - 0.04, bb = U ? Math.min(g.y1 - 0.03, Math.max(n0, U.f(g.xb))) : g.y1 - 0.04;
       prisma(F, g.poly, [fb, fb, bb, bb], g.y1, piedra, 1, ref);
-    } else if (g.t === 'd') prisma(F, g.poly, U ? Math.max(n0, g.y1 - t) : g.y1 - 0.06, g.y1, piedra, 1, ref);
+    } else if (g.t === 'd') prisma(F, g.poly, U ? Math.max(n0, Math.min(g.y0, g.y1 - t, U.f(g.xa))) : g.y1 - 0.06, g.y1, piedra, 1, ref);
+    // sin losa (metálica o de madera): contrapaso como plancha, del paso de abajo al de arriba
+    if (!U && g.riser) {
+      const a = g.riser[0], b = g.riser[1], v = sub(b, a), L = len(v); if (L < 1e-6) return;
+      let nr = rot(mul(v, 1 / L)); const c = g.cen || add(a, g.d); if (dot(nr, sub(c, a)) < 0) nr = mul(nr, -1);
+      prisma(F, [a, b, add(b, mul(nr, 0.025)), add(a, mul(nr, 0.025))], g.y0, g.y1 - 0.02, piedra, 1, ref);
+    }
   });
   // piso superior (llegada)
   { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); prisma(F, [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], G.yTop - (P.losa.e || 0.2), G.yTop, suelo, 1, { t: 'e', id: G.els[G.els.length - 1].id }); }
@@ -651,7 +658,19 @@ function escena(){
   });
   if (P.baranda.on) {
     const s = lados(P.baranda.lado), a = P.baranda.alto, rail = [];
-    G.els.forEach(g => { if (g.parte > 0) return; const pa = add(g.riser[s > 0 ? 1 : 0], mul(g.n, -s * 0.05)); rail.push(W3(pa, g.y1 + a)); L.push([W3(pa, g.y1), W3(pa, g.y1 + a)]); if (g.t === 'd' && g.poly) { const e = add(g.fin || pa, mul(g.n, s * (G.hw - 0.05))); rail.push(W3(e, g.y1 + a)); } });
+    G.els.forEach(g => {
+      if (g.parte > 0) return;
+      const pa = add(g.riser[s > 0 ? 1 : 0], mul(g.n, -s * 0.05)); rail.push(W3(pa, g.y1 + a)); L.push([W3(pa, g.y1), W3(pa, g.y1 + a)]);
+      if (g.t !== 'd' || !g.poly) return;
+      // la baranda rodea el descanso por su borde (esquinas incluidas)
+      const k = 0.05, hw = G.hw, w = G.w, o = P.ojo || 0, l = g.largo, Lc = (aa, cc) => add(add(g.p0, mul(g.d, aa)), mul(g.n, cc));
+      const t = Math.sign(g.giro || 0); let pts;
+      if (!t) pts = [Lc(l, s * (hw - k))];
+      else if (Math.abs(g.giro) === 90) pts = s === -t ? [Lc(l - k, s * (hw - k)), Lc(l - k, t * hw)] : [Lc(Math.max(0, l - w) + k, t * (hw - k))];
+      else pts = s === -t ? [Lc(l - k, s * (hw - k)), Lc(l - k, t * (1.5 * w + o - k)), Lc(0, t * (1.5 * w + o - k))] : [];
+      const partes = G.els.filter(q => q.id === g.id), y0 = partes[0].y1, y1 = partes[partes.length - 1].y1;
+      pts.forEach((q, i) => { const yy = pts.length > 1 ? y0 + (y1 - y0) * i / (pts.length - 1) : y0; rail.push(W3(q, yy + a)); L.push([W3(q, yy), W3(q, yy + a)]); });
+    });
     for (let i = 0; i < rail.length - 1; i++) L.push([rail[i], rail[i + 1]]);
   }
   return { F, L };
