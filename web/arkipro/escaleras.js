@@ -624,7 +624,7 @@ function dibPlanta(x, T, o){
   G.els.forEach(g => { if (g.t !== 'd') return; if (g.parte != null) { D.tx(nivelTxt(g.y1), g.cen, { s: 0.72, w: 700, fondo: 'rgba(247,245,239,.85)' }); return; } const t = 'DESCANSO  NPT ' + nivelTxt(g.y1), cab = D.ancho(t, 0.8) < Math.max(G.w, g.largo) * T.k; D.tx(cab ? t : nivelTxt(g.y1), g.cen, { s: 0.8, w: 700, fondo: 'rgba(247,245,239,.85)' }); });
   D.tx('LLEGA  NPT ' + nivelTxt(G.yTop), add(G.pEnd, mul(G.dEnd, 0.62)), { s: 0.85, w: 750, fondo: 'rgba(255,255,255,.85)' });
   // cotas
-  if (o.cotas !== false) cotasPlanta(x, T, D);
+  if (o.cotas !== false) cotasPlanta(x, T, D, o.ui);
   if (P.marcasCorte !== false) marcasCorte(x, T, D, o);
   dibNotas(x, T, D, 'planta', o.ui ? V.planta : null);
   // fotos y manija
@@ -634,7 +634,13 @@ function dibPlanta(x, T, o){
     manijaPlanta(x, T, D);
   }
 }
-function cotasPlanta(x, T, D){
+// cota editable: se guarda dónde quedó su texto en pantalla (A y B en coordenadas del dibujo, off como en cota)
+function cotaEd(v, D, A, B, off, datos){
+  if (!v || !v.cotasEd) return; const d = sub(B, A), l = len(d); if (l < 1e-6) return;
+  const m = add(mul(add(A, B), 0.5), mul(rot(mul(d, 1 / l)), off)), sp = D.S(m); v.cotasEd.push(Object.assign({ x: sp[0], y: sp[1] }, datos));
+}
+function cotasPlanta(x, T, D, ui){
+  const VP = ui ? V.planta : null;
   const P = ST.P, G = ST.G, hw = G.hw, eL0 = P.murosL.reduce((m, q) => Math.max(m, q.e), 0), eD = Math.max(P.muros.der.on ? P.muros.der.e : 0, eL0), eI = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, eL0);
   const E = G.els;
   // ancho, antes del arranque
@@ -648,7 +654,7 @@ function cotasPlanta(x, T, D){
       let gAnt = 0; for (let k = i - 1; k >= 0 && !gAnt; k--) gAnt = giroDe(k);
       let gSig = 0; for (let k = j; k < E.length && !gSig; k++) gSig = giroDe(k);
       const lado = -(gAnt || gSig || 1), eL = lado > 0 ? eI : eD, off = lado * (eL + 0.25);
-      for (let k = i; k < j; k++) { const q = E[k], A = add(q.p0, mul(q.n, lado * hw)), B = add(A, mul(q.d, q.e.h)); cota(x, T, D, A, B, off, cm(q.e.h), { s: 0.85 }); }
+      for (let k = i; k < j; k++) { const q = E[k], A = add(q.p0, mul(q.n, lado * hw)), B = add(A, mul(q.d, q.e.h)); cota(x, T, D, A, B, off, cm(q.e.h), { s: 0.85 }); if (q.parte == null) cotaEd(VP, D, A, B, off, { tipo: 'paso', id: q.id }); }
       const A = add(g.p0, mul(g.n, lado * hw)), last = E[j - 1], B = add(add(last.p0, mul(last.n, lado * hw)), mul(last.d, last.e.h));
       if (i > 0) { const mid = E[Math.floor((i + j - 1) / 2)], a1 = add(mid.p0, mul(mid.d, mid.e.h / 2)); cota(x, T, D, sub(a1, mul(mid.n, hw)), add(a1, mul(mid.n, hw)), 0, m2(G.w), { w: 700, c: INK, forzar: true }); }
       cota(x, T, D, A, B, off + lado * 0.34, m2(E.slice(i, j).reduce((a, q) => a + q.e.h, 0)), { w: 750, c: INK, forzar: true });
@@ -657,7 +663,7 @@ function cotasPlanta(x, T, D){
       if (g.t === 'd' && !(g.parte > 0)) {
         const t = Math.sign(g.giro || 0), s = g.giro ? -t : -1, e = s > 0 ? eI : eD;
         const A = add(g.p0, mul(g.n, s * (g.ancho2 ? (s > 0 ? g.ancho2[1] : -g.ancho2[0]) : hw))), B = add(A, mul(g.d, g.largo));
-        cota(x, T, D, A, B, s * (e + 0.25), m2(g.largo), { w: 750, c: INK, forzar: true });
+        cota(x, T, D, A, B, s * (e + 0.25), m2(g.largo), { w: 750, c: INK, forzar: true }); if (g.parte == null) cotaEd(VP, D, A, B, s * (e + 0.25), { tipo: 'paso', id: g.id });
         if (g.ancho2) { const a2 = add(add(g.p0, mul(g.d, g.largo)), mul(g.n, g.ancho2[0])), b2 = add(add(g.p0, mul(g.d, g.largo)), mul(g.n, g.ancho2[1])); cota(x, T, D, a2, b2, -(Math.max(eI, eD) + 0.25), m2(g.ancho2[1] - g.ancho2[0]), { forzar: true }); }
       }
       i++;
@@ -937,12 +943,13 @@ function dibCorteT(x, T, o, k){
   if (piezas.length) {
     const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1, xd = s1 + 0.45;
     // ancho de cada paso cortado y total
-    if (cotas) { pasos.forEach(q => { if (q.s1 - q.s0 > 0.08) cota(x, T, D, [q.s0, P.n0], [q.s1, P.n0], -0.22, cm(q.s1 - q.s0), { s: 0.78 }); }); if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.5, m2(s1 - s0), { w: 700, c: INK }); }
+    if (cotas) { pasos.forEach(q => { if (q.s1 - q.s0 > 0.08) { cota(x, T, D, [q.s0, P.n0], [q.s1, P.n0], -0.22, cm(q.s1 - q.s0), { s: 0.78 }); if (o.ui && q.g.id && q.g.parte == null && q.g.d && Math.abs(dot(q.g.d, M.u)) > 0.98) cotaEd(V.corte, D, [q.s0, P.n0], [q.s1, P.n0], -0.22, { tipo: 'paso', id: q.g.id }); } }); if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.5, m2(s1 - s0), { w: 700, c: INK }); }
     // contrapasos (de nivel a nivel) y altura total
     const niv = [P.n0].concat(piezas.map(q => q.top)).map(v => Math.round(v * 1000) / 1000).filter((v, i, A) => A.indexOf(v) === i).sort((a, b) => a - b);
     if (cotas && niv.length > 1) {
-      if (niv.length <= 30) for (let i = 0; i < niv.length - 1; i++) cota(x, T, D, [xd, niv[i]], [xd, niv[i + 1]], 0, cm(niv[i + 1] - niv[i]), { s: 0.72 });
-      cota(x, T, D, [xd + 0.3, niv[0]], [xd + 0.3, niv[niv.length - 1]], 0, nivelTxt(Math.max(...piezas.map(q => q.top)) - P.n0).replace(/^[+±]/, ''), { w: 700, c: INK });
+      if (niv.length <= 30) for (let i = 0; i < niv.length - 1; i++) { cota(x, T, D, [xd, niv[i]], [xd, niv[i + 1]], 0, cm(niv[i + 1] - niv[i]), { s: 0.72 });
+        const due = piezas.find(q => Math.abs(q.top - niv[i + 1]) < 0.002 && q.g.id && q.g.parte == null); if (o.ui && due && Math.abs((due.g.y0 != null ? due.g.y0 : -9) - niv[i]) < 0.002) cotaEd(V.corte, D, [xd, niv[i]], [xd, niv[i + 1]], 0, { tipo: 'cp', id: due.g.id }); }
+      cota(x, T, D, [xd + 0.3, niv[0]], [xd + 0.3, niv[niv.length - 1]], 0, nivelTxt(Math.max(...piezas.map(q => q.top)) - P.n0).replace(/^[+±]/, ''), { w: 700, c: INK }); if (o.ui) cotaEd(V.corte, D, [xd + 0.3, niv[0]], [xd + 0.3, niv[niv.length - 1]], 0, { tipo: 'alto' });
     }
   }
   // fondo de losa y vigas, y su altura libre sobre la escalera
@@ -950,7 +957,8 @@ function dibCorteT(x, T, o, k){
     D.tx('fondo NPT ' + nivelTxt(f) + ' · arriba NPT ' + nivelTxt(q.yt), [c.s0 + 0.04, f - 0.06], { al: 'left', bl: 'top', s: 0.68, w: 700, c: '#4A5359', fondo: 'rgba(255,255,255,.8)' });
     const deb = piezas.filter(z => z.s1 > c.s0 && z.s0 < c.s1 && z.top < f - 0.05); if (!deb.length || !cotas) return;
     const z = deb.sort((a, b) => b.top - a.top)[0], sx = Math.max(c.s0, Math.min(c.s1, (z.s0 + z.s1) / 2));
-    x.save(); x.strokeStyle = '#C0392B'; cota(x, T, D, [sx, z.top], [sx, f], 0, 'libre ' + m2(f - z.top), { c: '#C0392B', w: 700 }); x.restore(); });
+    x.save(); x.strokeStyle = '#C0392B'; cota(x, T, D, [sx, z.top], [sx, f], 0, 'libre ' + m2(f - z.top), { c: '#C0392B', w: 700 }); x.restore();
+    if (o.ui) cotaEd(V.corte, D, [sx, z.top], [sx, f], 0, { tipo: 'libreG', base: z.top, ref: q.ref }); });
   // niveles
   marcaNivel(x, T, D, [M.largo + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
   const pocos = pasos.filter(q => q.g.t === 'p').length <= 2, ya = new Set(), puestos = [];
@@ -1074,11 +1082,11 @@ function dibCorte(x, T, o){
   G.els.forEach(g => { if (g.t === 'f' || (g.xb - g.xr) * T.k < T.fs * 1.1) return; D.tx(String(g.nro), [g.xr + Math.min(0.06, (g.xb - g.xr) / 3), g.y1], { dy: -8, al: 'left', s: 0.75, w: 650, c: GRIS }); });
   // cotas
   if (o.cotas !== false) {
-    G.els.forEach(g => { if (g.xb > g.xa) cota(x, T, D, [g.xa, n0], [g.xb, n0], -0.32, g.t === 'p' ? cm(g.e.h) : m2(g.xb - g.xa), { w: g.t === 'd' ? 750 : 600, s: g.t === 'p' ? 0.85 : 0.92 }); });
+    G.els.forEach(g => { if (g.xb > g.xa) { cota(x, T, D, [g.xa, n0], [g.xb, n0], -0.32, g.t === 'p' ? cm(g.e.h) : m2(g.xb - g.xa), { w: g.t === 'd' ? 750 : 600, s: g.t === 'p' ? 0.85 : 0.92 }); if (o.ui && g.parte == null && g.t !== 'f') cotaEd(V.corte, D, [g.xa, n0], [g.xb, n0], -0.32, { tipo: 'paso', id: g.id }); } });
     cota(x, T, D, [0, n0], [xe, n0], -0.68, m2(xe), { c: INK, w: 750, forzar: true });
     const xD = U ? U.xFin : xe + 0.6;
-    G.els.forEach(g => cota(x, T, D, [xD, g.y0], [xD, g.y1], -0.30, cm(g.c), { s: 0.8 }));
-    cota(x, T, D, [xD, n0], [xD, yt], -0.70, m2(yt - n0), { c: INK, w: 750, forzar: true });
+    G.els.forEach(g => { cota(x, T, D, [xD, g.y0], [xD, g.y1], -0.30, cm(g.c), { s: 0.8 }); if (o.ui && g.parte == null) cotaEd(V.corte, D, [xD, g.y0], [xD, g.y1], -0.30, { tipo: 'cp', id: g.id }); });
+    cota(x, T, D, [xD, n0], [xD, yt], -0.70, m2(yt - n0), { c: INK, w: 750, forzar: true }); if (o.ui) cotaEd(V.corte, D, [xD, n0], [xD, yt], -0.70, { tipo: 'alto' });
   }
   // niveles
   marcaNivel(x, T, D, [-0.75, n0], 'NPT ' + nivelTxt(n0));
@@ -1380,7 +1388,7 @@ function preparar2D(k){
     tocar(p){
       const pin = (v.pines || []).slice().reverse().find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= b.r + 6);
       if (pin) return editarNota(pin.id);
-      const ce = (v.cotasEd || []).find(b => Math.abs(p[0] - b.x) <= 28 && Math.abs(p[1] - b.y) <= 34);
+      const ce = (v.cotasEd || []).filter(b => Math.abs(p[0] - b.x) <= 28 && Math.abs(p[1] - b.y) <= 28).sort((a, b) => Math.hypot(p[0] - a.x, p[1] - a.y) - Math.hypot(p[0] - b.x, p[1] - b.y))[0];
       if (ce) return editarCota(ce);
       if (ST.modoNota) { const w = aMundo(v, p[0], p[1]); ST.modoNota = false; barra(); return nuevaNota(k, w); }
       if (ST.modoMuro && ST.modoMuro.tipo === 'col') {
@@ -2366,18 +2374,42 @@ async function verFoto(id){
 }
 
 /* ---------- tocar una cota y escribir la medida real ---------- */
+// tocar una cota: escribir la medida real; se corrige en todo (planta, cortes, 3D, informe y CAD)
 function editarCota(ce){
-  const P = ST.P, G = ST.G, vg = ce.id ? P.vigas.find(q => q.id === ce.id) : null;
-  const val = ce.tipo === 'piso' ? P.losa.fondo - P.n0 : ce.tipo === 'libre' ? libreLosa(P, G).libre : vg ? libreViga(P, G, vg).libre : 0;
-  const tit = ce.tipo === 'piso' ? 'Del piso al techo' : ce.tipo === 'libre' ? 'Altura libre bajo el techo' : 'Altura libre bajo la viga';
-  const ayuda = ce.tipo === 'piso' ? 'Mide con la wincha desde el piso de abajo (NPT ' + nivelTxt(P.n0) + ') hasta el fondo del techo.' : 'Mide en vertical desde el escalón que está debajo hasta el fondo ' + (ce.tipo === 'libre' ? 'del techo.' : 'de la viga.');
-  dialogo(`<h3>${tit}</h3><p>${ayuda} El techo se acomoda solo a esa altura.</p>
-    <label><span>Medida</span><span class="med"><input id="ceV" type="text" inputmode="decimal" value="${m2(val)}"> m</span></label>
+  const P = ST.P, G = ST.G, vg = ce.tipo === 'vlibre' ? P.vigas.find(q => q.id === ce.id) : null, e = ce.id ? P.els.find(q => q.id === ce.id) : null, g = ce.id ? G.els.find(q => q.id === ce.id && q.parte == null) : null;
+  const objG = ce.tipo === 'libreG' ? (ce.ref.t === 'l' ? P.losa : ce.ref.t === 'v' ? P.vigas.find(q => q.id === ce.ref.id) : ce.ref.t === 'b' ? P.vigasL.find(q => q.id === ce.ref.id) : null) : null;
+  const fondoDe = o => ce.ref.t === 'b' ? fondoVL(P, G, o) : o.fondo;
+  let val, tit, ayuda, cmUn = false;
+  if (ce.tipo === 'piso') { val = P.losa.fondo - P.n0; tit = 'Del piso al techo'; ayuda = 'Mide con la wincha desde el piso de abajo (NPT ' + nivelTxt(P.n0) + ') hasta el fondo del techo. El techo se acomoda solo.'; }
+  else if (ce.tipo === 'libre') { val = libreLosa(P, G).libre; tit = 'Altura libre bajo el techo'; ayuda = 'Mide en vertical desde el escalón de abajo hasta el fondo del techo. El techo se acomoda solo.'; }
+  else if (ce.tipo === 'vlibre') { if (!vg) return; val = libreViga(P, G, vg).libre; tit = 'Altura libre bajo la viga'; ayuda = 'Mide en vertical desde el escalón de abajo hasta el fondo de la viga.'; }
+  else if (ce.tipo === 'libreG') { if (!objG) return; val = fondoDe(objG) - ce.base; tit = 'Altura libre'; ayuda = 'Desde el escalón de abajo hasta el fondo ' + (ce.ref.t === 'l' ? 'de la losa' : 'de la viga') + '. Se sube o baja en todo el dibujo.'; }
+  else if (ce.tipo === 'paso') { if (!e || !g) return; val = g.t === 'p' ? g.e.h : g.largo; cmUn = g.t === 'p'; tit = g.t === 'p' ? 'Paso ' + g.nro : 'Largo del descanso'; ayuda = g.t === 'p' ? 'Fondo de la huella, en cm.' : 'Largo del descanso, en metros.'; }
+  else if (ce.tipo === 'cp') { if (!e || !g) return; val = g.c; cmUn = true; tit = 'Contrapaso ' + (g.nro || ''); ayuda = 'Alto de este escalón, en cm. Todo lo de arriba sube o baja con él.'; }
+  else if (ce.tipo === 'alto') { val = G.yTop - P.n0; tit = 'Altura total'; ayuda = 'Del piso de abajo al piso de llegada. Se reparte igual entre todos los contrapasos (' + G.els.length + ').'; }
+  else return;
+  const mostrar = cmUn ? cm(val) : m2(val);
+  dialogo(`<h3>${tit}</h3><p>${ayuda}</p>
+    <label><span>Medida</span><span class="med"><input id="ceV" type="text" inputmode="decimal" value="${mostrar}"> ${cmUn ? 'cm' : 'm'}</span></label>
     <div class="fila"><button class="btn" id="ceNo">Cancelar</button><button class="btn pri" id="ceSi" style="background:#3DB8E0;color:#1D2226">Aplicar</button></div>`, (v, fin) => {
     const i = v.querySelector('#ceV'); setTimeout(() => { i.focus(); i.select(); }, 60);
-    const ok = () => { let n = num(i.value); if (n > 5) n = n / 100; if (!(n > 0.05 && n < 30)) return aviso('Escribe la medida en metros, por ejemplo 2.05'); fin();
-      cambiar(() => { if (ce.tipo === 'piso') P.losa.fondo = r05(P.n0 + n); else if (ce.tipo === 'libre') P.losa.fondo = r05(libreLosa(P, G).y + n); else if (vg) vg.fondo = r05(libreViga(P, G, vg).y + n); }); };
-    v.querySelector('#ceSi').onclick = ok; v.querySelector('#ceNo').onclick = fin; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    const ok = () => {
+      let n = num(i.value); if (!isFinite(n)) return aviso('Escribe un número');
+      if (cmUn) { if (n > 2) n = n / 100; } else if (n > 15) n = n / 100;   // 25 → 0.25 m
+      if (!(n > 0.02 && n < 40)) return aviso('Esa medida no se puede usar');
+      fin();
+      cambiar(() => {
+        if (ce.tipo === 'piso') P.losa.fondo = r05(P.n0 + n);
+        else if (ce.tipo === 'libre') P.losa.fondo = r05(libreLosa(P, G).y + n);
+        else if (ce.tipo === 'vlibre') vg.fondo = r05(libreViga(P, G, vg).y + n);
+        else if (ce.tipo === 'libreG') { const f = r05(ce.base + n); if (ce.ref.t === 'b') objG.fondo = f; else objG.fondo = f; }
+        else if (ce.tipo === 'paso') { if (g.t === 'p') e.h = r05(n); else { e.l = r05(n); e.lAuto = false; } }
+        else if (ce.tipo === 'cp') e.c = r05(n);
+        else if (ce.tipo === 'alto') { const c = n / Math.max(1, G.els.length); P.els.forEach(q => { q.c = Math.round(c * 10000) / 10000; if (Array.isArray(q.cs)) q.cs = q.cs.map(() => Math.round(c * 10000) / 10000); }); }
+      }, { panel: true });
+      aviso('Medida corregida en todo el dibujo');
+    };
+    v.querySelector('#ceSi').onclick = ok; v.querySelector('#ceNo').onclick = fin; i.addEventListener('keydown', ev => { if (ev.key === 'Enter') ok(); });
   });
 }
 
