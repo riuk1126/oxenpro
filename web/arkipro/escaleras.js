@@ -66,7 +66,7 @@ function nueva(o){
     n0: 0, ancho: w, ojo: 0.10, garganta: 0.15, els,
     muros: { izq: { on: true, e: 0.15, alto: 0 }, der: { on: false, e: 0.15, alto: 0 } },
     baranda: { on: true, lado: 'der', alto: 0.90 }, vigas: [], losa: { on: false, cubre: 'inicio', borde: 1.2, fondo: 0, e: 0.20 },
-    ladoCorte: 'izq', fotos: [], datos: { lugar: '', autor: '', acabado: '', notas: '' }
+    ladoCorte: 'izq', fotos: [], notas: [], datos: { lugar: '', autor: '', acabado: '', notas: '' }
   });
 }
 function normalizar(P){
@@ -79,6 +79,7 @@ function normalizar(P){
   P.baranda = Object.assign({ on: false, lado: 'der', alto: 0.90 }, P.baranda);
   P.losa = Object.assign({ on: false, cubre: 'inicio', borde: 1.2, fondo: 0, e: 0.20 }, P.losa);
   P.vigas = (P.vigas || []).map(v => Object.assign({ id: uid(), x: 1, b: 0.25, h: 0.40, fondo: 2.4 }, v));
+  P.notas = (P.notas || []).filter(q => q && (q.vista === 'planta' || q.vista === 'corte') && isFinite(q.x) && isFinite(q.y));
   P.fotos = P.fotos || []; P.datos = Object.assign({ lugar: '', autor: '', acabado: '', notas: '' }, P.datos);
   if (!(P.ancho > 0)) P.ancho = 0.9; if (!(P.ojo >= 0)) P.ojo = 0.1; if (!(P.garganta >= 0)) P.garganta = 0.15; if (!isFinite(P.n0)) P.n0 = 0;
   if (!['izq', 'der'].includes(P.ladoCorte)) P.ladoCorte = 'izq';
@@ -374,6 +375,19 @@ function insignia(x, T, D, p, n, V){
   if (n > 1) { x.fillStyle = ACC; x.beginPath(); x.arc(s[0] + r * 0.8, s[1] - r * 0.8, 6 * T.u, 0, Math.PI * 2); x.fill(); x.fillStyle = INK; x.font = `700 ${8.5 * T.u}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, s[0] + r * 0.8, s[1] - r * 0.8 + 0.5); }
   if (V) V.insignias.push({ x: s[0], y: s[1], r: r + 4 });
 }
+const COLOR_NOTA = '#FF7A2F';
+function dibNotas(x, T, D, vista, Vv){
+  const P = ST.P; if (!P.notas) return;
+  P.notas.filter(q => q.vista === vista).forEach(q => {
+    const s = D.S([q.x, q.y]), r = 9 * T.u, sel = Vv && ST.notaSel === q.id;
+    x.save(); x.fillStyle = sel ? INK : COLOR_NOTA; x.strokeStyle = '#fff'; x.lineWidth = 1.4 * T.u;
+    x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[0] - r * 0.62, s[1] - r * 1.1); x.arc(s[0], s[1] - r * 1.75, r, Math.PI * 0.78, Math.PI * 2.22); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#fff'; x.font = `700 ${r * 1.05}px Inter, Roboto, system-ui, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(q.n), s[0], s[1] - r * 1.72);
+    if (q.foto) { x.fillStyle = INK; x.beginPath(); x.arc(s[0] + r * 0.9, s[1] - r * 2.5, r * 0.5, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = T.u; x.strokeRect(s[0] + r * 0.65, s[1] - r * 2.62, r * 0.5, r * 0.32); }
+    x.restore();
+    if (Vv) Vv.pines.push({ id: q.id, x: s[0], y: s[1] - r * 1.6, r: r * 1.6 });
+  });
+}
 function fotosPorRef(){ const m = new Map(); ST.P.fotos.forEach(f => { if (!f.ref || f.ref === 'g') return; m.set(f.ref, (m.get(f.ref) || []).concat(f)); }); return m; }
 
 /* ===================== PLANTA ===================== */
@@ -450,6 +464,7 @@ function dibPlanta(x, T, o){
   D.tx('LLEGA  NPT ' + nivelTxt(G.yTop), add(G.pEnd, mul(G.dEnd, 0.62)), { s: 0.85, w: 750, fondo: 'rgba(255,255,255,.85)' });
   // cotas
   if (o.cotas !== false) cotasPlanta(x, T, D);
+  dibNotas(x, T, D, 'planta', o.ui ? V.planta : null);
   // fotos y manija
   if (o.ui) {
     const F = fotosPorRef();
@@ -579,6 +594,7 @@ function dibCorte(x, T, o){
   marcaNivel(x, T, D, [-0.75, n0], 'NPT ' + nivelTxt(n0));
   G.els.forEach(g => { if (g.t === 'd') marcaNivel(x, T, D, [(g.xa + g.xb) / 2, g.y1], nivelTxt(g.y1)); });
   marcaNivel(x, T, D, [xe + 0.12, yt], 'NPT ' + nivelTxt(yt));
+  dibNotas(x, T, D, 'corte', o.ui ? V.corte : null);
   if (G.els.some(g => g.t === 'd' && g.giro)) D.tx('Corte desarrollado: sigue la línea de huella', [0, n0 - 1.02], { al: 'left', s: 0.8, c: '#8A9399' });
   if (o.ui) {
     const F = fotosPorRef();
@@ -694,7 +710,7 @@ function dibujarTodo(){
     const x = v.cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (k === 'd3') { if (!v.cam) v.cam = camaraInicial(); dib3D(x, w, h, v.cam, { ui: true }); return; }
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
-    v.insignias = []; v.vigas = []; v.muros = []; v.losa = null;
+    v.insignias = []; v.vigas = []; v.muros = []; v.losa = null; v.pines = [];
     const T = { k: v.k, ox: v.ox, oy: v.oy, fs: 11.5, u: 1 };
     if (k === 'planta') dibPlanta(x, T, { ui: true }); else dibCorte(x, T, { ui: true });
     if (v.drag && v.drag.etq) { x.font = '700 13px system-ui'; const t = v.drag.etq, m = x.measureText(t).width; x.fillStyle = INK; x.fillRect(v.drag.sx + 16, v.drag.sy - 34, m + 16, 24); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(t, v.drag.sx + 24, v.drag.sy - 22); }
@@ -739,6 +755,13 @@ function preparar2D(k){
     zoom(f, c){ const w = aMundo(v, c[0], c[1]); v.k = Math.max(5, Math.min(4000, v.k * f)); v.ox = c[0] - w[0] * v.k; v.oy = c[1] + w[1] * v.k; v.auto = false; pedir(); },
     doble(){ v.auto = true; encajar(k); pedir(); },
     agarrar(p){
+      const pin = (v.pines || []).slice().reverse().find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= b.r + 6);
+      if (pin) {
+        const q = ST.P.notas.find(n => n.id === pin.id); if (!q) return null;
+        const snap = foto(), ini = [q.x, q.y], w0 = aMundo(v, p[0], p[1]);
+        return { mover(z){ const w = aMundo(v, z[0], z[1]); q.x = ini[0] + w[0] - w0[0]; q.y = ini[1] + w[1] - w0[1]; pedir(); },
+          fin(movio){ if (movio) { historia(snap); guardar(); } else { q.x = ini[0]; q.y = ini[1]; } pedir(); }, cancelar(){ q.x = ini[0]; q.y = ini[1]; pedir(); } };
+      }
       const m = v.manija; if (!m || Math.hypot(p[0] - m.x, p[1] - m.y) > 26) return null;
       const g = m.g, e = ST.P.els.find(q => q.id === g.id); if (!e) return null;
       const snap = foto(), ini = { c: e.c, h: e.h, l: e.l };
@@ -758,6 +781,9 @@ function preparar2D(k){
       };
     },
     tocar(p){
+      const pin = (v.pines || []).slice().reverse().find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= b.r + 6);
+      if (pin) return editarNota(pin.id);
+      if (ST.modoNota) { const w = aMundo(v, p[0], p[1]); ST.modoNota = false; barra(); return nuevaNota(k, w); }
       const ins = (v.insignias || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= b.r);
       if (ins) { const f = ST.P.fotos.filter(q => q.ref === ins.ref); if (f.length) verFoto(f[0].id); return; }
       const w = aMundo(v, p[0], p[1]);
@@ -796,7 +822,7 @@ function preparar3D(){
     },
     zoom(f){ if (v.cam) { v.cam.dist = Math.max(1, Math.min(200, v.cam.dist / f)); pedir(); } },
     doble(){ v.cam = camaraInicial(); pedir(); },
-    tocar(p){ const hs = V.d3hits || []; for (let i = hs.length - 1; i >= 0; i--) if (enPoli(p, hs[i].q)) { const r = hs[i].ref; return seleccionar(r.t === 'm' ? null : r, true); } seleccionar(null); }
+    tocar(p){ if (ST.modoNota) return aviso('Pon la nota tocando en la planta o en el corte'); const hs = V.d3hits || []; for (let i = hs.length - 1; i >= 0; i--) if (enPoli(p, hs[i].q)) { const r = hs[i].ref; return seleccionar(r.t === 'm' ? null : r, true); } seleccionar(null); }
   });
 }
 
@@ -811,7 +837,8 @@ const ICO = {
   reh: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
   fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'
+  pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  nota: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M10 10h4M12 8v4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
 function barra(el){
@@ -819,13 +846,14 @@ function barra(el){
   if (!ST.P) { t.innerHTML = ''; return; }
   const B = (id, nom, on, dis) => `<button class="tool${on ? ' on' : ''}" data-et="${id}" title="${nom}" aria-label="${nom}"${dis ? ' disabled' : ''}>${svg(id)}</button>`, sep = '<div class="sep"></div>';
   t.innerHTML = B('gal', 'Mis escaleras') + sep + B('planta', 'Solo planta', ST.vista === 'planta') + B('corte', 'Solo corte', ST.vista === 'corte') + B('d3', 'Solo 3D', ST.vista === 'd3') + B('todo', 'Planta, corte y 3D juntos', ST.vista === 'todo') + sep +
-    B('des', 'Deshacer', false, !ST.hist.length) + B('reh', 'Rehacer', false, !ST.redo.length) + B('fit', 'Encajar los dibujos') + sep + B('foto', 'Tomar foto') + B('pdf', 'Informe PDF, imagen o CAD');
+    B('des', 'Deshacer', false, !ST.hist.length) + B('reh', 'Rehacer', false, !ST.redo.length) + B('fit', 'Encajar los dibujos') + sep + B('nota', 'Nota con descripción y foto: toca un punto de la planta o el corte', ST.modoNota) + B('foto', 'Tomar foto') + B('pdf', 'Informe PDF, imagen o CAD');
   t.querySelectorAll('[data-et]').forEach(b => b.onclick = () => {
     const k = b.dataset.et;
     if (k === 'gal') return cerrarEscalera();
     if (['planta', 'corte', 'd3', 'todo'].includes(k)) { ST.vista = k; ST.root.querySelector('.ev').dataset.v = k; marcarVistas(); try { localStorage.setItem('arkipro-esc-vista', k); } catch (e) {} barra(); return setTimeout(encajarTodo, 30); }
     if (k === 'des') return deshacer(); if (k === 'reh') return rehacer(); if (k === 'fit') return encajarTodo();
     if (k === 'foto') return ST.root.querySelector('#efCam').click();
+    if (k === 'nota') { ST.modoNota = !ST.modoNota; barra(); if (ST.modoNota) aviso('Toca el punto de la planta o del corte donde va la nota'); return; }
     if (k === 'pdf') return exportar();
   });
 }
@@ -862,7 +890,7 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .vw .vx button.on{background:#1D2226;color:#fff}
 .ep{background:var(--ui2);color:var(--tx);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
 .ep-tabs{display:flex;gap:3px;padding:8px;border-bottom:1px solid var(--line);flex-shrink:0}
-.ep-tabs button{flex:1;height:34px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--tx2)}
+.ep-tabs button{flex:1;height:34px;border-radius:9px;font-size:12px;padding:0 2px;font-weight:700;color:var(--tx2)}
 .ep-tabs button.on{background:#3DB8E0;color:var(--ink)}
 .ep-c{flex:1;overflow-y:auto;padding:12px 12px 40px;overscroll-behavior:contain}
 .ep h4{margin:16px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);display:flex;justify-content:space-between;align-items:center}
@@ -934,7 +962,7 @@ function montar(root){
       <div class="vw on" data-t="corte"><canvas id="cvCorte"></canvas><span class="vt">CORTE</span><div class="vx"><button data-lc="izq">Ver muro izq.</button><button data-lc="der">Ver muro der.</button></div></div>
     </div>
     <aside class="ep">
-      <div class="ep-tabs" id="eTabs"><button data-tab="med">Medidas</button><button data-tab="ent">Entorno</button><button data-tab="fot">Fotos</button><button data-tab="dat">Datos</button></div>
+      <div class="ep-tabs" id="eTabs"><button data-tab="med">Medidas</button><button data-tab="ent">Entorno</button><button data-tab="not">Notas</button><button data-tab="fot">Fotos</button><button data-tab="dat">Datos</button></div>
       <div class="ep-c" id="ePanel"></div>
     </aside>
   </div>
@@ -973,7 +1001,7 @@ async function galeria(){
   L.querySelectorAll('[data-abrir]').forEach(c => c.onclick = e => { if (e.target.closest('[data-borrar]')) return; abrir(ST.lista.find(p => p.id === c.dataset.abrir)); });
   L.querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => {
     const P = ST.lista.find(p => p.id === b.dataset.borrar); if (!P || !confirm(`¿Borrar «${P.nombre}» y sus ${P.fotos.length} fotos de esta tableta?\nNo se puede deshacer.`)) return;
-    for (const f of P.fotos) { try { await BD.quitarFoto(f.id); } catch (e) {} }
+    for (const f of P.fotos.concat((P.notas || []).filter(q => q.foto).map(q => ({ id: q.foto })))) { try { await BD.quitarFoto(f.id); } catch (e) {} }
     await BD.quitar(P.id); galeria();
   });
   requestAnimationFrame(() => L.querySelectorAll('[data-min]').forEach(cv => miniatura(cv, ST.lista.find(p => p.id === cv.dataset.min))));
@@ -1090,6 +1118,15 @@ function panel(){
       <p class="nota">El borde se mide por la línea de huella, desde el primer contrapaso.</p></div>
       <h4>Baranda <label class="chk"><input type="checkbox" data-b="baranda.on" data-u="chk"> Hay baranda</label></h4>
       <div class="ep-g"><label class="f">Lado<select data-b="baranda.lado" data-u="s"><option value="izq">Izquierdo</option><option value="der">Derecho</option></select></label><label class="f">Alto (m)${inp('baranda.alto', 'm')}</label></div>`;
+  } else if (ST.tab === 'not') {
+    const N = P.notas.slice().sort((a, b) => a.n - b.n);
+    h += `<button class="ep-b pri full" data-acc="nota" style="margin-top:0">${ST.modoNota ? 'Toca la planta o el corte…' : '+ Nueva nota'}</button>
+      <p class="nota">Como en Boceto: toca un punto de la planta o del corte y escribe la descripción; puedes agregarle una foto. Arrastra el punto naranja para moverlo.</p>
+      <div style="display:grid;gap:8px;margin-top:10px">${N.map(q => `<button class="tar" data-nota="${q.id}" style="display:flex;gap:10px;align-items:center;text-align:left;width:100%;color:var(--tx)">
+        <b style="flex:none;width:28px;height:28px;border-radius:50%;background:${COLOR_NOTA};color:#fff;display:grid;place-items:center;font-size:13px">${q.n}</b>
+        ${q.th ? `<span style="flex:none;width:54px;height:42px;border-radius:7px;background:#000 url('${q.th}') center/cover"></span>` : ''}
+        <span style="flex:1;min-width:0;font-size:13px;line-height:1.35">${q.texto ? escH(q.texto) : '<i style="color:var(--tx3)">Sin descripción</i>'}<br><small style="color:var(--tx3)">En ${q.vista === 'planta' ? 'la planta' : 'el corte'}</small></span></button>`).join('')}</div>
+      ${N.length ? '' : '<p class="nota" style="margin-top:12px">Todavía no hay notas.</p>'}`;
   } else if (ST.tab === 'fot') {
     const sel = refSel();
     h += `<div class="ep-btns" style="margin-top:0"><button class="ep-b pri" data-acc="cam" style="flex:1">Tomar foto</button><button class="ep-b" data-acc="galfoto" style="flex:1">Desde la galería</button></div>
@@ -1204,6 +1241,7 @@ function clicPanel(e){
   const qv = e.target.closest('[data-quitarv]'); if (qv) return cambiar(() => { P.vigas = P.vigas.filter(v => v.id !== qv.dataset.quitarv); });
   const cb = e.target.closest('[data-cubre]'); if (cb) return cambiar(() => { P.losa.cubre = cb.dataset.cubre; });
   const f = e.target.closest('[data-foto]'); if (f) return verFoto(f.dataset.foto);
+  const nb = e.target.closest('[data-nota]'); if (nb) { const q = P.notas.find(n => n.id === nb.dataset.nota); if (q && ST.vista !== 'todo' && ST.vista !== q.vista) { ST.vista = q.vista; ST.root.querySelector('.ev').dataset.v = q.vista; marcarVistas(); barra(); } return editarNota(nb.dataset.nota); }
   const a = e.target.closest('[data-acc]'); if (!a) return;
   const k = a.dataset.acc;
   if (k === 'paso') { const { pos, ref } = nuevoElemento(); const id = uid(); cambiar(() => { P.els.splice(pos, 0, { id, t: 'p', c: ref.c, h: ref.h }); ST.sel = { t: 'e', id }; }); const fi = ST.root.querySelector(`[data-fila="${id}"]`); if (fi) fi.scrollIntoView({ block: 'nearest' }); }
@@ -1211,13 +1249,14 @@ function clicPanel(e){
   else if (k === 'desc') { const { pos, ref } = nuevoElemento(); const id = uid(); cambiar(() => { P.els.splice(pos, 0, { id, t: 'd', c: ref.c, l: P.ancho, g: 0 }); ST.sel = { t: 'e', id }; }); }
   else if (k === 'igualar') igualar();
   else if (k === 'viga') { const g = ST.sel && ST.sel.t === 'e' ? elDe(ST.G, ST.sel.id) : ST.G.els[Math.floor(ST.G.els.length * 0.6)], id = uid(); cambiar(() => { P.vigas.push({ id, x: g.xr, b: 0.25, h: 0.40, fondo: r05(g.y1 + 2.2) }); ST.sel = { t: 'v', id }; }); }
+  else if (k === 'nota') { ST.modoNota = !ST.modoNota; barra(); panel(); if (ST.modoNota) aviso('Toca el punto de la planta o del corte donde va la nota'); }
   else if (k === 'cam') ST.root.querySelector('#efCam').click();
   else if (k === 'galfoto') ST.root.querySelector('#efGal').click();
   else if (k === 'pdf') informe();
   else if (k === 'png') imagenActual();
   else if (k === 'dxf') entregar(new Blob([dxf()], { type: 'application/dxf' }), nombreArchivo('dxf'));
   else if (k === 'json') respaldo();
-  else if (k === 'duplicar') { const C = normalizar(JSON.parse(JSON.stringify(P))); C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.creado = C.mod = Date.now(); BD.poner(C).then(() => { aviso('Copia creada (sin fotos)'); abrir(C); }); }
+  else if (k === 'duplicar') { const C = normalizar(JSON.parse(JSON.stringify(P))); C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); BD.poner(C).then(() => { aviso('Copia creada (sin fotos)'); abrir(C); }); }
   else if (k === 'importar') { const i = ST.root.querySelector('#eJson'); i.onchange = () => importar(i.files[0]); i.click(); }
 }
 function varios(){
@@ -1282,6 +1321,52 @@ async function verFoto(id){
   d.querySelector('#fvBorrar').onclick = async () => { if (!confirm('¿Borrar esta foto?')) return; P.fotos = P.fotos.filter(q => q !== f); d.remove(); try { await BD.quitarFoto(f.id); } catch (e) {} guardar(); panel(); pedir(); };
 }
 
+/* ---------- notas (punto + descripción + foto) ---------- */
+function nuevaNota(vista, w){
+  const P = ST.P, n = P.notas.reduce((m, q) => Math.max(m, q.n), 0) + 1, q = { id: 'N' + Date.now().toString(36) + uid().slice(0, 3), n, vista, x: w[0], y: w[1], texto: '', foto: null, th: null };
+  editarNota(null, q);
+}
+async function editarNota(id, nueva){
+  const P = ST.P, q = nueva || P.notas.find(n => n.id === id); if (!q) return;
+  ST.notaSel = q.id; pedir();
+  let foto = null, fotoId = q.foto, th = q.th, cambioFoto = false;
+  if (fotoId) { try { const r = await BD.foto(fotoId); if (r) foto = r.data; } catch (e) {} if (!foto) foto = th; }
+  dialogo(`<h3>Nota ${q.n} <small style="font-weight:500;color:var(--tx3);font-size:13px">· ${q.vista === 'planta' ? 'en la planta' : 'en el corte'}</small></h3>
+    <textarea id="nTxt" class="in" style="width:100%;height:96px;padding:10px;font-size:15px;border-radius:10px;resize:vertical" placeholder="Ej.: fisura en el contrapaso · falta pasamanos · humedad a 0.80 m">${escH(q.texto)}</textarea>
+    <div id="nFoto" style="margin-top:10px"></div>
+    <div class="fila">${nueva ? '' : '<button class="btn" id="nBor" style="color:#ff8a7a">Eliminar</button>'}<span style="flex:1"></span><button class="btn" id="nNo">Cancelar</button><button class="btn pri" id="nSi" style="background:#3DB8E0;color:#1D2226">Guardar</button></div>`, (v, fin) => {
+    const txt = v.querySelector('#nTxt'); setTimeout(() => txt.focus(), 80);
+    const pedirFoto = cam => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment');
+      i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const img = await leerImg(f); foto = reducir(img, 1800, 0.82); th = reducir(img, 280, 0.7); if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); cambioFoto = true; zona(); } catch (e) { aviso('No se pudo leer la foto'); } }; i.click(); };
+    const zona = () => {
+      const z = v.querySelector('#nFoto');
+      z.innerHTML = (foto ? `<img src="${foto}" alt="Foto de la nota" style="display:block;width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:#000;margin-bottom:8px;cursor:zoom-in" id="nImg">` : '') +
+        `<div style="display:flex;gap:8px"><button class="btn" id="nCam" style="flex:1">📷 ${foto ? 'Otra foto' : 'Tomar foto'}</button><button class="btn" id="nGal" style="flex:1">Desde la galería</button>${foto ? '<button class="btn" id="nQui">Quitar</button>' : ''}</div>`;
+      z.querySelector('#nCam').onclick = () => pedirFoto(true); z.querySelector('#nGal').onclick = () => pedirFoto(false);
+      if (z.querySelector('#nQui')) z.querySelector('#nQui').onclick = () => { foto = null; th = null; cambioFoto = true; zona(); };
+      if (z.querySelector('#nImg')) z.querySelector('#nImg').onclick = () => { const d = document.createElement('div'); d.className = 'ef-ver'; d.style.gridTemplateColumns = '1fr'; d.innerHTML = `<div class="im"><img src="${foto}" alt="Foto de la nota"></div>`; d.onclick = () => d.remove(); document.body.appendChild(d); };
+    };
+    zona();
+    const cerrar = () => { ST.notaSel = null; fin(); pedir(); };
+    v.querySelector('#nNo').onclick = cerrar;
+    if (!nueva) v.querySelector('#nBor').onclick = async () => { if (!confirm('¿Eliminar la nota ' + q.n + '?')) return; cerrar(); if (q.foto) { try { await BD.quitarFoto(q.foto); } catch (e) {} } cambiar(() => { ST.P.notas = ST.P.notas.filter(n => n.id !== q.id); }, { panel: true }); };
+    v.querySelector('#nSi').onclick = async () => {
+      const t = txt.value.trim();
+      if (nueva && !t && !foto) return cerrar();
+      let nuevoId = q.foto;
+      if (cambioFoto) {
+        if (q.foto) { try { await BD.quitarFoto(q.foto); } catch (e) {} }
+        nuevoId = null;
+        if (foto) { nuevoId = 'F' + Date.now().toString(36) + uid().slice(0, 4); try { await BD.ponerFoto({ id: nuevoId, pid: P.id, data: foto }); } catch (e) { aviso('No se pudo guardar la foto'); nuevoId = null; th = null; } }
+      }
+      cerrar();
+      cambiar(() => { const o = nueva ? q : ST.P.notas.find(n => n.id === q.id); if (!o) return; o.texto = t; o.foto = nuevoId; o.th = nuevoId ? th : null; if (nueva) ST.P.notas.push(o); });
+      if (ST.tab !== 'not') { ST.tab = 'not'; panel(); }
+      aviso('Nota ' + q.n + ' guardada');
+    };
+  });
+}
+
 /* ===================== EXPORTAR ===================== */
 function nombreArchivo(ext){ return ((ST.P.nombre || 'Escalera').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\- ]/g, '').trim().replace(/\s+/g, '_') || 'Escalera') + '.' + ext; }
 async function entregar(blob, nombre){
@@ -1303,6 +1388,7 @@ function exportar(){
 async function respaldo(){
   const P = JSON.parse(JSON.stringify(ST.P));
   for (const f of P.fotos) { try { const r = await BD.foto(f.id); if (r) f.data = r.data; } catch (e) {} }
+  for (const q of P.notas) { if (q.foto) { try { const r = await BD.foto(q.foto); if (r) q.fotoData = r.data; } catch (e) {} } }
   await entregar(new Blob([JSON.stringify({ arkiproEscalera: 1, P })], { type: 'application/json' }), nombreArchivo('json'));
 }
 async function importar(file){
@@ -1312,6 +1398,7 @@ async function importar(file){
     if (!P.els || !P.els.length) throw new Error('sin datos');
     P.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); P.mod = Date.now();
     for (const f of P.fotos) { if (f.data) { await BD.ponerFoto({ id: f.id, pid: P.id, data: f.data }); delete f.data; } }
+    for (const q of P.notas) { if (q.fotoData) { await BD.ponerFoto({ id: q.foto, pid: P.id, data: q.fotoData }); delete q.fotoData; } }
     await BD.poner(P); aviso('Escalera abierta desde la copia'); abrir(P);
   } catch (e) { console.error(e); aviso('Ese archivo no es una copia de escalera de ArkiPro'); }
 }
@@ -1419,7 +1506,8 @@ async function informe(){
       x.restore(); tituloVista(x, tit, 'ESC. 1:' + E, r);
     };
     const tituloVista = (x, tit, esc, r) => { const ty = r[1] + r[3] - 3; texto(x, tit, r[0] + 3, ty, 3.6, 800); fuente(x, 3.6, null, 800); const tw = x.measureText(tit).width / s; x.strokeStyle = INK; x.lineWidth = mm(0.35); x.beginPath(); x.moveTo(mm(r[0] + 3), mm(ty + 1.3)); x.lineTo(mm(r[0] + 3 + tw), mm(ty + 1.3)); x.stroke(); if (esc) texto(x, esc, r[0] + 6 + tw, ty, 2.8, 400, '#555'); };
-    const fotosTot = P.fotos.length, pagsFoto = Math.ceil(fotosTot / 6), tot = 1 + pagsFoto;
+    const items = P.notas.slice().sort((a, b) => a.n - b.n).map(q => ({ nota: q })).concat(P.fotos.map(f => ({ f })));
+    const pagsFoto = Math.ceil(items.length / 6), tot = 1 + pagsFoto;
     // hoja 1
     { const { cv, x } = hoja();
       vista(x, 'planta', [12, 12, 160, 140], 'PLANTA'); vista(x, 'corte', [12, 154, 246, 103], 'CORTE' + (G.els.some(g => g.giro) ? ' DESARROLLADO' : ''));
@@ -1446,13 +1534,25 @@ async function informe(){
     }
     // hojas de fotos
     for (let pg = 0; pg < pagsFoto; pg++) {
-      const { cv, x } = hoja(); texto(x, 'FOTOS DEL LEVANTAMIENTO', 14, 19, 4, 800);
-      const fs = P.fotos.slice(pg * 6, pg * 6 + 6), cw = (Wm - 28 - 16) / 3, ch = (Hm - 20 - 16 - 16 - 10) / 2;
+      const { cv, x } = hoja(); texto(x, P.notas.length ? 'NOTAS Y FOTOS DEL LEVANTAMIENTO' : 'FOTOS DEL LEVANTAMIENTO', 14, 19, 4, 800);
+      const fs = items.slice(pg * 6, pg * 6 + 6), cw = (Wm - 28 - 16) / 3, ch = (Hm - 20 - 16 - 16 - 10) / 2;
       for (let i = 0; i < fs.length; i++) {
-        const f = fs[i], cx = 14 + (i % 3) * (cw + 8), cy = 25 + Math.floor(i / 3) * (ch + 6);
+        const it = fs[i], cx = 14 + (i % 3) * (cw + 8), cy = 25 + Math.floor(i / 3) * (ch + 6);
+        if (it.nota) {
+          const q = it.nota; let data = null; if (q.foto) { try { const r = await BD.foto(q.foto); data = r ? r.data : q.th; } catch (e) { data = q.th; } }
+          x.fillStyle = COLOR_NOTA; x.beginPath(); x.arc(mm(cx + 3.5), mm(cy + 3.5), mm(3.5), 0, Math.PI * 2); x.fill(); texto(x, String(q.n), cx + 3.5, cy + 4.7, 3.4, 800, '#fff', 'center');
+          texto(x, `Nota ${q.n} · en ${q.vista === 'planta' ? 'la planta' : 'el corte'}`, cx + 9, cy + 4.7, 3, 800);
+          let yT = cy + 11;
+          if (data) { try { const im = await leerImg(data), alto = ch - 34, k = Math.min(cw / im.width, alto / im.height); x.drawImage(im, mm(cx + (cw - im.width * k) / 2), mm(yT), mm(im.width * k), mm(im.height * k)); yT += im.height * k + 5; } catch (e) {} }
+          fuente(x, 2.8); const pal = (q.texto || 'Sin descripción').replace(/\s+/g, ' ').split(' '); let l = '', lineas = 0;
+          for (const w of pal) { if (x.measureText(l + ' ' + w).width > mm(cw) && l) { if (yT > cy + ch - 2) break; texto(x, l, cx, yT, 2.8); yT += 4; l = w; lineas++; } else l = l ? l + ' ' + w : w; }
+          if (l && yT <= cy + ch) texto(x, l, cx, yT, 2.8);
+          continue;
+        }
+        const f = it.f;
         let data = f.th; try { const r = await BD.foto(f.id); if (r) data = r.data; } catch (e) {}
         try { const im = await leerImg(data), k = Math.min(cw / im.width, (ch - 12) / im.height); x.drawImage(im, mm(cx + (cw - im.width * k) / 2), mm(cy), mm(im.width * k), mm(im.height * k)); } catch (e) {}
-        const n = pg * 6 + i + 1; let t = `Foto ${n} · ${nomRef(f.ref)}`; texto(x, t, cx, cy + ch - 7, 2.9, 800);
+        const n = P.fotos.indexOf(f) + 1; let t = `Foto ${n} · ${nomRef(f.ref)}`; texto(x, t, cx, cy + ch - 7, 2.9, 800);
         if (f.nota) { fuente(x, 2.5); let nt = f.nota.replace(/\s+/g, ' '); while (nt.length > 3 && x.measureText(nt).width > mm(cw)) nt = nt.slice(0, -2); if (nt !== f.nota.replace(/\s+/g, ' ')) nt += '…'; texto(x, nt, cx, cy + ch - 2.5, 2.5, 400, '#444'); }
       }
       rotulo(x, 2 + pg, tot); paginas.push({ cv, mm: [Wm, Hm] });
