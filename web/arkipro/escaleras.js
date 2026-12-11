@@ -1086,6 +1086,15 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .eg-c canvas{display:block;width:100%;height:150px;background:#F7F8F5}
 .eg-c .i{padding:10px 12px 12px}.eg-c b{display:block;font-size:14.5px}.eg-c span{font-size:12px;color:var(--tx2)}
 .eg-c .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:9px;background:rgba(29,34,38,.75);color:#fff;font-size:19px;line-height:1}
+.eg-c .x.mas{font-size:20px;letter-spacing:1px;padding-bottom:6px}
+.eg-c .tagc{display:inline-flex;gap:5px;align-items:center;margin-top:6px;padding:3px 8px;border-radius:99px;background:rgba(61,184,224,.14);color:#7FD3EE;font-size:11.5px}
+.eg-c .tagc.nv{background:rgba(138,207,0,.16);color:#B5E35A}
+.eg-rec h3{margin:26px 0 10px;font-size:16px}
+.eg-menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}.eg-menu button{text-align:left;padding:12px 14px;border-radius:10px;background:var(--ui2);border:1px solid var(--line);color:var(--tx);font-size:14px}.eg-menu button small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}.eg-menu .peligro{color:#FF8A80}
+.eq-lista{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}
+.dlgm .eq-per input{width:22px;height:22px;min-width:0;padding:0;flex:none;accent-color:#3DB8E0;box-shadow:none;border:0}.dlgm .eq-per>span:last-child{flex:1;text-align:left}.dlgm .eq-per{justify-content:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:var(--ui2);border:1px solid var(--line)}.eq-per small{display:block;color:var(--tx3);font-size:11.5px}
+.eq-av{width:32px;height:32px;border-radius:50%;background:#3DB8E0;color:#1D2226;display:grid;place-items:center;font-weight:700;flex:none}
+.eq-otro{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--tx2)}.dlgm .eq-otro input{width:100%;box-sizing:border-box;text-align:left;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);padding:0 12px;font-size:15px}
 .eg-n{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:212px;border:2px dashed rgba(61,184,224,.55);background:rgba(61,184,224,.06)}
 .eg-n i{width:46px;height:46px;border-radius:50%;background:#3DB8E0;color:var(--ink);font-style:normal;font-size:28px;display:grid;place-items:center;font-weight:700}
 .eg-n b{font-size:15px}
@@ -1177,6 +1186,7 @@ function montar(root){
     <h2>Levantamiento de escaleras</h2>
     <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Todo se guarda en esta tableta, sin internet.</p>
     <div class="eg-lista" id="eLista"></div>
+    <div id="eRec"></div>
     <div class="eg-of"><i></i><span>Funciona sin conexión: las escaleras viven en este equipo.</span></div>
   </div>
   <div class="ee oculto" id="eEd">
@@ -1225,18 +1235,236 @@ async function galeria(){
   titulo('Mis escaleras');
   try { ST.lista = (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod); } catch (e) { ST.lista = []; aviso('No se pudo leer las escaleras guardadas'); }
   const L = ST.root.querySelector('#eLista');
-  L.innerHTML = `<button class="eg-c eg-n" id="eNueva"><i>+</i><b>Nueva escalera</b><span>Recta, en L o en U</span></button>` +
-    ST.lista.map(P => { const r = resumen(P, geo(P)); return `<div class="eg-c" data-abrir="${P.id}" role="button" tabindex="0"><canvas data-min="${P.id}"></canvas><div class="i"><b>${escH(P.nombre)}</b><span>${r.nCP} contrapasos · ${m2(r.alto)} m de alto · ${P.fotos.length} foto${P.fotos.length === 1 ? '' : 's'}<br>${new Date(P.mod).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })}${P.datos.lugar ? ' · ' + escH(P.datos.lugar) : ''}</span></div><button class="x" data-borrar="${P.id}" aria-label="Borrar">×</button></div>`; }).join('');
+  L.innerHTML = `<button class="eg-c eg-n" id="eNueva"><i>+</i><b>Nueva escalera</b><span>Recta, L, U, curva o caracol</span></button>` +
+    ST.lista.map(P => { const r = resumen(P, geo(P)); return `<div class="eg-c" data-abrir="${P.id}" role="button" tabindex="0"><canvas data-min="${P.id}"></canvas><div class="i"><b>${escH(P.nombre)}</b><span>${r.nCP} contrapasos · ${m2(r.alto)} m de alto · ${P.fotos.length} foto${P.fotos.length === 1 ? '' : 's'}<br>${new Date(P.mod).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })}${P.datos.lugar ? ' · ' + escH(P.datos.lugar) : ''}</span>${Comp.etiqueta(P)}</div><button class="x mas" data-menu="${P.id}" aria-label="Opciones">⋯</button></div>`; }).join('');
   L.querySelector('#eNueva').onclick = asistente;
-  L.querySelectorAll('[data-abrir]').forEach(c => c.onclick = e => { if (e.target.closest('[data-borrar]')) return; abrir(ST.lista.find(p => p.id === c.dataset.abrir)); });
-  L.querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => {
-    const P = ST.lista.find(p => p.id === b.dataset.borrar); if (!P || !confirm(`¿Borrar «${P.nombre}» y sus ${P.fotos.length} fotos de esta tableta?\nNo se puede deshacer.`)) return;
-    for (const f of P.fotos.concat((P.notas || []).filter(q => q.foto).map(q => ({ id: q.foto })))) { try { await BD.quitarFoto(f.id); } catch (e) {} }
-    await BD.quitar(P.id); galeria();
-  });
+  L.querySelectorAll('[data-abrir]').forEach(c => c.onclick = e => { if (e.target.closest('[data-menu]')) return; Comp.abrirEsc(ST.lista.find(p => p.id === c.dataset.abrir)); });
+  L.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); menuEscalera(ST.lista.find(p => p.id === b.dataset.menu)); });
+  Comp.pintarRecibidas();
   requestAnimationFrame(() => L.querySelectorAll('[data-min]').forEach(cv => miniatura(cv, ST.lista.find(p => p.id === cv.dataset.min))));
   barra();
 }
+async function borrarLocal(P){
+  for (const f of P.fotos.concat((P.notas || []).filter(q => q.foto).map(q => ({ id: q.foto })))) { try { await BD.quitarFoto(f.id); } catch (e) {} }
+  await BD.quitar(P.id);
+}
+function menuEscalera(P){
+  if (!P) return;
+  const rec = Comp.esRecibida(P);
+  dialogo(`<h3>${escH(P.nombre)}</h3><div class="eg-menu">
+    ${rec ? `<button data-o="info">Compartida por ${escH(Comp.corto(P.comp.dueno))}<small>${escH(P.comp.dueno)} · solo quien la creó elige con quién compartirla</small></button>`
+      : `<button data-o="comp">${P.comp ? 'Compartir con… (cambiar personas)' : 'Compartir con…'}<small>${P.comp ? 'Ahora: ' + escH(Comp.para(P)) : 'Otra persona con cuenta RAIKI la verá y podrá editarla'}</small></button>`}
+    ${P.comp && !rec ? '<button data-o="dejar">Dejar de compartir</button>' : ''}
+    <button data-o="dup">Duplicar</button>
+    <button data-o="bor" class="peligro">${rec ? 'Quitar de mis escaleras' : 'Borrar'}</button></div>
+    <div class="fila"><button class="btn" data-o="x">Cerrar</button></div>`, (v, fin) => {
+    v.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
+      const o = b.dataset.o; if (o === 'info') return; fin();
+      if (o === 'comp') Comp.compartirCon(P);
+      else if (o === 'dejar') Comp.dejar(P);
+      else if (o === 'dup') { const C = normalizar(JSON.parse(JSON.stringify(P))); delete C.comp; C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); await BD.poner(C); aviso('Copia creada (sin fotos)'); galeria(); }
+      else if (o === 'bor') {
+        if (!confirm(rec ? `¿Quitar «${P.nombre}» de tus escaleras?\nDejarás de recibir sus cambios.` : `¿Borrar «${P.nombre}» y sus ${P.fotos.length} fotos de esta tableta?${P.comp ? '\nTambién dejará de estar compartida.' : ''}\nNo se puede deshacer.`)) return;
+        await Comp.alBorrar(P); await borrarLocal(P); galeria();
+      }
+    });
+  });
+}
+
+/* ---------- compartir con otras cuentas RAIKI ---------- */
+const Comp = (() => {
+  const A = () => window.OxenAuth, BK = 'escaleras', K_FILAS = 'arkipro-esc-compartidas';
+  const yo = () => (((A() && A().sesion()) || {}).email || '').toLowerCase();
+  const leerLS = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  let filas = leerLS(K_FILAS) || [], companeros = null;
+  const corto = c => { const n = String(c || '').split('@')[0].replace(/[._-]+/g, ' ').trim(); return n ? n[0].toUpperCase() + n.slice(1) : c; };
+  const hace = f => { const x = (Date.now() - new Date(f)) / 1000; if (x < 90) return 'hace un momento'; if (x < 3600) return 'hace ' + Math.round(x / 60) + ' min'; if (x < 86400) return 'hace ' + Math.round(x / 3600) + ' h'; return new Date(f).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }); };
+  const huellaTxt = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
+  const huella = P => { const { mod, comp, ...r } = P; return huellaTxt(JSON.stringify(r)); };
+  const idLocal = (dueno, esc) => dueno === yo() ? esc : 'C' + huellaTxt(dueno) + '_' + esc;
+  const fila = c => c && filas.find(f => f.dueno === c.dueno && f.esc_id === c.esc);
+  const esRecibida = P => !!(P && P.comp && P.comp.dueno !== yo());
+  const para = P => { const f = fila(P.comp); return f ? f.para.map(corto).join(', ') : ''; };
+  const conSesion = () => !!(A() && A().sesion());
+  const errRed = e => e && (e.red || /Failed to fetch|NetworkError|network/i.test(String(e.message || e)));
+
+  async function refrescar(){
+    if (!conSesion()) return;
+    try { filas = (await A().tabla('esc_compartidos?select=*&order=actualizado.desc')) || []; localStorage.setItem(K_FILAS, JSON.stringify(filas)); } catch (e) {}
+  }
+  // paquete: la escalera con sus fotos dentro (como la copia de respaldo)
+  async function paquete(P){
+    const Q = JSON.parse(JSON.stringify(P)); delete Q.comp;
+    for (const f of Q.fotos) { try { const r = await BD.foto(f.id); if (r) f.data = r.data; } catch (e) {} }
+    for (const q of Q.notas || []) { if (q.foto) { try { const r = await BD.foto(q.foto); if (r) q.fotoData = r.data; } catch (e) {} } }
+    return new Blob([JSON.stringify({ arkiproEscalera: 1, P: Q })], { type: 'application/json' });
+  }
+  const ruta = (dueno, esc, v) => `${dueno}/${esc}/${v}/escalera.json`;
+  const subir = async (dueno, esc, v, P) => A().subirArchivo(ruta(dueno, esc, v), await paquete(P), 'application/json', BK);
+  const borrarVersion = (dueno, esc, v) => v && A().borrarArchivos([ruta(dueno, esc, v)], BK).catch(() => {});
+  async function bajar(f){
+    const blob = await A().bajarArchivo(ruta(f.dueno, f.esc_id, f.version), BK);
+    const o = JSON.parse(await blob.text()), P = normalizar(o.P || o);
+    P.id = idLocal(f.dueno, f.esc_id); P.nombre = f.nombre || P.nombre; P.mod = Date.now();
+    const viejo = (await BD.todas()).find(x => x.id === P.id);
+    if (viejo) for (const ft of viejo.fotos.concat((viejo.notas || []).filter(q => q.foto).map(q => ({ id: q.foto })))) { try { await BD.quitarFoto(ft.id); } catch (e) {} }
+    for (const ft of P.fotos) { if (ft.data) { await BD.ponerFoto({ id: ft.id, pid: P.id, data: ft.data }); delete ft.data; } }
+    for (const q of P.notas) { if (q.fotoData) { await BD.ponerFoto({ id: q.foto, pid: P.id, data: q.fotoData }); delete q.fotoData; } }
+    P.comp = { dueno: f.dueno, esc: f.esc_id, version: f.version };
+    P.comp.hash = huella(P);
+    await BD.poner(P);
+    return P;
+  }
+
+  const subiendo = new Set();
+  async function publicar(P, silencio){
+    const c = P.comp; if (!c || subiendo.has(P.id)) return false;
+    const h = huella(P); if (h === c.hash) return true;
+    subiendo.add(P.id);
+    try {
+      const v = Date.now().toString(36);
+      await subir(c.dueno, c.esc, v, P);
+      let res = await A().rpc('esc_publicar', { p_dueno: c.dueno, p_esc: c.esc, p_nombre: c.dueno === yo() ? P.nombre : '', p_version: v, p_base: c.version, p_forzar: false });
+      if (res && res.conflicto) {
+        if (silencio) { borrarVersion(c.dueno, c.esc, v); return false; }
+        const el = await preguntarConflicto(P, res);
+        if (el === 'mia') res = await A().rpc('esc_publicar', { p_dueno: c.dueno, p_esc: c.esc, p_nombre: '', p_version: v, p_base: null, p_forzar: true });
+        else {
+          borrarVersion(c.dueno, c.esc, v);
+          if (el === 'copia') { const C = JSON.parse(JSON.stringify(P)); delete C.comp; C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (mi versión)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.mod = Date.now(); await BD.poner(C); }
+          await refrescar(); const f = fila(c); if (f) await bajar(f);
+          aviso(el === 'copia' ? 'Tu versión quedó como copia; tienes la última de la otra persona' : 'Tienes la última versión');
+          return false;
+        }
+      }
+      if (res && res.error) { borrarVersion(c.dueno, c.esc, v); if (!silencio) aviso(res.error === 'no_compartido' ? 'Esta escalera ya no está compartida' : 'Ya no tienes acceso a esta escalera'); return false; }
+      const anterior = c.version;
+      P.comp = Object.assign({}, c, { version: v, hash: h });
+      await BD.poner(P);
+      if (anterior && anterior !== v) borrarVersion(c.dueno, c.esc, anterior);
+      await refrescar();
+      return true;
+    } finally { subiendo.delete(P.id); }
+  }
+  function preguntarConflicto(P, res){
+    return new Promise(ok => dialogo(`<h3>Hay una versión más nueva</h3>
+      <p><b>${escH(corto(res.editado_por))}</b> guardó cambios en «${escH(P.nombre)}» ${escH(hace(res.actualizado))}, mientras tú también la modificabas.</p>
+      <div class="eg-menu"><button data-o="suya">Traer su versión (pierdo mis cambios)</button><button data-o="copia">Traer su versión y guardar la mía como copia</button><button data-o="mia">Quedarme con la mía (reemplaza la suya)</button></div>`, (v, fin) => {
+      v.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { fin(); ok(b.dataset.o); });
+    }));
+  }
+
+  // al cerrar la escalera: si está compartida y cambió, se sube
+  async function alCerrar(P){
+    if (!P || !P.comp || huella(P) === P.comp.hash) return;
+    try { if (await publicar(P)) { aviso(esRecibida(P) ? corto(P.comp.dueno) + ' ya ve tus cambios' : 'Las personas con quienes la compartes ya ven la última versión'); galeriaSiVisible(); } }
+    catch (e) { aviso(errRed(e) ? 'Sin internet: se compartirá al reconectar' : 'No se pudo subir la escalera compartida'); if (!errRed(e)) console.error(e); }
+  }
+  const galeriaSiVisible = () => { if (!ST.visible) return; if (!ST.P) galeria(); else { try { panel(); } catch (e) {} } };
+  let alDia = false;
+  async function ponerAlDia(){
+    if (alDia || !navigator.onLine || !conSesion()) return; alDia = true; let n = 0;
+    try { for (const P of await BD.todas()) if (P.comp && !(ST.P && ST.P.id === P.id) && huella(normalizar(P)) !== P.comp.hash) { if (await publicar(normalizar(P), true)) n++; } }
+    catch (e) {} finally { alDia = false; }
+    if (n) { aviso(n === 1 ? 'Se subió 1 escalera compartida' : `Se subieron ${n} escaleras compartidas`); galeriaSiVisible(); }
+  }
+  addEventListener('online', () => setTimeout(ponerAlDia, 1500));
+  setTimeout(() => { ponerAlDia(); refrescar().then(galeriaSiVisible); }, 5000);
+
+  // abrir: antes trae la versión más nueva si la hay
+  async function abrirEsc(P){
+    if (!P) return;
+    if (P.comp && navigator.onLine && conSesion()) {
+      await refrescar();
+      const f = fila(P.comp);
+      if (!f && esRecibida(P)) aviso('Esta escalera ya no está compartida contigo; queda tu copia');
+      else if (f && f.version !== P.comp.version) {
+        if (huella(P) === P.comp.hash) { try { aviso('Trayendo la última versión…'); P = await bajar(f); } catch (e) { aviso('No se pudo traer la última; abres la que tenías'); } }
+        else { try { await publicar(P); P = (await BD.todas()).find(x => x.id === P.id) || P; } catch (e) {} }
+      }
+    }
+    abrir(P);
+  }
+  async function abrirRecibida(dueno, esc){
+    const f = filas.find(x => x.dueno === dueno && x.esc_id === esc); if (!f) return;
+    try { aviso('Descargando la escalera…'); const P = await bajar(f); abrir(P); }
+    catch (e) { aviso(errRed(e) ? 'Necesitas internet para traer esta escalera' : 'No se pudo descargar: ' + (e.message || e)); }
+  }
+
+  // compartir (dueño)
+  async function compartirCon(P){
+    if (!conSesion()) return aviso('Entra con tu cuenta RAIKI para compartir');
+    if (esRecibida(P)) return aviso('Solo quien creó la escalera elige con quién compartirla');
+    let lista;
+    try { aviso('Buscando personas…'); [lista] = await Promise.all([A().rpc('esc_companeros'), refrescar()]); lista = lista || []; companeros = lista; }
+    catch (e) { return aviso(errRed(e) ? 'Necesitas internet para compartir' : 'No se pudo cargar la lista: ' + (e.message || e)); }
+    const actual = fila(P.comp), marcados = new Set(actual ? actual.para : []);
+    const todos = lista.concat([...marcados].filter(x => !lista.includes(x)));
+    dialogo(`<h3>Compartir «${escH(P.nombre)}»</h3>
+      <p>Las personas que elijas la verán en <b>Compartidas conmigo</b> (modo Escalera de ArkiPro), con sus fotos y notas, y podrán seguir editándola. Cada vez que alguien la cierra, los demás reciben la última versión.</p>
+      ${todos.length ? `<div class="eq-lista">${todos.map(c => `<label class="eq-per"><input type="checkbox" data-c="${escH(c)}" ${marcados.has(c) ? 'checked' : ''}><span class="eq-av">${escH((corto(c) || '?')[0])}</span><span><b>${escH(corto(c))}</b><small>${escH(c)}</small></span></label>`).join('')}</div>` : ''}
+      <div class="eq-otro"><span>Agregar por correo</span><input type="email" id="eqMail" placeholder="correo@ejemplo.com" autocomplete="off" inputmode="email"></div>
+      <p style="font-size:12.5px;color:var(--tx3)">Cualquier persona con cuenta RAIKI (la misma de ArkiPro, OXEN PRO, Kivo o Flexio).</p>
+      <div class="fila">${actual ? '<button class="btn" id="eqQuitar" style="color:#FF8A80">Dejar de compartir</button><span style="flex:1"></span>' : ''}<button class="btn" id="eqNo">Cancelar</button><button class="btn pri" id="eqSi" style="background:#3DB8E0;color:#1D2226">${actual ? 'Guardar' : 'Compartir'}</button></div>`, (v, fin) => {
+      v.querySelector('#eqNo').onclick = fin;
+      if (actual) v.querySelector('#eqQuitar').onclick = () => { fin(); dejar(P); };
+      v.querySelector('#eqSi').onclick = async () => {
+        const per = [...v.querySelectorAll('.eq-lista input:checked')].map(x => x.dataset.c);
+        const extra = (v.querySelector('#eqMail').value || '').trim().toLowerCase();
+        if (extra) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extra)) return aviso('Revisa el correo'); if (!per.includes(extra)) per.push(extra); }
+        if (!per.length) return aviso('Elige al menos una persona o escribe su correo');
+        fin(); aviso('Compartiendo…');
+        const esc = (P.comp && P.comp.esc) || P.id, v2 = Date.now().toString(36);
+        const cambios = !P.comp || huella(P) !== P.comp.hash;
+        try {
+          if (cambios) await subir(yo(), esc, v2, P);
+          const res = await A().rpc('esc_compartir', { p_esc: esc, p_nombre: P.nombre, p_version: cambios ? v2 : P.comp.version, p_para: per });
+          if (cambios && P.comp && P.comp.version && P.comp.version !== v2) borrarVersion(yo(), esc, P.comp.version);
+          P.comp = { dueno: yo(), esc, version: res.version }; P.comp.hash = huella(P);
+          await BD.poner(P); if (ST.P && ST.P.id === P.id) ST.P.comp = P.comp;
+          await refrescar(); galeriaSiVisible();
+          aviso('Compartida con ' + res.para.map(corto).join(', '));
+        } catch (e) {
+          const m = String(e.message || e);
+          if (cambios && !errRed(e)) borrarVersion(yo(), esc, v2);
+          if (m.includes('sin_cuenta')) dialogo(`<h3>No se pudo compartir</h3><p><b>${escH(m.split('sin_cuenta:')[1] || 'Ese correo')}</b> no tiene cuenta RAIKI. Que entre una vez a ArkiPro, OXEN PRO, Kivo o Flexio (o créale la cuenta en el panel) y vuelve a compartir.</p><div class="fila"><button class="btn pri" id="ok">Entendido</button></div>`, (w, f2) => { w.querySelector('#ok').onclick = f2; });
+          else if (m.includes('sin_personas')) aviso('Elige al menos una persona');
+          else aviso(errRed(e) ? 'Necesitas internet para compartir' : 'No se pudo compartir: ' + m);
+        }
+      };
+    });
+  }
+  async function dejar(P){
+    try {
+      await A().rpc('esc_dejar', { p_esc: P.comp.esc });
+      const f = fila(P.comp); if (f) borrarVersion(f.dueno, f.esc_id, f.version);
+      delete P.comp; await BD.poner(P); if (ST.P && ST.P.id === P.id) delete ST.P.comp;
+      await refrescar(); galeriaSiVisible(); aviso('Ya no está compartida');
+    } catch (e) { aviso(errRed(e) ? 'Necesitas internet' : 'No se pudo: ' + (e.message || e)); }
+  }
+  async function alBorrar(P){
+    if (!P.comp || !conSesion()) return;
+    try { if (esRecibida(P)) await A().rpc('esc_salir', { p_dueno: P.comp.dueno, p_esc: P.comp.esc }); else await dejar(P); } catch (e) {}
+  }
+
+  function etiqueta(P){
+    if (!P.comp) return '';
+    const f = fila(P.comp); if (!f) return '';
+    const nuevo = f.version !== P.comp.version ? '<span class="tagc nv">Nueva versión</span> ' : '';
+    return `<br>${nuevo}<span class="tagc">${esRecibida(P) ? 'De ' + escH(corto(f.dueno)) : 'Con ' + escH(f.para.map(corto).join(', '))}</span>`;
+  }
+  function pintarRecibidas(){
+    const box = ST.root.querySelector('#eRec'); if (!box) return;
+    const locales = new Set(ST.lista.map(P => P.id));
+    const pend = filas.filter(f => f.dueno !== yo() && f.para.includes(yo()) && !locales.has(idLocal(f.dueno, f.esc_id)));
+    if (!pend.length) { box.innerHTML = ''; return; }
+    box.className = 'eg-rec';
+    box.innerHTML = `<h3>Compartidas conmigo</h3><div class="eg-lista">${pend.map(f => `<div class="eg-c" data-rec="${escH(f.dueno)}|${escH(f.esc_id)}" role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;padding:14px"><span class="eq-av">${escH((corto(f.dueno) || '?')[0])}</span><div><b>${escH(f.nombre || 'Escalera')}</b><span>De ${escH(corto(f.dueno))} · ${escH(hace(f.actualizado))}<br>Toca para descargarla</span></div></div>`).join('')}</div>`;
+    box.querySelectorAll('[data-rec]').forEach(c => c.onclick = () => { const [d, e] = c.dataset.rec.split('|'); abrirRecibida(d, e); });
+  }
+  return { etiqueta, pintarRecibidas, abrirEsc, compartirCon, dejar, alBorrar, alCerrar, esRecibida, corto, para, refrescar };
+})();
+
 function miniatura(cv, P){
   const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w || !P) return;
   cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1292,7 +1520,7 @@ function abrir(P){
   titulo(P.nombre); recalcular(); panel(); barra();
   try { localStorage.setItem('arkipro-esc-ultima', P.id); } catch (e) {}
 }
-function cerrarEscalera(){ if (ST.P) { clearTimeout(tGuardar); ST.P.mod = Date.now(); BD.poner(ST.P).catch(() => {}); } ST.P = null; ST.sel = null; galeria(); }
+function cerrarEscalera(){ const P = ST.P; if (P) { clearTimeout(tGuardar); P.mod = Date.now(); BD.poner(P).catch(() => {}); } ST.P = null; ST.sel = null; galeria(); if (P && P.comp) Comp.alCerrar(P); }
 
 /* ---------- panel de la derecha ---------- */
 function opcionesRef(sel){
@@ -1390,7 +1618,7 @@ function panel(){
       <label class="f" style="margin-top:8px">Notas (estado, fisuras, lo que falte medir)<textarea data-b="datos.notas" data-u="t"></textarea></label>
       <h4>Resumen</h4><div class="res">${r.nCP} contrapasos (${r.nP} pasos${r.nD ? ', ' + r.nD + ' descanso' + (r.nD > 1 ? 's' : '') : ''})<br>Altura a subir: <b>${m2(r.alto)} m</b> · contrapaso promedio ${cm(r.prom)} cm<br>Recorrido por la línea de huella: <b>${m2(r.des)} m</b><br>Llega a NPT ${nivelTxt(G.yTop)} · ${P.fotos.length} fotos</div>
       <h4>Exportar</h4><button class="ep-b pri full" data-acc="pdf">Informe PDF (planta, corte, 3D, medidas y fotos)</button><button class="ep-b full" data-acc="png">Imagen de lo que ves (PNG)</button><button class="ep-b full" data-acc="dxf">Planta y corte para AutoCAD (DXF)</button><button class="ep-b full" data-acc="m3d">Pasar al Modelo 3D</button><button class="ep-b full" data-acc="json">Copia de respaldo (.json)</button>
-      <h4>Otros</h4><button class="ep-b full" data-acc="duplicar">Duplicar esta escalera</button><button class="ep-b full" data-acc="importar">Abrir una copia de respaldo</button><input type="file" id="eJson" accept=".json,application/json" hidden>`;
+      <h4>Otros</h4><button class="ep-b pri full" data-acc="compartir">${P.comp ? (Comp.esRecibida(P) ? 'Compartida por ' + escH(Comp.corto(P.comp.dueno)) : 'Compartida con ' + escH(Comp.para(P) || '…') + ' · cambiar') : 'Compartir con otra persona…'}</button><button class="ep-b full" data-acc="duplicar">Duplicar esta escalera</button><button class="ep-b full" data-acc="importar">Abrir una copia de respaldo</button><input type="file" id="eJson" accept=".json,application/json" hidden>`;
   }
   c.innerHTML = h; c.scrollTop = top;
   refrescarPanel();
@@ -1524,7 +1752,8 @@ function clicPanel(e){
   else if (k === 'dxf') entregar(new Blob([dxf()], { type: 'application/dxf' }), nombreArchivo('dxf'));
   else if (k === 'json') respaldo();
   else if (k === 'm3d') aModelo3D();
-  else if (k === 'duplicar') { const C = normalizar(JSON.parse(JSON.stringify(P))); C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); BD.poner(C).then(() => { aviso('Copia creada (sin fotos)'); abrir(C); }); }
+  else if (k === 'compartir') { if (Comp.esRecibida(P)) return aviso('Solo ' + Comp.corto(P.comp.dueno) + ' (quien la creó) elige con quién compartirla'); clearTimeout(tGuardar); P.mod = Date.now(); BD.poner(P).then(() => Comp.compartirCon(P)); }
+  else if (k === 'duplicar') { const C = normalizar(JSON.parse(JSON.stringify(P))); delete C.comp; C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); BD.poner(C).then(() => { aviso('Copia creada (sin fotos)'); abrir(C); }); }
   else if (k === 'importar') { const i = ST.root.querySelector('#eJson'); i.onchange = () => importar(i.files[0]); i.click(); }
 }
 function varios(){
@@ -1701,7 +1930,7 @@ async function importar(file){
   try {
     const o = JSON.parse(await file.text()); const P = normalizar(o.P || o);
     if (!P.els || !P.els.length) throw new Error('sin datos');
-    P.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); P.mod = Date.now();
+    P.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); P.mod = Date.now(); delete P.comp;
     for (const f of P.fotos) { if (f.data) { await BD.ponerFoto({ id: f.id, pid: P.id, data: f.data }); delete f.data; } }
     for (const q of P.notas) { if (q.fotoData) { await BD.ponerFoto({ id: q.foto, pid: P.id, data: q.fotoData }); delete q.fotoData; } }
     await BD.poner(P); aviso('Escalera abierta desde la copia'); abrir(P);
