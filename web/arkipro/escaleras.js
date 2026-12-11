@@ -272,6 +272,14 @@ function supEn(G, xa, xb){
   if (y === -Infinity) { y = xa > G.xEnd ? G.yTop : G.n0; }
   return { y, x: xm };
 }
+// el techo (losa superior) es una sola losa rectangular que tapa toda la zona cubierta, no una franja que sigue los giros
+function losaPlanta(P, G, extra){
+  const r = rangoLosa(P, G), q = franja(G, r[0], r[1], G.hw + (extra || 0));
+  if (!q.length) return [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  q.forEach(z => z.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
+  return [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
+}
 const rangoLosa = (P, G) => P.losa.cubre === 'final' ? [P.losa.borde, G.xEnd + 0.6] : [-0.6, P.losa.borde];
 function libreViga(P, G, v){ const s = supEn(G, v.x, v.x + v.b); return { libre: v.fondo - s.y, x: s.x, y: s.y }; }
 function libreLosa(P, G){ const r = rangoLosa(P, G), s = supEn(G, Math.max(0, r[0]), r[1]); return { libre: P.losa.fondo - s.y, x: s.x, y: s.y }; }
@@ -464,7 +472,7 @@ function dibPlanta(x, T, o){
   // losa superior y vigas (están arriba: línea punteada)
   x.setLineDash([7 * u, 4 * u]);
   if (P.losa.on) {
-    const r = rangoLosa(P, G), q = franja(G, r[0], r[1], hw + eMax + 0.05);
+    const q = losaPlanta(P, G, eMax + 0.05);
     x.strokeStyle = o.ui && ST.sel && ST.sel.t === 'l' ? ACC : '#7A848A'; x.lineWidth = 1 * u;
     q.forEach(z => { D.pl(z, true); x.stroke(); });
     if (q.length) { const z = q[q.length - 1 > 0 && P.losa.cubre === 'inicio' ? q.length - 1 : 0]; const c = mul(add(add(z[0], z[1]), add(z[2], z[3])), 0.25); D.tx('LOSA SUPERIOR (proy.)', c, { s: 0.8, c: '#7A848A', w: 700, fondo: 'rgba(255,255,255,.75)' }); }
@@ -713,7 +721,7 @@ function escena(){
   { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); const gf = G.els[G.els.length - 1]; prisma(F, [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], Math.min(G.yTop - (P.losa.e || 0.2), gf.y0), G.yTop, suelo, 1, { t: 'e', id: gf.id }); }
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
   P.vigas.forEach(v => franja(G, v.x, v.x + v.b, hw + eMax).forEach(q => prisma(F, q, v.fondo, v.fondo + v.h, [176, 182, 186], 1, { t: 'v', id: v.id })));
-  if (P.losa.on) { const r = rangoLosa(P, G); franja(G, r[0], r[1], hw + eMax).forEach(q => prisma(F, q, P.losa.fondo, P.losa.fondo + P.losa.e, [196, 200, 203], 0.55, { t: 'l' }, { solido: true })); }
+  if (P.losa.on) { losaPlanta(P, G, eMax + 0.05).forEach(q => prisma(F, q, P.losa.fondo, P.losa.fondo + P.losa.e, [196, 200, 203], 0.55, { t: 'l' }, { solido: true })); }
   if (V.d3 && V.d3.muros !== false) ['izq', 'der'].forEach(sd => {
     const M = P.muros[sd]; if (!M.on) return; const s = lados(sd), alto = altoMuro(P, G, M);
     (s > 0 ? G.L : G.R).forEach(pl => { const of = desplazar(pl, s * M.e); if (!of) return; for (let i = 0; i < of.P.length - 1; i++) prisma(F, [of.P[i], of.P[i + 1], of.O[i + 1], of.O[i]], n0, n0 + alto, [205, 212, 216], 0.24, { t: 'm', sd }, { solido: true }); });
@@ -1608,7 +1616,7 @@ function dxf(){
   P.murosL.forEach(m => PL('ESC-MUROS', muroPoly(G, m).poly, true));
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
   P.vigas.forEach((v, i) => franja(G, v.x, v.x + v.b, G.hw + eMax + 0.1).forEach(q => { PL('ESC-VIGAS', q, true); TX('ESC-TEXTO', q[0], 0.1, 'V-' + (i + 1)); }));
-  if (P.losa.on) { const r = rangoLosa(P, G); franja(G, r[0], r[1], G.hw + eMax + 0.05).forEach(q => PL('ESC-LOSA', q, true)); }
+  if (P.losa.on) losaPlanta(P, G, eMax + 0.05).forEach(q => PL('ESC-LOSA', q, true));
   TX('ESC-TEXTO', add(enX(G, -0.4).p, [0.05, 0]), 0.1, 'NPT ' + nivelTxt(P.n0)); TX('ESC-TEXTO', add(G.pEnd, mul(G.dEnd, 0.5)), 0.1, 'LLEGA NPT ' + nivelTxt(G.yTop));
   // corte, a la derecha de la planta
   const bp = cajaPlanta(P, G), ox = bp[2] + 1.5 + 1.0, oy = -P.n0 + bp[1] + 1.0, C = p => [p[0] + ox, p[1] + oy];
