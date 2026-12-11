@@ -543,7 +543,8 @@ function anclaPlanta(ref){
   return null;
 }
 function manijaPlanta(x, T, D){
-  V.planta.manija = null; V.planta.manijasMuro = [];
+  V.planta.manija = null; V.planta.manijasMuro = []; V.planta.mover = null;
+  { const mv = objMovible(); if (mv) { const xx = mv.t === 'l' ? mv.o.borde : mv.o.x + mv.o.b / 2, sp = D.S(enX(ST.G, Math.max(0, Math.min(ST.G.xEnd, xx))).p); manijaMover(x, T, sp); V.planta.mover = { x: sp[0], y: sp[1], mv }; } }
   if (ST.modoMuro && ST.modoMuro.a) { const s0 = D.S(ST.modoMuro.a); x.fillStyle = ACC; x.strokeStyle = '#fff'; x.lineWidth = 2 * T.u; x.beginPath(); x.arc(s0[0], s0[1], 7 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); }
   if (ST.sel && ST.sel.t === 'w') { const m = ST.P.murosL.find(q => q.id === ST.sel.id); if (m) ['a', 'b'].forEach(k => { const sp = D.S(m[k]); x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 8 * T.u, 0, Math.PI * 2); x.fill(); x.stroke(); V.planta.manijasMuro.push({ x: sp[0], y: sp[1], id: m.id, k }); }); }
   const s = ST.sel; if (!s || s.t !== 'e') return; const g = elDe(ST.G, s.id); if (!g || g.t === 'f') return;
@@ -660,8 +661,20 @@ function anclaCorte(ref){
   if (ref === 'b' && P.baranda.on) { const g = G.els[Math.floor(G.els.length / 2)]; return [g.xr, g.y1 + P.baranda.alto + 0.25]; }
   return null;
 }
+function manijaMover(x, T, sp){
+  const r = 13 * T.u; x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], r, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.fillStyle = ACC; [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach(a => { const c = [sp[0] + Math.cos(a) * r * 0.55, sp[1] + Math.sin(a) * r * 0.55]; x.beginPath(); x.moveTo(c[0] + Math.cos(a) * 4 * T.u, c[1] + Math.sin(a) * 4 * T.u); x.lineTo(c[0] + Math.cos(a + 2.2) * 4 * T.u, c[1] + Math.sin(a + 2.2) * 4 * T.u); x.lineTo(c[0] + Math.cos(a - 2.2) * 4 * T.u, c[1] + Math.sin(a - 2.2) * 4 * T.u); x.fill(); });
+}
+function objMovible(){ const s = ST.sel; if (!s) return null; if (s.t === 'l' && ST.P.losa.on) return { t: 'l', o: ST.P.losa }; if (s.t === 'v') { const v = ST.P.vigas.find(q => q.id === s.id); if (v) return { t: 'v', o: v }; } return null; }
 function manijaCorte(x, T, D){
-  V.corte.manija = null;
+  V.corte.manija = null; V.corte.mover = null;
+  const mv = objMovible();
+  if (mv) {
+    let p;
+    if (mv.t === 'l') { const r = rangoLosa(ST.P, ST.G), a = Math.max(r[0], 0), b = Math.min(r[1], ST.G.xEnd); p = [(a + b) / 2, mv.o.fondo]; }
+    else p = [mv.o.x + mv.o.b / 2, mv.o.fondo];
+    const sp = D.S(p); manijaMover(x, T, sp); V.corte.mover = { x: sp[0], y: sp[1], mv };
+  }
   const s = ST.sel; if (!s || s.t !== 'e') return; const g = elDe(ST.G, s.id); if (!g) return;
   const p = g.t === 'f' ? [g.xr, g.y1] : [g.xb, g.y1], sp = D.S(p);
   x.fillStyle = '#fff'; x.strokeStyle = ACC; x.lineWidth = 2.5 * T.u; x.beginPath(); x.arc(sp[0], sp[1], 9 * T.u, 0, Math.PI * 2); x.fill(); x.stroke();
@@ -777,13 +790,20 @@ function dibujarTodo(){
     if (v.cv.width !== Math.round(w * dpr) || v.cv.height !== Math.round(h * dpr)) { v.cv.width = Math.round(w * dpr); v.cv.height = Math.round(h * dpr); }
     if (v.w !== w || v.h !== h) { v.w = w; v.h = h; if (v.auto) encajar(k); }
     const x = v.cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (k === 'd3') { if (!v.cam) v.cam = camaraInicial(); dib3D(x, w, h, v.cam, { ui: true }); return; }
+    if (k === 'd3') { if (!v.cam) v.cam = camaraInicial(); dib3D(x, w, h, v.cam, { ui: true }); padMover(); return; }
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
     v.insignias = []; v.vigas = []; v.muros = []; v.losa = null; v.pines = []; v.murosL = []; v.manijasMuro = [];
     const T = { k: v.k, ox: v.ox, oy: v.oy, fs: 11.5, u: 1 };
     if (k === 'planta') dibPlanta(x, T, { ui: true }); else dibCorte(x, T, { ui: true });
     if (v.drag && v.drag.etq) { x.font = '700 13px system-ui'; const t = v.drag.etq, m = x.measureText(t).width; x.fillStyle = INK; x.fillRect(v.drag.sx + 16, v.drag.sy - 34, m + 16, 24); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(t, v.drag.sx + 24, v.drag.sy - 22); }
   });
+}
+function padMover(){
+  const pad = ST.root.querySelector('#pad3'); if (!pad) return; const mv = objMovible();
+  pad.classList.toggle('oculto', !mv); if (!mv) return;
+  const L = mv.t === 'l' ? libreLosa(ST.P, ST.G).libre : libreViga(ST.P, ST.G, mv.o).libre, sb = elDeX(mv.t === 'l' ? mv.o.borde : mv.o.x);
+  ST.root.querySelector('#pad3t').textContent = mv.t === 'l' ? 'MOVER TECHO' : 'MOVER VIGA V-' + (ST.P.vigas.indexOf(mv.o) + 1);
+  ST.root.querySelector('#pad3l').innerHTML = `paso ${sb.nro}<br>libre ${m2(L)}`;
 }
 function encajar(k){
   const v = V[k]; if (!v || !v.w) return;
@@ -824,6 +844,28 @@ function preparar2D(k){
     zoom(f, c){ const w = aMundo(v, c[0], c[1]); v.k = Math.max(5, Math.min(4000, v.k * f)); v.ox = c[0] - w[0] * v.k; v.oy = c[1] + w[1] * v.k; v.auto = false; pedir(); },
     doble(){ v.auto = true; encajar(k); pedir(); },
     agarrar(p){
+      // mover techo (losa superior) o viga arrastrando en el corte
+      if (k === 'corte' && v.mover && Math.hypot(p[0] - v.mover.x, p[1] - v.mover.y) <= 30) {
+        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde, fondo: o.fondo }, w0 = aMundo(v, p[0], p[1]);
+        return {
+          mover(z){ const w = aMundo(v, z[0], z[1]), dx = w[0] - w0[0], dy = w[1] - w0[1];
+            if (mv.t === 'l') { o.borde = r05(ini.borde + dx); o.fondo = r05(ini.fondo + dy); } else { o.x = r05(ini.x + dx); o.fondo = r05(ini.fondo + dy); }
+            const L = mv.t === 'l' ? libreLosa(ST.P, ST.G).libre : libreViga(ST.P, ST.G, o).libre, sb = elDeX(mv.t === 'l' ? o.borde : o.x);
+            v.drag = { sx: z[0], sy: z[1], etq: `Sobre el paso ${sb.nro} · libre ${m2(L)} m` }; recalcular(); refrescarPanel(); },
+          fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); },
+          cancelar(){ Object.assign(o, ini); v.drag = null; recalcular(); refrescarPanel(); }
+        };
+      }
+      // en la planta: correr el borde del techo o la viga a lo largo de la escalera
+      if (k === 'planta' && v.mover && Math.hypot(p[0] - v.mover.x, p[1] - v.mover.y) <= 30) {
+        const mv = v.mover.mv, o = mv.o, snap = foto(), ini = { x: o.x, borde: o.borde };
+        return {
+          mover(z){ const px = proyectar(ST.G, aMundo(v, z[0], z[1])).x; if (mv.t === 'l') o.borde = r05(px); else o.x = r05(px - o.b / 2);
+            const sb = elDeX(mv.t === 'l' ? o.borde : o.x); v.drag = { sx: z[0], sy: z[1], etq: `Sobre el paso ${sb.nro}` }; recalcular(); refrescarPanel(); },
+          fin(movio){ v.drag = null; if (movio) { historia(snap); guardar(); panel(); } pedir(); },
+          cancelar(){ Object.assign(o, ini); v.drag = null; recalcular(); refrescarPanel(); }
+        };
+      }
       const mm = (v.manijasMuro || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
       if (mm) {
         const m = ST.P.murosL.find(q => q.id === mm.id); if (!m) return null; const snap = foto(), ini = m[mm.k].slice(), otro = mm.k === 'a' ? 'b' : 'a';
@@ -983,6 +1025,13 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .vw .vx{position:absolute;right:7px;top:6px;display:flex;gap:4px}
 .vw .vx button{height:28px;padding:0 10px;border-radius:7px;background:rgba(29,34,38,.07);font-size:12px;font-weight:650;color:#1D2226}
 .vw .vx button.on{background:#1D2226;color:#fff}
+.pad3{position:absolute;right:8px;bottom:8px;background:rgba(29,34,38,.92);color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pad3.oculto{display:none}
+.pad3 b{font-size:12px;letter-spacing:.04em}
+.pad3 .pg{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px;align-items:center;justify-items:center}
+.pad3 .pg button{width:44px;height:40px;border-radius:9px;background:#3DB8E0;color:#1D2226;font-size:18px;font-weight:800}
+.pad3 .pg small{font-size:10.5px;text-align:center;line-height:1.15;color:#cfd6da}
+.pad3p{display:flex;gap:3px}.pad3p button{height:26px;padding:0 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-size:11.5px;font-weight:700}.pad3p button.on{background:#fff;color:#1D2226}
 .ep{background:var(--ui2);color:var(--tx);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
 .ep-tabs{display:flex;gap:3px;padding:8px;border-bottom:1px solid var(--line);flex-shrink:0}
 .ep-tabs button{flex:1;height:34px;border-radius:9px;font-size:12px;padding:0 2px;font-weight:700;color:var(--tx2)}
@@ -1053,7 +1102,8 @@ function montar(root){
   <div class="ee oculto" id="eEd">
     <div class="ev" data-v="todo">
       <div class="vw on" data-t="planta"><canvas id="cvPlanta"></canvas><span class="vt">PLANTA</span></div>
-      <div class="vw on" data-t="d3"><canvas id="cv3d"></canvas><span class="vt">3D</span><div class="vx"><button id="b3Muros" class="on">Muros</button></div></div>
+      <div class="vw on" data-t="d3"><canvas id="cv3d"></canvas><span class="vt">3D</span><div class="vx"><button id="b3Muros" class="on">Muros</button></div>
+        <div class="pad3 oculto" id="pad3"><b id="pad3t">Techo</b><div class="pg"><span></span><button data-m="arr" aria-label="Subir">▲</button><span></span><button data-m="atr" aria-label="Hacia el arranque">◀</button><small id="pad3l"></small><button data-m="ade" aria-label="Hacia la llegada">▶</button><span></span><button data-m="aba" aria-label="Bajar">▼</button><span></span></div><div class="pad3p"><button data-p="1">1 cm</button><button data-p="5" class="on">5 cm</button><button data-p="25">25 cm</button></div></div></div>
       <div class="vw on" data-t="corte"><canvas id="cvCorte"></canvas><span class="vt">CORTE</span><div class="vx"><button data-lc="izq">Ver muro izq.</button><button data-lc="der">Ver muro der.</button></div></div>
     </div>
     <aside class="ep">
@@ -1070,6 +1120,10 @@ function montar(root){
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => pedir()); root.querySelectorAll('.vw').forEach(w => ro.observe(w)); }
   addEventListener('resize', pedir);
   root.querySelector('#eTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; ST.tab = b.dataset.tab; panel(); };
+  let paso3 = 0.05;
+  root.querySelectorAll('#pad3 [data-p]').forEach(b => b.onclick = () => { paso3 = +b.dataset.p / 100; root.querySelectorAll('#pad3 [data-p]').forEach(q => q.classList.toggle('on', q === b)); });
+  root.querySelectorAll('#pad3 [data-m]').forEach(b => b.onclick = () => { const mv = objMovible(); if (!mv) return; const o = mv.o, d = b.dataset.m;
+    cambiar(() => { if (d === 'arr') o.fondo = r05(o.fondo + paso3); else if (d === 'aba') o.fondo = r05(o.fondo - paso3); else { const k = d === 'ade' ? 1 : -1; if (mv.t === 'l') o.borde = r05(o.borde + k * paso3); else o.x = r05(o.x + k * paso3); } }, { panel: false }); });
   root.querySelector('#b3Muros').onclick = e => { V.d3.muros = !V.d3.muros; e.currentTarget.classList.toggle('on', V.d3.muros); pedir(); };
   root.querySelectorAll('[data-lc]').forEach(b => b.onclick = () => cambiar(() => { ST.P.ladoCorte = b.dataset.lc; }));
   root.querySelector('#efCam').onchange = e => { agregarFotos([...e.target.files]); e.target.value = ''; };
@@ -1216,6 +1270,7 @@ function panel(){
     });
     h += `<h4>Losa superior <label class="chk"><input type="checkbox" data-b="losa.on" data-u="chk"> Hay losa encima</label></h4>
       <div class="tar${ST.sel && ST.sel.t === 'l' ? ' sel' : ''}" data-losa><div class="seg2" style="margin-bottom:8px"><button data-cubre="inicio" class="${P.losa.cubre === 'inicio' ? 'on' : ''}">Tapa el arranque</button><button data-cubre="final" class="${P.losa.cubre === 'final' ? 'on' : ''}">Tapa la llegada</button></div>
+      <div class="ep-g" style="margin-bottom:8px"><label class="f">El borde está sobre el paso<select data-b="losa.paso" data-u="n">${G.els.filter(g => !(g.parte > 0)).map(g => `<option value="${g.id}">${g.t === 'p' ? 'Paso ' + g.nro : g.t === 'd' ? 'Descanso' : 'Llegada'}</option>`).join('')}</select></label><div class="nota" style="align-self:end">O tócalo en el corte y arrástralo con el dedo hasta donde está.</div></div>
       <div class="ep-g"><label class="f">Borde a (m del arranque)${inp('losa.borde', 'm')}</label><label class="f">Espesor (cm)${inp('losa.e', 'cm')}</label><label class="f">Fondo de losa (NPT)${inp('losa.fondo', 'm')}</label><label class="f">Altura libre (m)${inp('losa.libre', 'm')}</label></div>
       <p class="nota">El borde se mide por la línea de huella, desde el primer contrapaso.</p></div>
       <h4>Baranda <label class="chk"><input type="checkbox" data-b="baranda.on" data-u="chk"> Hay baranda</label></h4>
@@ -1267,6 +1322,7 @@ function leer(path){
     const g = elDeX(v.x); if (k[2] === 'paso') return g.id; return v.x - g.xr;
   }
   if (path === 'losa.libre') return libreLosa(P, ST.G).libre;
+  if (path === 'losa.paso') return elDeX(P.losa.borde).id;
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e && e.g && e.lAuto) return P.ancho; }
   let o = P; for (const q of k) { if (o == null) return ''; o = o[q]; } return o;
 }
@@ -1281,6 +1337,7 @@ function escribir(path, v){
     vg.x = g.xr + v; return;
   }
   if (path === 'losa.libre') { P.losa.fondo = r05(libreLosa(P, ST.G).y + v); return; }
+  if (path === 'losa.paso') { const g = elDe(ST.G, v); if (g) P.losa.borde = g.xr; return; }
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e) e.lAuto = false; }
   let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v;
 }
@@ -1302,6 +1359,7 @@ function aplicar(el, fin){
     }
   }
   el.classList.remove('mal');
+  if (path === 'losa.on' && v) ST.sel = { t: 'l' };
   if (path === 'losa.on' && v && !ST.P.losa.on && !(ST.P.losa.fondo > ST.P.n0 + 0.5)) { ST.P.losa.fondo = r05(ST.G.yTop - (ST.P.losa.e || 0.2)); ST.P.losa.borde = r05(Math.max(0.6, ST.G.xEnd * 0.4)); }
   if (u === 't') { escribir(path, v); if (path === 'nombre') titulo(v || 'Escalera'); guardar(); return; }
   if (!fin && (u === 'chk' || u === 'n' || u === 's')) return;
