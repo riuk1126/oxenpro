@@ -898,6 +898,8 @@ function dibCorteT(x, T, o, k){
     const fondo = (g, sg) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15));
       const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pt(sg)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
     G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
+    // la llegada es parte del perfil: así se dibuja el último contrapaso que sube a ella
+    { const r = en(M, llegada); if (r.corta && r.corta[1] - r.corta[0] > 0.02) { const eL = G.yTop - Math.max(P.losa.e || 0.2, 0.15); piezas.push({ g: { t: 'f', y1: G.yTop }, s0: r.corta[0], s1: r.corta[1], b0: eL, b1: eL, top: G.yTop }); } }
   });
   piezas.sort((p1, p2) => p1.s0 - p2.s0);
   piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
@@ -910,7 +912,7 @@ function dibCorteT(x, T, o, k){
   });
   // 5) muros, columnas, vigas, losa y llegada cortados
   const usados = [];
-  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (!r.corta) return;
+  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (!r.corta || ob.llegada) return;
     D.pl(R(r.corta[0], r.corta[1], ob.y0, ob.y1), true); x.fillStyle = trama(x, ob.tipo, u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
     if (ob.llegada) return;
     const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = (r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
@@ -923,7 +925,7 @@ function dibCorteT(x, T, o, k){
   // 7) niveles y medidas
   marcaNivel(x, T, D, [Tr.total + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
   const pocos = piezas.filter(q => q.g.t === 'p').length <= 2;
-  const conNivel = piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || q.g.t === 'f' || (pocos && q.g.t === 'p'));
+  const conNivel = piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || (pocos && q.g.t === 'p'));
   const ya = new Set(), puestos = [];
   conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key);
     const px = q.s1 + 0.1; if (puestos.some(z => Math.abs(z[0] - px) < 0.9 && Math.abs(z[1] - q.top) < 0.22)) return; puestos.push([px, q.top]);
