@@ -286,6 +286,7 @@ body.zurdo .psol{right:auto;left:76px}
       <span class="pill" id="pill"></span>
       <button class="modo on" data-m="oxen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>Boceto</span></button>
       <button class="modo" data-m="flexio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/></svg><span>Modelo 3D</span></button>
+      <button class="modo" data-m="esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4v-4h4v-4h4V8h4V4h2"/></svg><span>Escalera</span></button>
       <button class="modo" data-m="lam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 15h18M14 15v4"/></svg><span>Láminas</span></button>
     </nav>
     <div class="der">
@@ -341,6 +342,9 @@ body.zurdo .psol{right:auto;left:76px}
     </div>
     <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
 
+    <!-- ESCALERA (levantamiento) -->
+    <section id="vEsc"></section>
+
     <!-- LÁMINAS -->
     <section id="vLam">
       <div class="mesa">
@@ -356,6 +360,8 @@ body.zurdo .psol{right:auto;left:76px}
           <button class="vpbtn" id="tBoceto"><i style="background:var(--green)"></i><div><b>Mi boceto abierto</b><span>Planta o levantamiento, a su escala</span></div></button>
           <button class="vpbtn" id="t3d"><i style="background:var(--violet)"></i><div><b>Lo que ves en Modelo 3D</b><span>Tal como está la cámara</span></div></button>
           <div id="tEscenas"></div>
+          <div class="et2">Escalera levantada (última abierta)</div>
+          <div class="seg" id="segEsc"><button data-v="planta">Planta</button><button data-v="corte">Corte</button><button data-v="3d">3D</button></div>
           <div class="campo"><label for="vTit">Título</label><input class="in" id="vTit" placeholder="Planta"></div>
           <div class="campo"><label for="vEsc">Escala</label><select class="in" id="vEsc"></select></div>
           <label class="chk2"><input type="checkbox" id="vCotas"> Cotas generales (largo y ancho)</label>
@@ -383,11 +389,12 @@ body.zurdo .psol{right:auto;left:76px}
 <div class="tip" id="tip"></div>
 
 <script src="../oxen-auth.js"></script>
+<script src="escaleras.js"></script>
 <script>
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.6';
+const VER = '0.7';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -451,6 +458,8 @@ let modo = 'oxen';
 window.ArkiPro = {
   capas: () => alternarCapas(),
   escalera: () => pedirEscalera(),
+  aviso: t => aviso(t),
+  entregar: (b, n) => entregar(b, n),
   capacitor(){
     const C = window.Capacitor; if (!C) return undefined;
     const P = {}; ['Filesystem','Share','App'].forEach(k=>{ try { if (C.Plugins && C.Plugins[k]) P[k] = C.Plugins[k]; } catch(e){} });
@@ -518,6 +527,7 @@ function enEditor(m){ const d = docDe(m); if (!d) return false; const e = d.getE
 function pintarHerramientas(){
   const t = $('tools');
   if (modo === 'lam') { t.innerHTML = ''; firma = 'lam'; return; }
+  if (modo === 'esc') { firma = 'esc'; if (window.ArkiEsc) window.ArkiEsc.barra(t); else t.innerHTML = ''; return; }
   const ed = enEditor(modo);
   // en la galería de proyectos la barra queda vacía; en el editor aparecen todas las herramientas
   const vis = ed ? botonesDe(modo).filter(x => x === 0 || x === '*' || x.el) : [];
@@ -573,7 +583,7 @@ function anclarNuevos(antes, btn){
 }
 function refrescar(x){ const d = docDe(modo); if (!d) return null; if (x.id.startsWith('g:')) return d.querySelector('#herramientas [data-h="' + actualDe(x.id.slice(2)) + '"]'); if (x.id.startsWith('h:')) return d.querySelector('#herramientas [data-h="' + x.id.slice(2) + '"]'); return d.getElementById(x.id); }
 function sincronizar(){
-  if (modo === 'lam') return;
+  if (modo === 'lam' || modo === 'esc') return;
   const d = docDe(modo); if (!d) return;
   // ¿cambió de galería a editor (o se rehizo la lista de herramientas)?
   const ed = enEditor(modo);
@@ -891,7 +901,10 @@ function ir(m){
   // solo el modo visible trabaja: el otro queda en pausa (así la tableta no se pone lenta)
   Object.entries(marcos).forEach(([k, f]) => f.classList.toggle('on', k === m));
   $('vLam').classList.toggle('on', m === 'lam');
-  if (m === 'lam') { $('cargando').classList.add('fuera'); pintarLamina(); $('proyecto').textContent = 'Láminas'; }
+  $('vEsc').classList.toggle('on', m === 'esc');
+  if (window.ArkiEsc) { if (m === 'esc') window.ArkiEsc.mostrar(); else if (antes === 'esc') window.ArkiEsc.ocultar(); }
+  if (m === 'esc') { $('cargando').classList.add('fuera'); }
+  else if (m === 'lam') { $('cargando').classList.add('fuera'); pintarLamina(); $('proyecto').textContent = 'Láminas'; }
   else if (!marcos[m]) { $('cargTxt').textContent = 'Abriendo ' + MOTOR[m].nombre + '…'; $('cargando').classList.remove('fuera'); crearMotor(m).classList.add('on'); }
   else { $('cargando').classList.add('fuera'); try { winDe(m).dispatchEvent(new Event('resize')); } catch (e) {} }
   $('bExportar').querySelector('span').textContent = m === 'lam' ? 'Exportar PDF' : 'Exportar';
@@ -901,6 +914,7 @@ document.querySelectorAll('.modo').forEach(b => b.onclick = () => ir(b.dataset.m
 addEventListener('resize', moverPill);
 $('bExportar').onclick = () => {
   if (modo === 'lam') return exportarPdf();
+  if (modo === 'esc') return window.ArkiEsc && window.ArkiEsc.exportar();
   const d = docDe(modo); if (!d || !enEditor(modo)) return aviso('Abre un ' + (modo === 'oxen' ? 'boceto' : 'modelo') + ' para exportarlo');
   const b = d.getElementById('bMenu'); if (b) b.click();
   aviso(modo === 'oxen' ? 'Elige cómo exportar: PDF a escala, imagen o CAD (DXF)' : 'Elige cómo exportar o compartir el modelo');
@@ -1087,6 +1101,15 @@ $('tBoceto').onclick = async () => {
   } catch (e) { console.error(e); aviso('No se pudo tomar el boceto. Ábrelo otra vez e intenta de nuevo.'); }
 };
 $('t3d').onclick = () => tomar3d(0, '');
+document.querySelectorAll('#segEsc button').forEach(b => b.onclick = async () => {
+  try {
+    const info = window.ArkiEsc && await window.ArkiEsc.imagen(b.dataset.v);
+    if (!info) { aviso('Primero levanta una escalera en el modo Escalera'); return ir('esc'); }
+    const v = vpAct();
+    Object.assign(v, { img: info.img, mPorPx: info.mPorPx, caja: null, cotas: false, fuente: 'escalera', esc: info.mPorPx ? 'auto' : '', tit: v.tit && v.fuente === 'escalera' ? v.tit : info.tit });
+    await guardarLamina(); pintarLamina(); aviso(info.tit + ' puesta en el recuadro ' + (vpSel + 1));
+  } catch (e) { console.error(e); aviso('No se pudo tomar la escalera'); }
+});
 async function tomar3d(escena, nombre){
   try {
     const r = R3();
@@ -1106,7 +1129,8 @@ $('bDxf').onclick = async () => {
   const v = vpAct(); if (!v || !v.img) return aviso('Primero pon una vista en el recuadro');
   try {
     let txt = null, nom = (v.tit || 'Vista').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'Vista';
-    if (v.fuente === 'boceto') { const w = winDe('oxen'); const r = w && enEditor('oxen') ? w.eval('dxfTexto()') : { error: 'Abre ese boceto en Boceto y vuelve' }; if (r.error) return aviso(r.error); txt = r.txt; }
+    if (v.fuente === 'escalera') { txt = window.ArkiEsc && await window.ArkiEsc.dxfTexto(); if (!txt) return aviso('Abre esa escalera en el modo Escalera y vuelve'); }
+    else if (v.fuente === 'boceto') { const w = winDe('oxen'); const r = w && enEditor('oxen') ? w.eval('dxfTexto()') : { error: 'Abre ese boceto en Boceto y vuelve' }; if (r.error) return aviso(r.error); txt = r.txt; }
     else { const r = R3(); if (!r || !enEditor('flexio')) return aviso('Abre el modelo en Modelo 3D y vuelve'); txt = r.dxfVista(v.fuente && v.fuente.escena || 0); if (!txt) return aviso('Esa vista no tiene líneas para pasar a CAD'); }
     await entregar(new Blob([txt], { type: 'application/dxf' }), nom.replace(/\s+/g, '_') + '.dxf');
   } catch (e) { console.error(e); aviso('No se pudo crear el DXF'); }
@@ -1197,12 +1221,12 @@ async function abrirApp(){
   $('vEntrar').classList.add('oculto'); $('vApp').classList.remove('oculto');
   $('bYo').textContent = (s.email || '?')[0].toUpperCase(); $('mCorreo').textContent = s.email;
   let m = 'oxen'; try { m = localStorage.getItem('arkipro-modo') || 'oxen'; } catch (e) {}
-  ir(['oxen','flexio','lam'].includes(m) ? m : 'oxen');
+  ir(['oxen','flexio','lam','esc'].includes(m) ? m : 'oxen');
 }
 function cerrarMotores(){ observadores.splice(0).forEach(o => o.disconnect()); Object.keys(marcos).forEach(k => { marcos[k].remove(); delete marcos[k]; }); firma = ''; }
 $('bYo').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('oculto'); };
 document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').classList.add('oculto'); });
-$('mRecargar').onclick = () => { $('menu').classList.add('oculto'); if (modo === 'lam') return pintarLamina(); const f = marcos[modo]; if (f) { f.remove(); delete marcos[modo]; } firma = ''; ir(modo); };
+$('mRecargar').onclick = () => { $('menu').classList.add('oculto'); if (modo === 'lam') return pintarLamina(); if (modo === 'esc') return window.ArkiEsc && window.ArkiEsc.mostrar(); const f = marcos[modo]; if (f) { f.remove(); delete marcos[modo]; } firma = ''; ir(modo); };
 $('mSalir').onclick = async () => {
   if (!confirm('¿Cerrar sesión en ArkiPro?\nTus bocetos, modelos y láminas de este equipo se quedan.')) return;
   $('menu').classList.add('oculto'); await A.salir(); cerrarMotores(); verEntrar('Sesión cerrada.');
@@ -1214,6 +1238,9 @@ addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
 
 aplicarMano();
+if (window.ArkiEsc) { try { window.ArkiEsc.montar($('vEsc')); } catch (e) { console.error(e); } }
+// sin internet: la misma copia guardada que usa el Boceto cubre también ArkiPro
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
 A.sesion() ? abrirApp() : verEntrar();
 })();
 </script>

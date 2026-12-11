@@ -24,6 +24,16 @@ App aparte de modelado 3D con la misma cuenta RAIKI: ver [modelo3d/README.md](mo
 - **Bocetos compartidos:** menú ⋯ del boceto → *Compartir con…* y eliges a qué personas del equipo (o a todo el equipo). En la galería, debajo del boceto, aparece con quiénes lo compartes; desde el mismo menú puedes cambiar las personas. Cada vez que sales del boceto se sube la última versión; el equipo la ve en *Compartidos por mi equipo* (zoom, exportar o hacer una copia).
 - Los datos viven en Supabase (proyecto *oxenpro*). El número de WhatsApp para comprar/renovar se pone en `web/acceso.js` (`WHATSAPP`).
 
+## ArkiPro · Levantamiento de escaleras (modo **Escalera**)
+- **Paso por paso**: en *Medidas* escribes el contrapaso y el paso de cada escalón (en cm), los descansos (largo y si sigue recto, gira en L o da la vuelta en U) y la llegada. **Planta, corte y 3D salen de las mismas medidas**: lo que cambias en uno cambia en los otros.
+- **Arrastrar**: toca un paso en la planta, el corte o el 3D; en el corte, el círculo celeste cambia contrapaso y paso a la vez; en la planta, el largo.
+- **Entorno**: muros izquierdo y derecho (espesor y alto), vigas (sobre qué paso, altura libre, b × h), losa superior (altura libre), baranda y garganta. La altura libre se marca en rojo si baja de 2.10 m.
+- **Observaciones automáticas**: contrapasos desiguales, contrapaso > 18 cm, paso < 25 cm, 2CP+P fuera de 60–64 cm, ancho < 0.90 m.
+- **Fotos**: con la cámara o la galería; quedan ubicadas en el paso, viga o muro marcado (ícono de cámara en los dibujos) y con nota.
+- **Exportar**: informe PDF A3 (planta y corte a escala, 3D, cuadro de pasos, observaciones y hojas de fotos), PNG, DXF para AutoCAD y copia .json. En **Láminas** → *Escalera levantada* pones la planta, el corte o el 3D a escala real.
+- **Sin internet**: todo se guarda en la tableta (IndexedDB). Abre ArkiPro una vez con internet después de cada actualización para que quede guardada.
+- Código: `web/arkipro/escaleras.js`.
+
 ## Levantamiento arquitectónico (nuevo tipo de hoja)
 - **Muros editables**: arrastra para dibujar cada muro (pide largo y espesor: 0.10, 0.15, 0.25 u otro). El siguiente muro sigue desde el punto verde. Toca un muro para estirarlo desde sus extremos, moverlo, cambiar largo o espesor, o quitar su cota. Las esquinas y las "T" se unen solas.
 - **Puertas y ventanas** se pegan al muro y lo cortan, con sus jambas.
