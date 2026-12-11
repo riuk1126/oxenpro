@@ -334,7 +334,7 @@ function rehacer(){ if (!ST.redo.length) return; ST.hist.push(foto()); const f =
 function validarSel(){ const s = ST.sel; if (!s) return; if (s.t === 'w' && !ST.P.murosL.some(m => m.id === s.id)) ST.sel = null; if (s.t === 'e' && !ST.P.els.some(e => e.id === s.id)) ST.sel = null; if (s.t === 'v' && !ST.P.vigas.some(v => v.id === s.id)) ST.sel = null; }
 const esSel = g => ST.sel && ST.sel.t === 'e' && ST.sel.id === g.id;
 function seleccionar(s, desdeVista){
-  ST.sel = s; pedir();
+  ST.sel = s; ST.pad3 = false; pedir();
   if (desdeVista && s) {
     if (s.t === 'e' && ST.tab !== 'med') { ST.tab = 'med'; panel(); }
     else if ((s.t === 'v' || s.t === 'l' || s.t === 'w') && ST.tab !== 'ent') { ST.tab = 'ent'; panel(); }
@@ -817,7 +817,7 @@ function dibujarTodo(){
 }
 function padMover(){
   const pad = ST.root.querySelector('#pad3'); if (!pad) return; const mv = objMovible();
-  pad.classList.toggle('oculto', !mv); if (!mv) return;
+  const ver = !!mv && !!ST.pad3; pad.classList.toggle('oculto', !ver); if (!ver) return;
   const L = mv.t === 'l' ? libreLosa(ST.P, ST.G).libre : libreViga(ST.P, ST.G, mv.o).libre, sb = elDeX(mv.t === 'l' ? mv.o.borde : mv.o.x);
   ST.root.querySelector('#pad3t').textContent = mv.t === 'l' ? 'MOVER TECHO' : 'MOVER VIGA V-' + (ST.P.vigas.indexOf(mv.o) + 1);
   ST.root.querySelector('#pad3l').innerHTML = `paso ${sb.nro}<br>libre ${m2(L)}`;
@@ -983,7 +983,7 @@ function preparar3D(){
     },
     zoom(f){ if (v.cam) { v.cam.dist = Math.max(1, Math.min(200, v.cam.dist / f)); pedir(); } },
     doble(){ v.cam = camaraInicial(); pedir(); },
-    tocar(p){ if (ST.modoNota) return aviso('Pon la nota tocando en la planta o en el corte'); const hs = V.d3hits || []; for (let i = hs.length - 1; i >= 0; i--) if (enPoli(p, hs[i].q)) { const r = hs[i].ref; return seleccionar(r.t === 'm' ? null : r, true); } seleccionar(null); }
+    tocar(p){ if (ST.modoNota) return aviso('Pon la nota tocando en la planta o en el corte'); const hs = V.d3hits || []; for (let i = hs.length - 1; i >= 0; i--) if (enPoli(p, hs[i].q)) { const r = hs[i].ref; seleccionar(r.t === 'm' ? null : r, true); ST.pad3 = r.t === 'l' || r.t === 'v'; return pedir(); } seleccionar(null); }
   });
 }
 
@@ -1129,7 +1129,7 @@ function montar(root){
     <div class="ev" data-v="todo">
       <div class="vw on" data-t="planta"><canvas id="cvPlanta"></canvas><span class="vt">PLANTA</span></div>
       <div class="vw on" data-t="d3"><canvas id="cv3d"></canvas><span class="vt">3D</span><div class="vx"><button id="b3Muros" class="on">Muros</button></div>
-        <div class="pad3 oculto" id="pad3"><b id="pad3t">Techo</b><div class="pg"><span></span><button data-m="arr" aria-label="Subir">▲</button><span></span><button data-m="atr" aria-label="Hacia el arranque">◀</button><small id="pad3l"></small><button data-m="ade" aria-label="Hacia la llegada">▶</button><span></span><button data-m="aba" aria-label="Bajar">▼</button><span></span></div><div class="pad3p"><button data-p="1">1 cm</button><button data-p="5" class="on">5 cm</button><button data-p="25">25 cm</button></div></div></div>
+        <div class="pad3 oculto" id="pad3"><button id="pad3x" aria-label="Cerrar" style="position:absolute;top:4px;right:6px;width:28px;height:28px;border-radius:7px;color:#fff;font-size:18px;line-height:1">×</button><b id="pad3t" style="padding-right:22px">Techo</b><div class="pg"><span></span><button data-m="arr" aria-label="Subir">▲</button><span></span><button data-m="atr" aria-label="Hacia el arranque">◀</button><small id="pad3l"></small><button data-m="ade" aria-label="Hacia la llegada">▶</button><span></span><button data-m="aba" aria-label="Bajar">▼</button><span></span></div><div class="pad3p"><button data-p="1">1 cm</button><button data-p="5" class="on">5 cm</button><button data-p="25">25 cm</button></div></div></div>
       <div class="vw on" data-t="corte"><canvas id="cvCorte"></canvas><span class="vt">CORTE</span><div class="vx"><button data-lc="izq">Ver muro izq.</button><button data-lc="der">Ver muro der.</button></div></div>
     </div>
     <aside class="ep">
@@ -1146,6 +1146,7 @@ function montar(root){
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => pedir()); root.querySelectorAll('.vw').forEach(w => ro.observe(w)); }
   addEventListener('resize', pedir);
   root.querySelector('#eTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; ST.tab = b.dataset.tab; panel(); };
+  root.querySelector('#pad3x').onclick = () => { ST.pad3 = false; pedir(); };
   let paso3 = 0.05;
   root.querySelectorAll('#pad3 [data-p]').forEach(b => b.onclick = () => { paso3 = +b.dataset.p / 100; root.querySelectorAll('#pad3 [data-p]').forEach(q => q.classList.toggle('on', q === b)); });
   root.querySelectorAll('#pad3 [data-m]').forEach(b => b.onclick = () => { const mv = objMovible(); if (!mv) return; const o = mv.o, d = b.dataset.m;
