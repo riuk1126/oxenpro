@@ -869,46 +869,47 @@ function tramosCorte(P, G, k){
 }
 function cajaCorteT(P, G, k){
   const Tr = tramosCorte(P, G, k);
-  return [-0.6, P.n0 - 0.9, Tr.total + 1.3, topes(P, G) + 0.2];
+  return [-0.6, P.n0 - 1.1, Tr.total + 1.6, topes(P, G) + 0.2];
+}
+// corta un sólido (base en planta + fondo + tope) con el plano vertical de la línea: rango en s y fondo en cada punta
+function cortarSolido(M, base, yb){
+  const n = base.length, Y = i => Array.isArray(yb) ? yb[i] : yb, X = [];
+  let aMin = Infinity, t0 = Infinity, t1 = -Infinity, ybMin = Infinity;
+  for (let i = 0; i < n; i++) {
+    const p = base[i], q = base[(i + 1) % n], a1 = dot(sub(p, M.a), M.v), a2 = dot(sub(q, M.a), M.v), s1 = dot(sub(p, M.a), M.u), s2 = dot(sub(q, M.a), M.u);
+    aMin = Math.min(aMin, a1); t0 = Math.min(t0, s1); t1 = Math.max(t1, s1); ybMin = Math.min(ybMin, Y(i));
+    if ((a1 <= 0 && a2 > 0) || (a1 > 0 && a2 <= 0)) { const f = -a1 / (a2 - a1); X.push([s1 + (s2 - s1) * f, Y(i) + (Y((i + 1) % n) - Y(i)) * f]); }
+  }
+  let corta = null;
+  if (X.length >= 2) {
+    X.sort((p, q) => p[0] - q[0]); const A = X[0], B = X[X.length - 1], fy = s => B[0] - A[0] > 1e-9 ? A[1] + (B[1] - A[1]) * (s - A[0]) / (B[0] - A[0]) : Math.min(A[1], B[1]);
+    const s0 = Math.max(0, A[0]), s1 = Math.min(M.largo, B[0]); if (s1 - s0 > 0.003) corta = { s0, s1, b0: fy(s0), b1: fy(s1) };
+  }
+  const v0 = Math.max(0, t0), v1 = Math.min(M.largo, t1);
+  return { corta, vista: v1 - v0 > 0.003 ? [v0, v1] : null, aMin, ybMin };
 }
 function dibCorteT(x, T, o, k){
   o = o || {};
-  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, Tr = tramosCorte(P, G, k), hw = G.hw, PROF = 12;
+  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, M = tramosCorte(P, G, k).T[0], PROF = 12;
   if (o.ui) { V.corte.manija = null; V.corte.mover = null; V.corte.puntas = []; V.corte.vigas = []; V.corte.losa = null; }
+  if (!M) return;
   const R = (s0, s1, y0, y1) => [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
-  const llegada = (() => { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); return [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))]; })();
-  const objs = objetosCorte(P, G);
-  objs.push({ poly: llegada, y0: G.yTop - (P.losa.e || 0.2), y1: G.yTop, tipo: 'concreto', nom: 'LLEGADA', llegada: true });
-  // en cada tramo de la línea: rangos en s globales (el corte quebrado se dibuja desplegado)
-  const en = (M, poly) => { const r = enMarco(M, poly), sh = q => q ? [q[0] + M.S, q[1] + M.S] : null; return { corta: sh(r.corta), vista: sh(r.vista), aMin: r.aMin }; };
-  // 1) lo que se ve más allá (al fondo)
-  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
-    D.pl(R(r.vista[0], r.vista[1], ob.y0, ob.y1), true); x.fillStyle = ob.llegada ? '#E6E3DA' : '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); }));
-  // 2) escalones que se ven más allá
-  Tr.T.forEach(M => G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
-    D.pl(R(r.vista[0], r.vista[1], g.y0, g.y1), true); x.fillStyle = g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
-    x.strokeStyle = INK; x.lineWidth = 1.2 * u; D.ln([r.vista[0], g.y1], [r.vista[1], g.y1]);
-    if ((g.y1 - g.y0) * T.k > 9 && (r.vista[1] - r.vista[0]) * T.k > 14 && g.nro) D.tx(String(g.nro), [(r.vista[0] + r.vista[1]) / 2, (g.y0 + g.y1) / 2], { s: 0.6, w: 700, c: '#7A848A' }); }));
-  // 3) piso
-  x.fillStyle = trama(x, 'tierra', u); D.pl(R(-0.6, Tr.total + 0.6, P.n0 - 0.10, P.n0), true); x.fill();
-  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([-0.6, P.n0], [Tr.total + 0.6, P.n0]);
-  // 4) la escalera cortada (cada tramo de escalera con su garganta)
-  const piezas = [];
-  Tr.T.forEach(M => {
-    const pt = sl => add(M.a, mul(M.u, sl - M.S));
-    const fondo = (g, sg) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15));
-      const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pt(sg)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
-    G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
-    // la llegada es parte del perfil: así se dibuja el último contrapaso que sube a ella
-    { const r = en(M, llegada); if (r.corta && r.corta[1] - r.corta[0] > 0.02) {
-      // debajo de la llegada, la losa inclinada sigue subiendo hasta encontrarse con la losa del piso de arriba
-      const eL = G.yTop - Math.max(P.losa.e || 0.2, 0.15), fl = sg => U ? Math.max(P.n0, Math.min(eL, U.f(proyectar(G, pt(sg)).x))) : eL;
-      piezas.push({ g: { t: 'f', y1: G.yTop }, s0: r.corta[0], s1: r.corta[1], b0: fl(r.corta[0]), b1: fl(r.corta[1]), top: G.yTop });
-      // si la losa sube en diagonal, se parte en dos (tramo inclinado + tramo plano) para que el fondo siga la forma real
-      const q = piezas[piezas.length - 1]; if (U && q.b0 < eL - 0.005 && q.b1 >= eL - 0.005) { let a0 = q.s0, a1 = q.s1; for (let i = 0; i < 30; i++) { const m = (a0 + a1) / 2; if (fl(m) < eL - 0.002) a0 = m; else a1 = m; } if (a1 - q.s0 > 0.01 && q.s1 - a1 > 0.01) { piezas.push({ g: q.g, s0: a1, s1: q.s1, b0: eL, b1: eL, top: G.yTop }); q.s1 = a1; q.b1 = eL; } }
-    } }
-  });
-  piezas.sort((p1, p2) => p1.s0 - p2.s0);
+  // los mismos sólidos del 3D
+  const SOL = solidos(P, G, U, true).map(q => Object.assign(q, { c: cortarSolido(M, q.base, q.yb) }));
+  const esc = SOL.filter(q => q.esc), otros = SOL.filter(q => !q.esc);
+  // 1) lo que se ve más allá: primero lo del fondo (muros, vigas, losa), luego los escalones encima
+  const lejos = q => !q.c.corta && q.c.vista && q.c.aMin > 0 && q.c.aMin < PROF;
+  otros.filter(lejos).forEach(q => { D.pl(R(q.c.vista[0], q.c.vista[1], q.c.ybMin, q.yt), true); x.fillStyle = '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); });
+  esc.filter(lejos).forEach(q => { const g = q.g || {}, y0 = g.y0 != null ? g.y0 : q.c.ybMin;
+    D.pl(R(q.c.vista[0], q.c.vista[1], y0, q.yt), true); x.fillStyle = q.llegada ? '#E6E3DA' : g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 1.2 * u; D.ln([q.c.vista[0], q.yt], [q.c.vista[1], q.yt]);
+    if (g.nro && (q.yt - y0) * T.k > 9 && (q.c.vista[1] - q.c.vista[0]) * T.k > 14) D.tx(String(g.nro), [(q.c.vista[0] + q.c.vista[1]) / 2, (y0 + q.yt) / 2], { s: 0.6, w: 700, c: '#7A848A' }); });
+  // 2) piso
+  x.fillStyle = trama(x, 'tierra', u); D.pl(R(-0.6, M.largo + 0.6, P.n0 - 0.10, P.n0), true); x.fill();
+  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([-0.6, P.n0], [M.largo + 0.6, P.n0]);
+  // 3) la escalera cortada: un solo perfil (pasos, contrapasos, garganta, descansos y llegada)
+  const piezas = esc.filter(q => q.c.corta && q.c.corta.s1 - q.c.corta.s0 > 0.015).map(q => ({ g: q.g || {}, s0: q.c.corta.s0, s1: q.c.corta.s1, b0: q.c.corta.b0, b1: q.c.corta.b1, top: q.yt, llegada: !!q.llegada }));
+  piezas.sort((p1, p2) => p1.s0 - p2.s0 || p1.top - p2.top);
   piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
   x.strokeStyle = INK; x.lineWidth = 1.9 * u;
   piezas.forEach((q, i) => {
@@ -917,29 +918,39 @@ function dibCorteT(x, T, o, k){
     if (!ant || q.s0 - ant.s1 > 0.01) D.ln([q.s0, q.b0], [q.s0, q.top]); else { D.ln([q.s0, ant.top], [q.s0, q.top]); if (Math.abs(ant.b1 - q.b0) > 0.005) D.ln([q.s0, ant.b1], [q.s0, q.b0]); }
     if (!sig || sig.s0 - q.s1 > 0.01) D.ln([q.s1, q.b1], [q.s1, q.top]);
   });
-  // 5) muros, columnas, vigas, losa y llegada cortados
-  const usados = [];
-  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (!r.corta || ob.llegada) return;
-    D.pl(R(r.corta[0], r.corta[1], ob.y0, ob.y1), true); x.fillStyle = trama(x, ob.tipo, u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
-    if (ob.llegada) return;
-    const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = (r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
-    while (usados.some(q => Math.abs(q[0] - px) < 0.75 && Math.abs(q[1] - py) < 0.16)) py += 0.18; usados.push([px, py]);
-    D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)) + (ob.nom === 'LOSA' ? ' · NPT ' + nivelTxt(ob.y1) : ''), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); }));
-  // 6) quiebres de la línea: raya vertical punteada
-  const top = topes(P, G);
-  Tr.T.slice(1).forEach(M => { x.save(); x.setLineDash([10 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = '#5E676D'; x.lineWidth = 1 * u; D.ln([M.S, P.n0 - 0.15], [M.S, top - 0.1]); x.restore();
-    D.tx('QUIEBRE', [M.S, top - 0.05], { s: 0.6, w: 700, c: '#8A9399', fondo: 'rgba(255,255,255,.85)' }); });
-  // 7) niveles y medidas
-  marcaNivel(x, T, D, [Tr.total + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
-  const pocos = piezas.filter(q => q.g.t === 'p').length <= 2;
-  const conNivel = piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || (pocos && q.g.t === 'p'));
-  const ya = new Set(), puestos = [];
-  conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key);
+  // 4) muros, columnas, vigas y losa cortados (con trama)
+  const usados = [], cortados = otros.filter(q => q.c.corta);
+  cortados.forEach(q => { const c = q.c.corta, y0 = Math.min(c.b0, c.b1);
+    D.pl(R(c.s0, c.s1, y0, q.yt), true); x.fillStyle = trama(x, q.tipo || 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
+    const w = c.s1 - c.s0, hh = q.yt - y0, px = (c.s0 + c.s1) / 2; let py = q.yt + 0.12;
+    while (usados.some(z => Math.abs(z[0] - px) < 0.75 && Math.abs(z[1] - py) < 0.16)) py += 0.18; usados.push([px, py]);
+    D.tx((q.nom || '') + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); });
+  // 5) medidas
+  const cotas = o.cotas !== false, pasos = piezas.filter(q => !q.llegada);
+  if (piezas.length) {
+    const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1, xd = s1 + 0.45;
+    // ancho de cada paso cortado y total
+    if (cotas) { pasos.forEach(q => { if (q.s1 - q.s0 > 0.08) cota(x, T, D, [q.s0, P.n0], [q.s1, P.n0], -0.22, cm(q.s1 - q.s0), { s: 0.78 }); }); if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.5, m2(s1 - s0), { w: 700, c: INK }); }
+    // contrapasos (de nivel a nivel) y altura total
+    const niv = [P.n0].concat(piezas.map(q => q.top)).map(v => Math.round(v * 1000) / 1000).filter((v, i, A) => A.indexOf(v) === i).sort((a, b) => a - b);
+    if (cotas && niv.length > 1) {
+      if (niv.length <= 30) for (let i = 0; i < niv.length - 1; i++) cota(x, T, D, [xd, niv[i]], [xd, niv[i + 1]], 0, cm(niv[i + 1] - niv[i]), { s: 0.72 });
+      cota(x, T, D, [xd + 0.3, niv[0]], [xd + 0.3, niv[niv.length - 1]], 0, nivelTxt(Math.max(...piezas.map(q => q.top)) - P.n0).replace(/^[+±]/, ''), { w: 700, c: INK });
+    }
+  }
+  // fondo de losa y vigas, y su altura libre sobre la escalera
+  cortados.filter(q => q.ref.t === 'l' || q.ref.t === 'v' || q.ref.t === 'b').forEach(q => { const c = q.c.corta, f = Math.min(c.b0, c.b1);
+    D.tx('fondo NPT ' + nivelTxt(f) + ' · arriba NPT ' + nivelTxt(q.yt), [c.s0 + 0.04, f - 0.06], { al: 'left', bl: 'top', s: 0.68, w: 700, c: '#4A5359', fondo: 'rgba(255,255,255,.8)' });
+    const deb = piezas.filter(z => z.s1 > c.s0 && z.s0 < c.s1 && z.top < f - 0.05); if (!deb.length || !cotas) return;
+    const z = deb.sort((a, b) => b.top - a.top)[0], sx = Math.max(c.s0, Math.min(c.s1, (z.s0 + z.s1) / 2));
+    x.save(); x.strokeStyle = '#C0392B'; cota(x, T, D, [sx, z.top], [sx, f], 0, 'libre ' + m2(f - z.top), { c: '#C0392B', w: 700 }); x.restore(); });
+  // niveles
+  marcaNivel(x, T, D, [M.largo + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
+  const pocos = pasos.filter(q => q.g.t === 'p').length <= 2, ya = new Set(), puestos = [];
+  piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || q.llegada || (pocos && q.g.t === 'p')).forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key);
     const px = q.s1 + 0.1; if (puestos.some(z => Math.abs(z[0] - px) < 0.9 && Math.abs(z[1] - q.top) < 0.22)) return; puestos.push([px, q.top]);
-    marcaNivel(x, T, D, [px, q.top], 'NPT ' + key); });
-  { let z = null; Tr.T.forEach(M => { const r = en(M, llegada); if (r.corta || (r.vista && r.aMin > 0 && r.aMin < PROF)) z = r.corta || r.vista; }); if (z) marcaNivel(x, T, D, [z[1] + 0.1, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); }
-  if (piezas.length && o.cotas !== false) { const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1; if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.35, m2(s1 - s0), { w: 700, c: INK }); }
-  D.tx('CORTE ' + k.n + '-' + k.n + (Tr.T.length > 1 ? ' (quebrado, desplegado)' : '') + ' · largo de la línea ' + m2(Tr.total) + ' m', [-0.55, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
+    marcaNivel(x, T, D, [px, q.top], (q.llegada ? 'LLEGA ' : '') + 'NPT ' + key); });
+  D.tx('CORTE ' + k.n + '-' + k.n + ' · largo de la línea ' + m2(M.largo) + ' m', [-0.55, P.n0 - 0.85], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
 }
 const dibCorteV = (x, T, o) => { const k = corteSel(); return k ? dibCorteT(x, T, o, k) : dibCorte(x, T, o); };
 const cajaCorteV = (P, G) => { const k = corteSel(); return k ? cajaCorteT(P, G, k) : cajaCorte(P, G); };
@@ -1125,35 +1136,44 @@ function prisma(F, base, yb, yt, col, a, ref, o){
   cara(Tp); cara(B.slice().reverse());
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; cara([Tp[i], Tp[j], B[j], B[i]]); }
 }
-function escena(){
-  const P = ST.P, G = ST.G, U = ST.U, F = [], L = [], n0 = P.n0, hw = G.hw, t = P.garganta || 0;
-  const piedra = [214, 210, 202], suelo = [233, 231, 225];
+// todos los sólidos de la escalera y su entorno: base en planta, fondo (número o uno por vértice), tope, color y referencia.
+// El 3D los dibuja y los cortes los cortan: así el corte es exactamente el 3D.
+function solidos(P, G, U, conMuros){
+  const n0 = P.n0, hw = G.hw, t = P.garganta || 0, out = [], piedra = [214, 210, 202], suelo = [233, 231, 225];
+  const S = (base, yb, yt, col, a, ref, o, extra) => out.push(Object.assign({ base, yb, yt, col, a, ref, o }, extra || {}));
   G.els.forEach(g => {
     const ref = { t: 'e', id: g.id };
     // con losa: cada escalón baja por delante hasta el paso anterior (el contrapaso nace del paso de abajo)
     if (g.t === 'p') {
       const fb = U ? Math.min(g.y0, g.y1 - 0.03, Math.max(n0, U.f(g.xa))) : g.y1 - 0.04, bb = U ? Math.min(g.y1 - 0.03, Math.max(n0, U.f(g.xb))) : g.y1 - 0.04;
-      prisma(F, g.poly, g.poly.length === 4 ? [fb, fb, bb, bb] : Math.min(fb, bb), g.y1, piedra, 1, ref);
-    } else if (g.t === 'd') prisma(F, g.poly, U ? Math.max(n0, Math.min(g.y0, g.y1 - t, U.f(g.xa))) : g.y1 - 0.06, g.y1, piedra, 1, ref);
+      S(g.poly, g.poly.length === 4 ? [fb, fb, bb, bb] : Math.min(fb, bb), g.y1, piedra, 1, ref, null, { g, esc: true });
+    } else if (g.t === 'd') S(g.poly, U ? Math.max(n0, Math.min(g.y0, g.y1 - t, U.f(g.xa))) : g.y1 - 0.06, g.y1, piedra, 1, ref, null, { g, esc: true });
     // sin losa (metálica o de madera): contrapaso como plancha, del paso de abajo al de arriba
     if (!U && g.riser) {
       const a = g.riser[0], b = g.riser[1], v = sub(b, a), L = len(v); if (L < 1e-6) return;
       let nr = rot(mul(v, 1 / L)); const c = g.cen || add(a, g.d); if (dot(nr, sub(c, a)) < 0) nr = mul(nr, -1);
-      prisma(F, [a, b, add(b, mul(nr, 0.025)), add(a, mul(nr, 0.025))], g.y0, g.y1 - 0.02, piedra, 1, ref);
+      S([a, b, add(b, mul(nr, 0.025)), add(a, mul(nr, 0.025))], g.y0, g.y1 - 0.02, piedra, 1, ref, null, { g, esc: true });
     }
   });
-  // piso superior (llegada)
-  { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); const gf = G.els[G.els.length - 1]; prisma(F, [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], Math.min(G.yTop - (P.losa.e || 0.2), gf.y0), G.yTop, suelo, 1, { t: 'e', id: gf.id }); }
+  // piso superior (llegada): por debajo, la losa inclinada sigue subiendo hasta encontrarse con la losa del piso
+  { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)), gf = G.els[G.els.length - 1], eL = G.yTop - (P.losa.e || 0.2);
+    const yf = U ? Math.max(n0, Math.min(eL, U.f(G.xEnd))) : Math.min(eL, gf.y0), yt = U ? Math.max(n0, Math.min(eL, U.f(G.xEnd + 0.8))) : yf;
+    S([a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], [yf, yf, yt, yt], G.yTop, suelo, 1, { t: 'e', id: gf.id }, null, { esc: true, llegada: true, g: { t: 'f', y1: G.yTop } }); }
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
-  P.vigas.forEach(v => franja(G, v.x, v.x + v.b, hw + eMax).forEach(q => prisma(F, q, v.fondo, v.fondo + v.h, [176, 182, 186], 1, { t: 'v', id: v.id })));
-  if (P.losa.on) { losaPlanta(P, G, eMax + 0.05).forEach(q => prisma(F, q, P.losa.fondo, P.losa.fondo + P.losa.e, [196, 200, 203], 0.55, { t: 'l' }, { solido: true })); }
-  if (V.d3 && V.d3.muros !== false) ['izq', 'der'].forEach(sd => {
-    const M = P.muros[sd]; if (!M.on) return; const s = lados(sd), alto = altoMuro(P, G, M);
-    (s > 0 ? G.L : G.R).forEach(pl => { const of = desplazar(pl, s * M.e); if (!of) return; for (let i = 0; i < of.P.length - 1; i++) prisma(F, [of.P[i], of.P[i + 1], of.O[i + 1], of.O[i]], n0, n0 + alto, [205, 212, 216], 0.24, { t: 'm', sd }, { solido: true }); });
+  P.vigas.forEach((v, i) => franja(G, v.x, v.x + v.b, hw + eMax).forEach(q => S(q, v.fondo, v.fondo + v.h, [176, 182, 186], 1, { t: 'v', id: v.id }, null, { nom: 'V-' + (i + 1), tipo: 'concreto' })));
+  if (P.losa.on) losaPlanta(P, G, eMax + 0.05).forEach(q => S(q, P.losa.fondo, P.losa.fondo + P.losa.e, [196, 200, 203], 0.55, { t: 'l' }, { solido: true }, { nom: 'LOSA', tipo: 'concreto' }));
+  if (conMuros) ['izq', 'der'].forEach(sd => {
+    const M = P.muros[sd]; if (!M.on) return; const sl = lados(sd), alto = altoMuro(P, G, M);
+    (sl > 0 ? G.L : G.R).forEach(pl => { const of = desplazar(pl, sl * M.e); if (!of) return; for (let i = 0; i < of.P.length - 1; i++) S([of.P[i], of.P[i + 1], of.O[i + 1], of.O[i]], n0, n0 + alto, [205, 212, 216], 0.24, { t: 'm', sd }, { solido: true }, { nom: 'MURO', tipo: 'muro' }); });
   });
-  (P.columnas || []).forEach(c => prisma(F, colPoly(c), n0, n0 + altoCol(P, G, c), [150, 158, 163], 1, { t: 'c', id: c.id }));
-  (P.vigasL || []).forEach(v => { const f = fondoVL(P, G, v); prisma(F, vlPoly(v), f, f + v.h, [176, 182, 186], 1, { t: 'b', id: v.id }); });
-  if (V.d3 && V.d3.muros !== false) P.murosL.forEach(m => prisma(F, muroPoly(G, m).poly, n0, n0 + altoMuro(P, G, m), [205, 212, 216], 0.45, { t: 'w', id: m.id }, { solido: true }));
+  (P.columnas || []).forEach((c, i) => S(colPoly(c), n0, n0 + altoCol(P, G, c), [150, 158, 163], 1, { t: 'c', id: c.id }, null, { nom: 'C-' + (i + 1), tipo: 'concreto' }));
+  (P.vigasL || []).forEach((v, i) => { const f = fondoVL(P, G, v); S(vlPoly(v), f, f + v.h, [176, 182, 186], 1, { t: 'b', id: v.id }, null, { nom: 'V-' + (P.vigas.length + i + 1), tipo: 'concreto' }); });
+  if (conMuros) P.murosL.forEach(m => S(muroPoly(G, m).poly, n0, n0 + altoMuro(P, G, m), [205, 212, 216], 0.45, { t: 'w', id: m.id }, { solido: true }, { nom: 'MURO', tipo: 'muro' }));
+  return out;
+}
+function escena(){
+  const P = ST.P, G = ST.G, U = ST.U, F = [], L = [], n0 = P.n0, hw = G.hw;
+  solidos(P, G, U, !(V.d3 && V.d3.muros === false)).forEach(q => prisma(F, q.base, q.yb, q.yt, q.col, q.a, q.ref, q.o));
   if (P.baranda.on) {
     const s = lados(P.baranda.lado), a = P.baranda.alto, rail = [];
     G.els.forEach(g => {
