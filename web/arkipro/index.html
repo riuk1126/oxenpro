@@ -255,7 +255,12 @@ body.zurdo .psol{right:auto;left:76px}
 
 .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:11px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;box-shadow:0 0 0 1.5px var(--acc);max-width:min(560px,90vw);text-align:center}
 
-@media (max-width:900px){.marca small,.nube span{display:none}.modo{padding:0 12px}#vLam{grid-template-columns:1fr}.lado{display:none}#vLam.lado-on .lado{display:block;position:absolute;right:0;top:0;bottom:0;width:290px;z-index:4}}
+@media (max-width:900px){.marca small,.nube span{display:none}.modo{padding:0 12px}#vLam{grid-template-columns:1fr}.lado{display:none}#vLam.lado-on .lado{display:block;position:absolute;right:0;top:0;bottom:0;width:290px;z-index:4;box-shadow:-20px 0 40px rgba(0,0,0,.35)}}
+#bLado,#bLadoX{display:none!important}@media (max-width:900px){#bLado,#bLadoX{display:inline-flex!important}}
+.escl{display:grid;gap:8px;max-height:52vh;overflow-y:auto;margin:4px 0 6px}
+.escl .it{background:var(--ui2);border-radius:12px;padding:10px 12px}
+.escl .it b{display:block;font-size:14.5px}.escl .it span{display:block;font-size:12px;color:var(--tx2);margin-bottom:8px}
+.escl .bt{display:flex;gap:6px}.escl .bt button{flex:1;height:38px;border-radius:9px;background:var(--ui3);font-weight:700;font-size:13px}.escl .bt button:active{background:#3DB8E0;color:var(--ink)}
 @media (max-width:640px){.modo span{display:none}.marca b{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -343,15 +348,17 @@ body.zurdo .psol{right:auto;left:76px}
     <div class="cargando" id="cargando"><div><i></i><span id="cargTxt">Abriendo…</span></div></div>
 
     <!-- ESCALERA (levantamiento) -->
-    <section id="vEsc"></section>
+    <section id="vEscalera"></section>
 
     <!-- LÁMINAS -->
     <section id="vLam">
       <div class="mesa">
         <div class="pags" id="pags"></div>
+        <button class="btn btn-acc" id="bLado" style="align-self:flex-end">Poner vistas en la lámina</button>
         <div class="hojaWrap" id="hojaWrap"><canvas id="hojaCv" aria-label="Lámina: toca un recuadro para elegirlo"></canvas></div>
       </div>
       <aside class="lado">
+        <button class="btn" id="bLadoX" style="margin:10px 16px 0">Ocultar panel ✕</button>
         <div class="sec"><h3>Lámina</h3>
           <div class="et2">Formato</div><div class="seg" id="segFormato"><button data-v="A4">A4</button><button data-v="A3">A3</button><button data-v="A2">A2</button><button data-v="A1">A1</button></div>
           <div class="et2">Vistas en la lámina</div><div class="seg" id="segDist"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
@@ -359,9 +366,8 @@ body.zurdo .psol{right:auto;left:76px}
         <div class="sec"><h3>Recuadro <span id="vpN">1</span> <small>toca otro en la lámina</small></h3>
           <button class="vpbtn" id="tBoceto"><i style="background:var(--green)"></i><div><b>Mi boceto abierto</b><span>Planta o levantamiento, a su escala</span></div></button>
           <button class="vpbtn" id="t3d"><i style="background:var(--violet)"></i><div><b>Lo que ves en Modelo 3D</b><span>Tal como está la cámara</span></div></button>
+          <button class="vpbtn" id="tEsc"><i style="background:#3DB8E0"></i><div><b>Escalera</b><span>Planta, corte o 3D de una escalera levantada, a escala</span></div></button>
           <div id="tEscenas"></div>
-          <div class="et2">Escalera levantada (última abierta)</div>
-          <div class="seg" id="segEsc"><button data-v="planta">Planta</button><button data-v="corte">Corte</button><button data-v="3d">3D</button></div>
           <div class="campo"><label for="vTit">Título</label><input class="in" id="vTit" placeholder="Planta"></div>
           <div class="campo"><label for="vEsc">Escala</label><select class="in" id="vEsc"></select></div>
           <label class="chk2"><input type="checkbox" id="vCotas"> Cotas generales (largo y ancho)</label>
@@ -901,7 +907,7 @@ function ir(m){
   // solo el modo visible trabaja: el otro queda en pausa (así la tableta no se pone lenta)
   Object.entries(marcos).forEach(([k, f]) => f.classList.toggle('on', k === m));
   $('vLam').classList.toggle('on', m === 'lam');
-  $('vEsc').classList.toggle('on', m === 'esc');
+  $('vEscalera').classList.toggle('on', m === 'esc');
   if (window.ArkiEsc) { if (m === 'esc') window.ArkiEsc.mostrar(); else if (antes === 'esc') window.ArkiEsc.ocultar(); }
   if (m === 'esc') { $('cargando').classList.add('fuera'); }
   else if (m === 'lam') { $('cargando').classList.add('fuera'); pintarLamina(); $('proyecto').textContent = 'Láminas'; }
@@ -1059,6 +1065,7 @@ $('hojaCv').onclick = e => {
   const b = $('hojaCv').getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top;
   const i = rectsPx.findIndex(r => px >= r[0] && px <= r[0] + r[2] && py >= r[1] && py <= r[1] + r[3]);
   if (i >= 0 && i !== vpSel) { vpSel = i; pintarPanelVp(); pintarHoja(); }
+  if (i >= 0 && innerWidth <= 900) $('vLam').classList.add('lado-on');
 };
 addEventListener('resize', () => { if (modo === 'lam' && actual) pintarHoja(); });
 async function pintarPanelVp(){
@@ -1101,15 +1108,32 @@ $('tBoceto').onclick = async () => {
   } catch (e) { console.error(e); aviso('No se pudo tomar el boceto. Ábrelo otra vez e intenta de nuevo.'); }
 };
 $('t3d').onclick = () => tomar3d(0, '');
-document.querySelectorAll('#segEsc button').forEach(b => b.onclick = async () => {
+// escaleras del modo Escalera: se elige cuál y qué vista (planta y corte a escala real)
+async function ponerEscalera(id, tipo){
   try {
-    const info = window.ArkiEsc && await window.ArkiEsc.imagen(b.dataset.v);
-    if (!info) { aviso('Primero levanta una escalera en el modo Escalera'); return ir('esc'); }
+    const info = window.ArkiEsc && await window.ArkiEsc.imagen(tipo, id);
+    if (!info) return aviso('No se encontró esa escalera');
     const v = vpAct();
-    Object.assign(v, { img: info.img, mPorPx: info.mPorPx, caja: null, cotas: false, fuente: 'escalera', esc: info.mPorPx ? 'auto' : '', tit: v.tit && v.fuente === 'escalera' ? v.tit : info.tit });
+    Object.assign(v, { img: info.img, mPorPx: info.mPorPx, caja: null, cotas: false, fuente: { escalera: id, tipo }, esc: info.mPorPx ? 'auto' : '', tit: info.tit });
+    if (info.mPorPx) { const im = await leerImg(v.img), u = ubicar(Object.assign({}, v, { esc: '1:50' }), marcoLamina(actual).rects[vpSel], im); if (!u.grande) v.esc = '1:50'; }
     await guardarLamina(); pintarLamina(); aviso(info.tit + ' puesta en el recuadro ' + (vpSel + 1));
-  } catch (e) { console.error(e); aviso('No se pudo tomar la escalera'); }
-});
+  } catch (e) { console.error(e); aviso('No se pudo poner la escalera'); }
+}
+$('tEsc').onclick = async () => {
+  const L = window.ArkiEsc ? await window.ArkiEsc.lista() : [];
+  if (!L.length) { aviso('Todavía no hay escaleras: créala en el modo Escalera'); return ir('esc'); }
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm" role="dialog"><h3>Poner una escalera en el recuadro ${vpSel + 1}</h3><p>Planta y corte salen a escala real (1:50 si entran). Toca la vista que quieres.</p>
+    <div class="escl">${L.map(e => `<div class="it"><b>${esc(e.nombre)}${e.abierta ? ' · abierta' : ''}</b><span>${e.nCP} contrapasos · ${e.alto.toFixed(2)} m de alto${e.lugar ? ' · ' + esc(e.lugar) : ''}</span><div class="bt"><button data-id="${e.id}" data-t="planta">Planta</button><button data-id="${e.id}" data-t="corte">Corte</button><button data-id="${e.id}" data-t="3d">3D</button></div></div>`).join('')}</div>
+    <div class="fila"><button class="btn" id="escNo">Cerrar</button></div></div>`;
+  document.body.appendChild(velo);
+  const fin = () => velo.remove();
+  velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(); });
+  velo.querySelector('#escNo').onclick = fin;
+  velo.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { fin(); ponerEscalera(b.dataset.id, b.dataset.t); });
+};
+$('bLado').onclick = () => $('vLam').classList.toggle('lado-on');
+$('bLadoX').onclick = () => $('vLam').classList.remove('lado-on');
 async function tomar3d(escena, nombre){
   try {
     const r = R3();
@@ -1129,7 +1153,7 @@ $('bDxf').onclick = async () => {
   const v = vpAct(); if (!v || !v.img) return aviso('Primero pon una vista en el recuadro');
   try {
     let txt = null, nom = (v.tit || 'Vista').replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g, '').trim() || 'Vista';
-    if (v.fuente === 'escalera') { txt = window.ArkiEsc && await window.ArkiEsc.dxfTexto(); if (!txt) return aviso('Abre esa escalera en el modo Escalera y vuelve'); }
+    if (v.fuente === 'escalera' || (v.fuente && v.fuente.escalera)) { txt = window.ArkiEsc && await window.ArkiEsc.dxfTexto(v.fuente && v.fuente.escalera); if (!txt) return aviso('No se encontró esa escalera'); }
     else if (v.fuente === 'boceto') { const w = winDe('oxen'); const r = w && enEditor('oxen') ? w.eval('dxfTexto()') : { error: 'Abre ese boceto en Boceto y vuelve' }; if (r.error) return aviso(r.error); txt = r.txt; }
     else { const r = R3(); if (!r || !enEditor('flexio')) return aviso('Abre el modelo en Modelo 3D y vuelve'); txt = r.dxfVista(v.fuente && v.fuente.escena || 0); if (!txt) return aviso('Esa vista no tiene líneas para pasar a CAD'); }
     await entregar(new Blob([txt], { type: 'application/dxf' }), nom.replace(/\s+/g, '_') + '.dxf');
@@ -1238,7 +1262,7 @@ addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
 
 aplicarMano();
-if (window.ArkiEsc) { try { window.ArkiEsc.montar($('vEsc')); } catch (e) { console.error(e); } }
+if (window.ArkiEsc) { try { window.ArkiEsc.montar($('vEscalera')); } catch (e) { console.error(e); } }
 // sin internet: la misma copia guardada que usa el Boceto cubre también ArkiPro
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
 A.sesion() ? abrirApp() : verEntrar();

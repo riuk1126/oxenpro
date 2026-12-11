@@ -791,9 +791,9 @@ function marcarVistas(){ ST.root.querySelectorAll('.vw').forEach(w => w.classLis
 
 const CSS = `
 body[data-m="esc"]{--acc:#3DB8E0}
-#vEsc{position:absolute;inset:0;display:none;background:#DDE1DD;color:var(--ink)}
-#vEsc.on{display:block}
-#vEsc input,#vEsc select,#vEsc textarea{-webkit-user-select:text;user-select:text}
+#vEscalera{position:absolute;inset:0;display:none;background:#DDE1DD;color:var(--ink)}
+#vEscalera.on{display:block}
+#vEscalera input,#vEscalera select,#vEscalera textarea{-webkit-user-select:text;user-select:text}
 .eg{position:absolute;inset:0;overflow:auto;padding:22px 22px 40px;background:var(--ui);color:var(--tx)}
 .eg h2{margin:0 0 2px;font-size:21px;letter-spacing:-.01em}
 .eg .sub{margin:0 0 18px;color:var(--tx2);max-width:640px}
@@ -1277,7 +1277,8 @@ function imagenActual(){
   c.toBlob(b => entregar(b, nombreArchivo('png')), 'image/png');
 }
 // imagen a escala para Láminas
-async function imagen(tipo){
+async function imagen(tipo, id){
+  if (id && (!ST.P || ST.P.id !== id)) { const P = (await BD.todas()).find(p => p.id === id); if (!P) return null; return conProyecto(normalizar(P), () => imagen(tipo)); }
   if (!ST.P) { let id = null; try { id = localStorage.getItem('arkipro-esc-ultima'); } catch (e) {} const L = (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod); const P = L.find(p => p.id === id) || L[0]; if (!P) return null; return conProyecto(P, () => imagen(tipo)); }
   const P = ST.P, G = ST.G, sel = ST.sel; ST.sel = null;
   try {
@@ -1422,7 +1423,8 @@ window.ArkiEsc = {
   mostrar(){ ST.visible = true; if (ST.P) { titulo(ST.P.nombre); barra(); pedir(); setTimeout(pedir, 60); } else galeria(); },
   ocultar(){ ST.visible = false; if (ST.P) { clearTimeout(tGuardar); BD.poner(ST.P).catch(() => {}); } },
   barra, exportar, imagen,
-  dxfTexto: async () => ST.P ? dxf() : null,
+  lista: async () => (await BD.todas()).map(normalizar).sort((a, b) => b.mod - a.mod).map(P => { const r = resumen(P, geo(P)); return { id: P.id, nombre: P.nombre, mod: P.mod, nCP: r.nCP, alto: r.alto, lugar: P.datos.lugar, abierta: !!ST.P && ST.P.id === P.id }; }),
+  dxfTexto: async id => { if (id && (!ST.P || ST.P.id !== id)) { const P = (await BD.todas()).find(p => p.id === id); return P ? conProyecto(normalizar(P), () => dxf()) : null; } return ST.P ? dxf() : null; },
   abierta: () => !!ST.P,
   _st: ST, _v: V // para pruebas
 };
