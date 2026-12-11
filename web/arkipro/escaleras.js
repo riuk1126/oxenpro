@@ -550,7 +550,7 @@ function dibCorte(x, T, o){
     D.pl(pol, true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.9 * u; x.stroke();
   } else {
     G.els.forEach(g => { if (g.xb > g.xr) { D.pl([[g.xr, g.y1], [g.xb, g.y1], [g.xb, g.y1 - 0.045], [g.xr, g.y1 - 0.045]], true); x.fillStyle = '#8A7560'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.stroke(); } x.lineWidth = 0.9 * u; D.ln([g.xr, g.y0], [g.xr, g.y1]); });
-    D.pl([[xe, yt], [xe + 0.6, yt], [xe + 0.6, yt - eL], [xe, yt - eL]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6 * u; x.stroke();
+    { const yb = Math.min(yt - eL, G.els[G.els.length - 1].y0); D.pl([[xe, yt], [xe + 0.6, yt], [xe + 0.6, yt - eL], [xe + 0.2, yt - eL], [xe, yb]], true); } x.fillStyle = trama(x, 'concreto', u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6 * u; x.stroke();
   }
   // seleccionado
   if (o.ui && ST.sel && ST.sel.t === 'e') G.els.filter(q => q.id === ST.sel.id).forEach(g => { { x.strokeStyle = ACC; x.lineWidth = 4.5 * u; x.lineJoin = 'round'; D.pl(g.xb > g.xr ? [[g.xr, g.y0], [g.xr, g.y1], [g.xb, g.y1]] : [[g.xr, g.y0], [g.xr, g.y1], [g.xr + 0.25, g.y1]]); x.stroke(); x.lineJoin = 'miter'; } });
@@ -648,7 +648,7 @@ function escena(){
     }
   });
   // piso superior (llegada)
-  { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); prisma(F, [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], G.yTop - (P.losa.e || 0.2), G.yTop, suelo, 1, { t: 'e', id: G.els[G.els.length - 1].id }); }
+  { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); const gf = G.els[G.els.length - 1]; prisma(F, [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))], Math.min(G.yTop - (P.losa.e || 0.2), gf.y0), G.yTop, suelo, 1, { t: 'e', id: gf.id }); }
   const eMax = Math.max(P.muros.izq.on ? P.muros.izq.e : 0, P.muros.der.on ? P.muros.der.e : 0);
   P.vigas.forEach(v => franja(G, v.x, v.x + v.b, hw + eMax).forEach(q => prisma(F, q, v.fondo, v.fondo + v.h, [176, 182, 186], 1, { t: 'v', id: v.id })));
   if (P.losa.on) { const r = rangoLosa(P, G); franja(G, r[0], r[1], hw + eMax).forEach(q => prisma(F, q, P.losa.fondo, P.losa.fondo + P.losa.e, [196, 200, 203], 0.55, { t: 'l' }, { solido: true })); }
