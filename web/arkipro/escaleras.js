@@ -686,7 +686,7 @@ function manijasSel(){
     M(v.a, 'a', 'pt', y); M(v.b, 'b', 'pt', y); M(add(mid, mul(nn, v.w / 2 + 0.12)), 'w', 'cuad', y); M(add(mid, mul(d, 0.25 / L * Math.min(1, L))), 'mov', 'mov', y); }
   if (s.t === 'v') { const v = P.vigas.find(q => q.id === s.id); if (!v) return []; const e = enX(G, v.x + v.b / 2), n = rot(e.d), y = v.fondo + v.h;
     M(e.p, 'mov', 'mov', y); M(add(enX(G, v.x + v.b).p, mul(n, G.hw * 0.5)), 'vb', 'cuad', y); }
-  if (s.t === 'k') { const k = (P.cortes || []).find(q => q.id === s.id); if (!k) return []; const L = lineaCorte(P, G, k); M(L.a, 'a', 'pt', P.n0); M(L.b, 'b', 'pt', P.n0); M(add(mul(add(L.a, L.b), 0.5), mul(sub(L.b, L.a), 0.12)), 'mov', 'mov', P.n0); return out; }
+  if (s.t === 'k') { const k = (P.cortes || []).find(q => q.id === s.id); if (!k) return []; const L = lineaCorte(P, G, k); M(L.a, 'a', 'pt', P.n0); M(L.b, 'b', 'pt', P.n0); (k.q || []).forEach((q, i) => M(q, 'q' + i, 'cuad', P.n0)); const s0 = L.pts[0], s1 = L.pts[1]; M(add(mul(add(s0, s1), 0.5), mul(sub(s1, s0), 0.12)), 'mov', 'mov', P.n0); return out; }
   if (s.t === 'l' && P.losa.on) { const z = losaPlanta(P, G, eMax + 0.05)[0]; if (!z) return out; const y = P.losa.fondo + P.losa.e, x0 = z[0][0], y0 = z[0][1], x1 = z[2][0], y1 = z[2][1], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     // lados (cuadritos) y esquinas (círculos): cada uno estira solo su lado
     M([x0 - 0.12, cy], 'L', 'cuad', y); M([x1 + 0.12, cy], 'R', 'cuad', y); M([cx, y0 - 0.12], 'B', 'cuad', y); M([cx, y1 + 0.12], 'T', 'cuad', y);
@@ -724,10 +724,12 @@ function moverManija(h, ini, w, im){
   }
   if (h.kind === 'k') {
     const o = P.cortes.find(q => q.id === h.id); if (!o) return ''; const L0 = ini.linea || lineaCorte(P, G, ini.o);
-    if (h.k === 'mov') { const dd = [r05(d[0]), r05(d[1])]; o.a = add(L0.a, dd); o.b = add(L0.b, dd); }
+    if (h.k === 'mov') { const dd = [r05(d[0]), r05(d[1])]; o.a = add(L0.a, dd); o.b = add(L0.b, dd); if (ini.o.q) o.q = ini.o.q.map(q => add(q, dd)); }
+    else if (/^q\d+$/.test(h.k)) { const i = +h.k.slice(1); if (o.q && o.q[i]) { const prev = i === 0 ? o.a : o.q[i - 1]; o.q[i] = im ? im(w, prev) : [r05(w[0]), r05(w[1])]; } }
     else { const otro = h.k === 'a' ? 'b' : 'a'; if (!o.a || !o.b) { o.a = L0.a.slice(); o.b = L0.b.slice(); } o[h.k] = im ? im(w, o[otro]) : [r05(w[0]), r05(w[1])]; }
     delete o.x; delete o.f; if (P.corteVer === o.id) { V.corte.auto = true; encajar('corte'); }
-    return 'Corte ' + o.n + '-' + o.n + ' · largo ' + m2(len(sub(o.b, o.a))) + ' m';
+    const pp = [o.a].concat(o.q || [], [o.b]); let tot = 0; for (let i = 0; i < pp.length - 1; i++) tot += len(sub(pp[i + 1], pp[i]));
+    return 'Corte ' + o.n + '-' + o.n + ' · largo ' + m2(tot) + ' m';
   }
   const lista = { w: P.murosL, c: P.columnas, b: P.vigasL, v: P.vigas }[h.kind], o = lista.find(q => q.id === h.id), I = ini.o; if (!o) return '';
   if (h.kind === 'v') {
@@ -804,18 +806,18 @@ const xCorte = (G, k) => { if (k.x != null && isFinite(k.x)) return k.x; const d
 const corteSel = () => { const P = ST.P; return P && P.corteVer !== 'A' ? (P.cortes || []).find(k => k.id === P.corteVer) || null : null; };
 // línea del corte B-B en la planta: de a a b (se puede mover y alargar). Sin línea guardada: de muro a muro, a lo ancho
 function lineaCorte(P, G, k){
-  if (k.a && k.b && len(sub(k.b, k.a)) > 0.05) return { a: k.a, b: k.b };
+  if (k.a && k.b && len(sub(k.b, k.a)) > 0.05) return { a: k.a, b: k.b, pts: [k.a].concat(k.q || [], [k.b]) };
   if (esCurva(G)) { const bx = cajaPlanta(P, G); return lineaCentro(P, G, bx[2] - bx[0] >= bx[3] - bx[1]); }
   const e = enX(G, xCorte(G, k)), n = rot(e.d); let e1 = G.hw + 0.45, e2 = G.hw + 0.45;
   // de muro a muro: llega hasta los muros y columnas que cruza (hasta 3 m a cada lado)
   objetosCorte(P, G).forEach(ob => { if (ob.nom === 'LOSA' || /^V-/.test(ob.nom)) return; const r = cortarPoly(ob.poly, e.p, e.d, n); if (!r.corta) return; if (r.corta[0] > 0 && r.corta[1] < G.hw + 3) e1 = Math.max(e1, r.corta[1] + 0.25); if (r.corta[1] < 0 && r.corta[0] > -G.hw - 3) e2 = Math.max(e2, -r.corta[0] + 0.25); });
-  return { a: add(e.p, mul(n, e1)), b: add(e.p, mul(n, -e2)) };
+  const A = add(e.p, mul(n, e1)), B = add(e.p, mul(n, -e2)); return { a: A, b: B, pts: [A, B] };
 }
 const esCurva = G => G.els.some(g => g.tv);
 function tramoRecto(G){ const q = G.pz[0]; if (!q) return 0; let j = 0; while (j + 1 < G.pz.length && dot(G.pz[j + 1].d, q.d) > 0.999) j++; return (j === G.pz.length - 1 ? G.xEnd : G.pz[j].x1) - q.x0; }
 // en curvas y caracoles, el corte de lado a lado pasa por el centro
 function lineaCentro(P, G, vertical){ const bx = cajaPlanta(P, G), cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2;
-  return vertical ? { a: [r05(cx), r05(bx[3] - 0.3)], b: [r05(cx), r05(bx[1] + 0.3)] } : { a: [r05(bx[0] + 0.3), r05(cy)], b: [r05(bx[2] - 0.3), r05(cy)] }; }
+  const L = vertical ? { a: [r05(cx), r05(bx[3] - 0.3)], b: [r05(cx), r05(bx[1] + 0.3)] } : { a: [r05(bx[0] + 0.3), r05(cy)], b: [r05(bx[2] - 0.3), r05(cy)] }; L.pts = [L.a, L.b]; return L; }
 // marco del corte: u va de a a b; se mira hacia v (por defecto, a la izquierda de a→b); en pantalla, x = distancia sobre la línea
 function marcoCorte(P, G, k){
   const L = lineaCorte(P, G, k), d = sub(L.b, L.a), largo = len(d) || 1, u = mul(d, 1 / largo), v = mul(rot(u), k.flip ? -1 : 1);
@@ -847,37 +849,45 @@ function objetosCorte(P, G){
   if (P.losa.on) losaPlanta(P, G, eMax + 0.05).forEach(q => L.push({ poly: q, y0: P.losa.fondo, y1: P.losa.fondo + P.losa.e, tipo: 'concreto', nom: 'LOSA' }));
   return L;
 }
-function marcoDe(P, G, k){ const M = marcoCorte(P, G, k); M.flipX = !!k.flip; return M; }
+function tramosCorte(P, G, k){
+  let pts = lineaCorte(P, G, k).pts.filter((q, i, A) => i === 0 || len(sub(q, A[i - 1])) > 0.02); if (k.flip) pts = pts.slice().reverse();
+  const T = []; let S = 0;
+  for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], d = sub(b, a), largo = len(d) || 1, u = mul(d, 1 / largo); T.push({ a, b, u, v: rot(u), largo, S }); S += largo; }
+  return { T, total: S, pts };
+}
 function cajaCorteT(P, G, k){
-  const M = marcoDe(P, G, k);
-  return [-0.6, P.n0 - 0.9, M.largo + 1.3, topes(P, G) + 0.2];
+  const Tr = tramosCorte(P, G, k);
+  return [-0.6, P.n0 - 0.9, Tr.total + 1.3, topes(P, G) + 0.2];
 }
 function dibCorteT(x, T, o, k){
   o = o || {};
-  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, M = marcoDe(P, G, k), hw = G.hw;
+  const P = ST.P, G = ST.G, U = ST.U, D = pincel(x, T), u = T.u, Tr = tramosCorte(P, G, k), hw = G.hw, PROF = 12;
   if (o.ui) { V.corte.manija = null; V.corte.mover = null; V.corte.puntas = []; V.corte.vigas = []; V.corte.losa = null; }
   const R = (s0, s1, y0, y1) => [[s0, y0], [s1, y0], [s1, y1], [s0, y1]];
-  const PROF = 12;
-  // piso de llegada como un objeto más (para verlo cortado o al fondo)
   const llegada = (() => { const n = rot(G.dEnd), a = sub(G.pEnd, mul(n, hw)), b = add(G.pEnd, mul(n, hw)); return [a, b, add(b, mul(G.dEnd, 0.8)), add(a, mul(G.dEnd, 0.8))]; })();
   const objs = objetosCorte(P, G);
   objs.push({ poly: llegada, y0: G.yTop - (P.losa.e || 0.2), y1: G.yTop, tipo: 'concreto', nom: 'LLEGADA', llegada: true });
-  // 1) lo que se ve más allá (al fondo, gris claro)
-  objs.forEach(ob => { const r = enMarco(M, ob.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
-    D.pl(R(r.vista[0], r.vista[1], ob.y0, ob.y1), true); x.fillStyle = ob.llegada ? '#E6E3DA' : '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); });
-  // 2) escalones que se ven más allá: bloque del nivel de abajo a su paso; la línea de arriba es la nariz
-  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
+  // en cada tramo de la línea: rangos en s globales (el corte quebrado se dibuja desplegado)
+  const en = (M, poly) => { const r = enMarco(M, poly), sh = q => q ? [q[0] + M.S, q[1] + M.S] : null; return { corta: sh(r.corta), vista: sh(r.vista), aMin: r.aMin }; };
+  // 1) lo que se ve más allá (al fondo)
+  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
+    D.pl(R(r.vista[0], r.vista[1], ob.y0, ob.y1), true); x.fillStyle = ob.llegada ? '#E6E3DA' : '#EEF1F2'; x.fill(); x.strokeStyle = '#AEB6BB'; x.lineWidth = 0.8 * u; x.stroke(); }));
+  // 2) escalones que se ven más allá
+  Tr.T.forEach(M => G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (r.corta || !r.vista || r.aMin <= 0 || r.aMin > PROF) return;
     D.pl(R(r.vista[0], r.vista[1], g.y0, g.y1), true); x.fillStyle = g.t === 'd' ? '#ECEAE2' : '#F3F1EA'; x.fill(); x.strokeStyle = '#7A848A'; x.lineWidth = 0.9 * u; x.stroke();
     x.strokeStyle = INK; x.lineWidth = 1.2 * u; D.ln([r.vista[0], g.y1], [r.vista[1], g.y1]);
-    if ((g.y1 - g.y0) * T.k > 9 && (r.vista[1] - r.vista[0]) * T.k > 14 && g.nro) D.tx(String(g.nro), [(r.vista[0] + r.vista[1]) / 2, (g.y0 + g.y1) / 2], { s: 0.6, w: 700, c: '#7A848A' }); });
+    if ((g.y1 - g.y0) * T.k > 9 && (r.vista[1] - r.vista[0]) * T.k > 14 && g.nro) D.tx(String(g.nro), [(r.vista[0] + r.vista[1]) / 2, (g.y0 + g.y1) / 2], { s: 0.6, w: 700, c: '#7A848A' }); }));
   // 3) piso
-  x.fillStyle = trama(x, 'tierra', u); D.pl(R(-0.6, M.largo + 0.6, P.n0 - 0.10, P.n0), true); x.fill();
-  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([-0.6, P.n0], [M.largo + 0.6, P.n0]);
-  // 4) la escalera cortada: cada tramo cortado con su garganta (la losa de abajo sigue la pendiente)
-  const pts = s => add(M.a, mul(M.u, M.flipX ? M.largo - s : s));
-  const fondo = (g, s) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15)); const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pts(s)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
+  x.fillStyle = trama(x, 'tierra', u); D.pl(R(-0.6, Tr.total + 0.6, P.n0 - 0.10, P.n0), true); x.fill();
+  x.strokeStyle = INK; x.lineWidth = 1.6 * u; D.ln([-0.6, P.n0], [Tr.total + 0.6, P.n0]);
+  // 4) la escalera cortada (cada tramo de escalera con su garganta)
   const piezas = [];
-  G.els.forEach(g => { if (!g.poly) return; const r = enMarco(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
+  Tr.T.forEach(M => {
+    const pt = sl => add(M.a, mul(M.u, sl - M.S));
+    const fondo = (g, sg) => { if (!U) return g.y1 - 0.05; if (g.t === 'd' && g.parte == null) return Math.max(P.n0, g.y1 - (P.garganta || 0.15));
+      const xm = Math.max(Math.min(g.xr, g.xb), Math.min(Math.max(g.xr, g.xb), proyectar(G, pt(sg)).x)); return Math.max(P.n0, Math.min(U.f(xm), g.y1 - 0.03)); };
+    G.els.forEach(g => { if (!g.poly) return; const r = en(M, g.poly); if (!r.corta || r.corta[1] - r.corta[0] < 0.02) return; const [s0, s1] = r.corta; piezas.push({ g, s0, s1, b0: fondo(g, s0), b1: fondo(g, s1), top: g.y1 }); });
+  });
   piezas.sort((p1, p2) => p1.s0 - p2.s0);
   piezas.forEach(q => { D.pl([[q.s0, q.b0], [q.s1, q.b1], [q.s1, q.top], [q.s0, q.top]], true); x.fillStyle = trama(x, 'concreto', u); x.fill(); });
   x.strokeStyle = INK; x.lineWidth = 1.9 * u;
@@ -887,25 +897,29 @@ function dibCorteT(x, T, o, k){
     if (!ant || q.s0 - ant.s1 > 0.01) D.ln([q.s0, q.b0], [q.s0, q.top]); else { D.ln([q.s0, ant.top], [q.s0, q.top]); if (Math.abs(ant.b1 - q.b0) > 0.005) D.ln([q.s0, ant.b1], [q.s0, q.b0]); }
     if (!sig || sig.s0 - q.s1 > 0.01) D.ln([q.s1, q.b1], [q.s1, q.top]);
   });
-  // 5) muros, columnas, vigas, losa y llegada cortados (con trama)
+  // 5) muros, columnas, vigas, losa y llegada cortados
   const usados = [];
-  objs.forEach(ob => { const r = enMarco(M, ob.poly); if (!r.corta) return;
+  Tr.T.forEach(M => objs.forEach(ob => { const r = en(M, ob.poly); if (!r.corta) return;
     D.pl(R(r.corta[0], r.corta[1], ob.y0, ob.y1), true); x.fillStyle = trama(x, ob.tipo, u); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8 * u; x.stroke();
     if (ob.llegada) return;
     const w = r.corta[1] - r.corta[0], hh = ob.y1 - ob.y0, px = (r.corta[0] + r.corta[1]) / 2; let py = ob.y1 + 0.12;
     while (usados.some(q => Math.abs(q[0] - px) < 0.75 && Math.abs(q[1] - py) < 0.16)) py += 0.18; usados.push([px, py]);
-    D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); });
-  // 6) niveles y medidas
-  marcaNivel(x, T, D, [M.largo + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
+    D.tx(ob.nom + ' ' + (hh > 1.5 ? cm(w) + ' cm' : cm(w) + '×' + cm(hh)), [px, py], { s: 0.72, w: 800, fondo: 'rgba(255,255,255,.85)' }); }));
+  // 6) quiebres de la línea: raya vertical punteada
+  const top = topes(P, G);
+  Tr.T.slice(1).forEach(M => { x.save(); x.setLineDash([10 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = '#5E676D'; x.lineWidth = 1 * u; D.ln([M.S, P.n0 - 0.15], [M.S, top - 0.1]); x.restore();
+    D.tx('QUIEBRE', [M.S, top - 0.05], { s: 0.6, w: 700, c: '#8A9399', fondo: 'rgba(255,255,255,.85)' }); });
+  // 7) niveles y medidas
+  marcaNivel(x, T, D, [Tr.total + 0.15, P.n0], 'NPT ' + nivelTxt(P.n0));
   const pocos = piezas.filter(q => q.g.t === 'p').length <= 2;
   const conNivel = piezas.filter(q => (q.g.t === 'd' && q.g.parte == null) || q.g.t === 'f' || (pocos && q.g.t === 'p'));
   const ya = new Set(), puestos = [];
   conNivel.forEach(q => { const key = nivelTxt(q.top); if (ya.has(key)) return; ya.add(key);
     const px = q.s1 + 0.1; if (puestos.some(z => Math.abs(z[0] - px) < 0.9 && Math.abs(z[1] - q.top) < 0.22)) return; puestos.push([px, q.top]);
     marcaNivel(x, T, D, [px, q.top], 'NPT ' + key); });
-  { const r = enMarco(M, llegada); if (r.corta || (r.vista && r.aMin > 0 && r.aMin < PROF)) { const z = r.corta || r.vista; marcaNivel(x, T, D, [z[1] + 0.1, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); } }
+  { let z = null; Tr.T.forEach(M => { const r = en(M, llegada); if (r.corta || (r.vista && r.aMin > 0 && r.aMin < PROF)) z = r.corta || r.vista; }); if (z) marcaNivel(x, T, D, [z[1] + 0.1, G.yTop], 'LLEGA NPT ' + nivelTxt(G.yTop)); }
   if (piezas.length && o.cotas !== false) { const s0 = piezas[0].s0, s1 = piezas[piezas.length - 1].s1; if (s1 - s0 > 0.1) cota(x, T, D, [s0, P.n0], [s1, P.n0], -0.35, m2(s1 - s0), { w: 700, c: INK }); }
-  D.tx('CORTE ' + k.n + '-' + k.n + ' · largo de la línea ' + m2(M.largo) + ' m', [-0.55, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
+  D.tx('CORTE ' + k.n + '-' + k.n + (Tr.T.length > 1 ? ' (quebrado, desplegado)' : '') + ' · largo de la línea ' + m2(Tr.total) + ' m', [-0.55, P.n0 - 0.62], { al: 'left', bl: 'top', s: 0.78, w: 700, c: '#6F777C' });
 }
 const dibCorteV = (x, T, o) => { const k = corteSel(); return k ? dibCorteT(x, T, o, k) : dibCorte(x, T, o); };
 const cajaCorteV = (P, G) => { const k = corteSel(); return k ? cajaCorteT(P, G, k) : cajaCorte(P, G); };
@@ -924,10 +938,10 @@ function marcasCorte(x, T, D, o){
   flecha(p0.p, mul(rot(p0.d), sA), 'A', onA); flecha(p1.p, mul(rot(p1.d), sA), 'A', onA);
   if (o.ui) V.planta.cortesM = [{ id: 'A', pts: cad }];
   (P.cortes || []).forEach(k => {
-    const M = marcoCorte(P, G, k), on = P.corteVer === k.id || (ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id);
-    x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = on ? ACC : '#5E676D'; x.lineWidth = (on ? 1.8 : 1.1) * u; D.ln(M.a, M.b); x.setLineDash([]);
-    flecha(add(M.a, mul(M.u, -0.2)), M.v, k.n, on); flecha(add(M.b, mul(M.u, 0.2)), M.v, k.n, on);
-    if (o.ui) V.planta.cortesM.push({ id: k.id, pts: [M.a, M.b] });
+    const Tr = tramosCorte(P, G, k), M0 = Tr.T[0], M1 = Tr.T[Tr.T.length - 1], on = P.corteVer === k.id || (ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id); if (!M0) return;
+    x.setLineDash([12 * u, 4 * u, 2 * u, 4 * u]); x.strokeStyle = on ? ACC : '#5E676D'; x.lineWidth = (on ? 1.8 : 1.1) * u; D.pl(Tr.pts); x.stroke(); x.setLineDash([]);
+    flecha(add(M0.a, mul(M0.u, -0.2)), M0.v, k.n, on); flecha(add(M1.b, mul(M1.u, 0.2)), M1.v, k.n, on);
+    if (o.ui) V.planta.cortesM.push({ id: k.id, pts: Tr.pts });
   });
   x.restore();
 }
@@ -1277,7 +1291,8 @@ function preparar2D(k){
       if (mx) { const g = agarrarManija(mx, z => aMundo(v, z[0], z[1]), p, (q, a) => iman(v, q, a)); if (g) return { mover: z => g.mover(z, v), fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
       if (k === 'planta' && !ST.modoMuro && !ST.modoNota) {
         const w = aMundo(v, p[0], p[1]);
-        const lin = (v.cortesM || []).find(m => m.id !== 'A' && (() => { const a = m.pts[0], b = m.pts[1], ab = sub(b, a), L = len(ab) || 1, t = Math.max(0, Math.min(L, dot(sub(w, a), ab) / L)); return len(sub(w, add(a, mul(ab, t / L)))) < 16 / v.k; })());
+        const cerca = (a, b) => { const ab = sub(b, a), L = len(ab) || 1, t = Math.max(0, Math.min(L, dot(sub(w, a), ab) / L)); return len(sub(w, add(a, mul(ab, t / L)))) < 16 / v.k; };
+        const lin = (v.cortesM || []).find(m => m.id !== 'A' && m.pts.some((q, i) => i < m.pts.length - 1 && cerca(q, m.pts[i + 1])));
         if (lin) { const g = agarrarManija({ kind: 'k', id: lin.id, k: 'mov', w }, z => aMundo(v, z[0], z[1]), p); if (g) return { mover: z => { if (ST.P.corteVer !== lin.id) { ST.P.corteVer = lin.id; ST.sel = { t: 'k', id: lin.id }; marcarCortes(); } g.mover(z, v); }, fin: m => g.fin(m, v), cancelar: () => g.cancelar(v) }; }
       }
       const mm = (v.manijasMuro || []).find(b => Math.hypot(p[0] - b.x, p[1] - b.y) <= 24);
@@ -1984,7 +1999,9 @@ function panel(){
       <p class="nota">A-A va a lo largo de la escalera. B-B lo pones tú: en la planta arrástralo para moverlo y jala sus puntas para alargarlo, acortarlo o girarlo. Las flechas indican hacia dónde se mira.</p>`;
     (P.cortes || []).forEach((k, i) => { h += `<div class="tar${ST.sel && ST.sel.t === 'k' && ST.sel.id === k.id ? ' sel' : ''}" data-cor="${k.id}"><div class="cab"><span>Corte ${k.n}-${k.n}</span><span style="flex:1"></span><button class="ep-b" data-acc="vercorte" data-id="${k.id}" style="height:30px;padding:0 9px;font-size:12px">${P.corteVer === k.id ? 'Viendo' : 'Ver'}</button></div>
       <div class="ep-g"><label class="f">Largo de la línea (m)${inp(`cortes.${i}.largo`, 'm')}</label></div>
-      <div class="ep-btns" style="margin-top:6px"><button class="ep-b" data-acc="voltearcorte" data-id="${k.id}" style="flex:1">Mirar al otro lado</button><button class="ep-b" data-acc="anchocorte" data-id="${k.id}" style="flex:1">De lado a lado</button><button class="ep-b" data-acc="largocorte" data-id="${k.id}" style="flex:1">A lo largo</button></div></div>`; });
+      <div class="ep-btns" style="margin-top:6px"><button class="ep-b" data-acc="voltearcorte" data-id="${k.id}" style="flex:1">Mirar al otro lado</button><button class="ep-b" data-acc="anchocorte" data-id="${k.id}" style="flex:1">De lado a lado</button><button class="ep-b" data-acc="largocorte" data-id="${k.id}" style="flex:1">A lo largo</button></div>
+      <div class="ep-btns" style="margin-top:6px"><button class="ep-b" data-acc="quiebre" data-id="${k.id}" style="flex:1">+ Quiebre (corte en L)</button>${G.pz.some(q => dot(q.d, (G.pz[0] || q).d) < 0.999) ? `<button class="ep-b" data-acc="siguecorte" data-id="${k.id}" style="flex:1">Seguir la escalera</button>` : ''}${(k.q || []).length ? `<button class="ep-b" data-acc="sinquiebre" data-id="${k.id}" style="flex:1">Quitar quiebres</button>` : ''}</div>
+      ${(k.q || []).length ? '<p class="nota" style="margin:4px 0 0">Corte quebrado: en la planta jala el cuadrito del quiebre para ubicarlo. El corte se dibuja desplegado, tramo por tramo.</p>' : ''}</div>`; });
     h += `<h4>Columnas</h4><button class="ep-b pri full" data-acc="col" style="margin-top:0">${mm && mm.tipo === 'col' ? 'Toca en la planta dónde va la columna…' : '+ Poner columna en la planta'}</button>
       <p class="nota">Toca su centro en la planta: se pega a las esquinas de los muros. Luego pon su sección y su alto.</p>`;
     P.columnas.forEach((c, i) => { h += `<div class="tar${sc === c.id ? ' sel' : ''}" data-col="${c.id}"><div class="cab"><span>C-${i + 1} · ${cm(c.a)} × ${cm(c.b)} cm</span><span style="flex:1"></span><button class="xx" data-quitarc="${c.id}" style="width:30px;height:30px;color:var(--tx3);font-size:18px">×</button></div>
@@ -2064,13 +2081,13 @@ function leer(path){
   if (/^els\.\d+\.l$/.test(path)) { const e = P.els[+k[1]]; if (e && e.g && e.lAuto) return P.ancho; }
   if (/^murosL\.\d+\.largo$/.test(path)) { const m = P.murosL[+k[1]]; return m ? len(sub(m.b, m.a)) : ''; }
   if (/^vigasL\.\d+\.largo$/.test(path)) { const m = P.vigasL[+k[1]]; return m ? len(sub(m.b, m.a)) : ''; }
-  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (!c) return ''; const L = lineaCorte(P, ST.G, c); return len(sub(L.b, L.a)); }
+  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (!c) return ''; const pp = lineaCorte(P, ST.G, c).pts; let t = 0; for (let i = 0; i < pp.length - 1; i++) t += len(sub(pp[i + 1], pp[i])); return t; }
   let o = P; for (const q of k) { if (o == null) return ''; o = o[q]; } return o;
 }
 function elDeX(x){ const E = ST.G.els; let r = E[0]; for (const g of E) if (g.xr <= x + 1e-6) r = g; return r; }
 function escribir(path, v){
   const P = ST.P, k = path.split('.');
-  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (c && v > 0.1) { const L = lineaCorte(P, ST.G, c), d = sub(L.b, L.a), l = len(d) || 1; c.a = L.a.slice(); c.b = add(L.a, mul(d, v / l)); delete c.x; delete c.f; } return; }
+  if (/^cortes\.\d+\.largo$/.test(path)) { const c = P.cortes[+k[1]]; if (c && v > 0.1) { const L = lineaCorte(P, ST.G, c), pp = L.pts, a0 = pp[pp.length - 2], d = sub(L.b, a0), l = len(d) || 1; let antes = 0; for (let i = 0; i < pp.length - 2; i++) antes += len(sub(pp[i + 1], pp[i])); const resto = Math.max(0.1, v - antes); c.a = L.a.slice(); c.b = add(a0, mul(d, resto / l)); delete c.x; delete c.f; } return; }
   if (/^vigasL\.\d+\.largo$/.test(path)) { const m = P.vigasL[+k[1]]; if (!m || !(v > 0.04)) return; const L0 = len(sub(m.b, m.a)); if (L0 > 1e-6) m.b = add(m.a, mul(sub(m.b, m.a), v / L0)); return; }
   // largo interior de un muro: se mueve su final (y los muros pegados a ese final)
   if (/^murosL\.\d+\.largo$/.test(path)) {
@@ -2185,6 +2202,7 @@ function clicPanel(e){
   else if (k === 'lado') { const sd = a.dataset.s; cambiar(() => { muroLargo(ST.G, P, sd); }); aviso('Muro agregado: borra o arrastra los tramos que no van'); }
   else if (k === 'voltearcorte' || k === 'anchocorte' || k === 'largocorte') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return; const G = ST.G;
     cambiar(() => {
+      if (k !== 'voltearcorte') delete o.q;
       if (k === 'voltearcorte') o.flip = !o.flip;
       else if (k === 'anchocorte' && esCurva(G)) { delete o.a; delete o.b; delete o.x; delete o.f; o.flip = false; }
       else if (k === 'anchocorte') { const L = lineaCorte(P, G, o), mid = mul(add(L.a, L.b), 0.5); o.x = r05(Math.max(0, Math.min(G.xEnd, proyectar(G, mid).x))); delete o.a; delete o.b; delete o.f; o.flip = false; }
@@ -2198,6 +2216,19 @@ function clicPanel(e){
         let j = 0; while (j + 1 < G.pz.length && dot(G.pz[j + 1].d, q.d) > 0.999) j++; const fin = j === G.pz.length - 1 ? G.xEnd + 0.8 : G.pz[j].x1;
         o.a = add(add(q.p0, mul(q.d, -0.5)), mul(n, off)); o.b = add(add(q.p0, mul(q.d, fin - q.x0)), mul(n, off)); o.flip = false; delete o.x; delete o.f; }
     }); verCorte(o.id); }
+  else if (k === 'siguecorte') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return; const G = ST.G;
+    // por la línea de huella, corrida hacia un costado, quebrando donde gira la escalera (L, U, tres tramos)
+    cambiar(() => { const base = [enX(G, -0.4).p]; G.pz.forEach((q, i) => { if (i && dot(q.d, G.pz[i - 1].d) < 0.999) base.push(q.p0); }); base.push(add(G.pEnd, mul(G.dEnd, 0.6)));
+      const of = desplazar(base, G.hw * 0.5), pts = (of ? of.O : base).map(q => [r05(q[0]), r05(q[1])]);
+      o.a = pts[0]; o.b = pts[pts.length - 1]; o.q = pts.slice(1, -1); o.flip = false; delete o.x; delete o.f; ST.sel = { t: 'k', id: o.id }; });
+    verCorte(o.id); }
+  else if (k === 'quiebre' || k === 'sinquiebre') { const o = P.cortes.find(q => q.id === a.dataset.id); if (!o) return;
+    cambiar(() => { const L = lineaCorte(P, ST.G, o); o.a = L.a.slice(); o.b = L.b.slice(); delete o.x; delete o.f;
+      if (k === 'sinquiebre') { delete o.q; return; }
+      // el último tramo se parte en dos y dobla en ángulo recto (forma de L); luego se ajusta jalando el cuadrito
+      const pp = L.pts, a0 = pp[pp.length - 2], b0 = pp[pp.length - 1], d = sub(b0, a0), l = len(d) || 1, uu = mul(d, 1 / l), mid = add(a0, mul(uu, l / 2));
+      o.q = (o.q || []).concat([[r05(mid[0]), r05(mid[1])]]); const nb = add(mid, mul(rot(uu), -(o.flip ? -1 : 1) * l / 2)); o.b = [r05(nb[0]), r05(nb[1])]; ST.sel = { t: 'k', id: o.id }; });
+    verCorte(o.id); }
   else if (k === 'vercorte') { verCorte(a.dataset.id); panel(); }
   else if (k === 'derecho') { const id = a.dataset.id, L = P[a.dataset.k]; cambiar(() => { const o = L.find(q => q.id === id); if (!o) return; const d = sub(o.b, o.a), l = len(d);
       // al ángulo recto más cercano (0°, 90°, 180°, 270°), con el mismo largo; el inicio se queda
