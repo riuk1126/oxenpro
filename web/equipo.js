@@ -24,7 +24,7 @@
   let equipo = leer(K_EQ) || null;           // { max, miembros, dueno, dueno_nombre }
   const esMio = c => c.dueno === yo();
   const compartidoMio = id => lista.find(c => esMio(c) && c.dibujo_id === id);
-  const puedoCompartir = () => !!(equipo && equipo.max > 0);
+  const puedoCompartir = () => !!A.sesion();  // cualquier cuenta RAIKI comparte por correo (no hace falta equipo)
 
   async function refrescar() {
     if (!A.sesion()) return;
@@ -127,32 +127,32 @@
       ? `<button class="item" id="tEqSi">Compartir con…<small class="item-sub">Ahora: ${esc(textoPara(c))}</small></button><button class="item" id="tEqNo">Dejar de compartir</button>`
       : '<button class="item" id="tEqSi">Compartir con…</button>';
   }
-  // elegir a qué personas del equipo se asigna el boceto
-  function elegirPersonas(r) {
-    const miembros = (equipo && equipo.miembros || []).map(m => m.email), c = compartidoMio(r.id);
-    if (!miembros.length) return modal(`<h3>Compartir “${esc(r.nombre)}”</h3>
-      <p>Aún no tienes personas en tu equipo. Agrega a los arquitectos o ayudantes que harán levantamientos y luego eliges con quién compartir cada boceto.</p>
-      <div class="modal-btns"><span style="flex:1"></span><button id="mNo">Ahora no</button><button class="ok" id="mSi">Agregar personas</button></div>`, cerrar => {
-      $('mNo').onclick = cerrar; $('mSi').onclick = () => { cerrar(); pantalla(); };
-    });
+  // elegir con quién se comparte: personas del equipo, contactos o cualquier correo con cuenta RAIKI
+  async function elegirPersonas(r) {
+    const c = compartidoMio(r.id);
+    let sugeridos = [];
+    try { avisar('Buscando personas…'); await refrescar(); sugeridos = (await A.rpc('oxen_companeros')) || []; }
+    catch (e) { if (e.red) return avisar('Necesitas internet para compartir'); }
+    const miembros = (equipo && equipo.miembros || []).map(m => m.email);
     const marcados = new Set(c ? (c.para || miembros) : []);
+    const todos = [...new Set(miembros.concat(sugeridos, [...marcados]))].filter(x => x && x !== yo());
     modal(`<h3>Compartir “${esc(r.nombre)}”</h3>
-      <p>Elige quiénes del equipo lo verán. Cada vez que sales del boceto reciben la última versión.</p>
-      <label class="interruptor eq-todos"><input type="checkbox" id="eqTodos"><span></span><b>Todo el equipo</b></label>
-      <div class="eq-pers">${miembros.map(m => `<label class="interruptor"><input type="checkbox" data-m="${esc(m)}" ${marcados.has(m) ? 'checked' : ''}><span></span><div class="eq-pn"><b>${esc(corto(m))}</b><small>${esc(m)}</small></div></label>`).join('')}</div>
+      <p>Las personas que elijas lo verán en <b>Compartidos conmigo</b> (galería de bocetos). Cada vez que sales del boceto reciben la última versión.</p>
+      ${todos.length ? `<div class="eq-pers">${todos.map(m => `<label class="interruptor"><input type="checkbox" data-m="${esc(m)}" ${marcados.has(m) ? 'checked' : ''}><span></span><div class="eq-pn"><b>${esc(corto(m))}</b><small>${esc(m)}</small></div></label>`).join('')}</div>` : ''}
+      <label class="eq-correo" style="display:block;margin-top:12px"><span style="display:block;font-size:13px;opacity:.75;margin-bottom:6px">Agregar por correo</span>
+        <input type="email" id="eqMail" placeholder="correo@ejemplo.com" autocomplete="off" inputmode="email" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit"></label>
+      <p style="font-size:12.5px;opacity:.65;margin-top:8px">Cualquier persona con cuenta RAIKI (la misma de ArkiPro, OXEN PRO, Kivo o Flexio).</p>
       <div class="modal-btns"><span style="flex:1"></span><button id="mNo">Cancelar</button><button class="ok" id="mSi">${c ? 'Guardar' : 'Compartir'}</button></div>`, cerrar => {
-      const cajas = [...document.querySelectorAll('.eq-pers input')], todos = $('eqTodos');
-      const sync = () => { todos.checked = cajas.every(x => x.checked); };
-      sync(); todos.onchange = () => cajas.forEach(x => { x.checked = todos.checked; });
-      cajas.forEach(x => x.onchange = sync);
+      const cajas = [...document.querySelectorAll('.eq-pers input')];
       $('mNo').onclick = cerrar;
       $('mSi').onclick = async () => {
-        const elegidos = cajas.filter(x => x.checked).map(x => x.dataset.m);
-        if (!elegidos.length) return avisar(c ? 'Elige al menos una persona (o usa “Dejar de compartir”)' : 'Elige al menos una persona');
-        // todos marcados = todo el equipo (incluye a quienes agregues después)
-        const para = elegidos.length === miembros.length ? null : elegidos;
+        let elegidos = cajas.filter(x => x.checked).map(x => x.dataset.m);
+        const extra = ($('eqMail').value || '').trim().toLowerCase();
+        if (extra) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extra)) return avisar('Revisa el correo'); if (!elegidos.includes(extra)) elegidos.push(extra); }
+        if (!elegidos.length) return avisar(c ? 'Elige al menos una persona (o usa “Dejar de compartir”)' : 'Elige al menos una persona o escribe su correo');
         cerrar();
         try {
+          const para = await A.rpc('oxen_validar_para', { p_para: elegidos });  // revisa que cada correo tenga cuenta
           if (c) { // ya compartido: solo cambia a quiénes
             await A.tabla('compartidos?dueno=eq.' + encodeURIComponent(c.dueno) + '&dibujo_id=eq.' + encodeURIComponent(r.id), 'PATCH', { para });
             c.para = para; escribir(K_LISTA, lista); pintarGaleria();
@@ -164,7 +164,12 @@
             await subirAbierto(doc, para);
             avisar('Compartido con ' + textoPara({ para }) + '. Se actualiza cada vez que sales del boceto.');
           }
-        } catch (e) { avisar(e.red ? 'Necesitas internet para compartir' : 'No se pudo compartir'); console.error(e); }
+        } catch (e) {
+          const m = String(e.message || '');
+          if (m.includes('sin_cuenta')) modal(`<h3>No se pudo compartir</h3><p><b>${esc(m.split('sin_cuenta:')[1] || 'Ese correo')}</b> no tiene cuenta RAIKI. Que entre una vez a ArkiPro, OXEN PRO, Kivo o Flexio (o créale la cuenta en el panel) y vuelve a compartir.</p><div class="modal-btns"><span style="flex:1"></span><button class="ok" id="mSi">Entendido</button></div>`, c2 => { $('mSi').onclick = c2; });
+          else if (m.includes('sin_personas')) avisar('Elige al menos una persona');
+          else { avisar(e.red ? 'Necesitas internet para compartir' : 'No se pudo compartir: ' + m); console.error(e); }
+        }
       };
     });
   }
@@ -206,10 +211,10 @@
     if (!ajenos.length) { if (sec) sec.remove(); return; }
     if (!sec) {
       sec = document.createElement('div'); sec.id = 'galEquipo'; sec.className = 'gal-equipo';
-      $('galVacia').insertAdjacentElement('afterend', sec);
+      $('galGrid').insertAdjacentElement('beforebegin', sec);  // arriba de mis bocetos, para que se vea
     }
     const nombreDueno = d => d === (equipo && equipo.dueno) && equipo.dueno_nombre ? equipo.dueno_nombre : d;
-    sec.innerHTML = `<h2 class="gal-sub">Compartidos por mi equipo</h2><div class="gal-grid"></div>`;
+    sec.innerHTML = `<h2 class="gal-sub">Compartidos conmigo</h2><div class="gal-grid"></div>`;
     const g = sec.querySelector('.gal-grid');
     for (const c of ajenos) {
       const t = document.createElement('div'); t.className = 'tarjeta';
@@ -226,7 +231,19 @@
     const antes = JSON.stringify(lista);
     await refrescar();
     if (JSON.stringify(lista) !== antes && !$('galeria').classList.contains('oculto')) pintarGaleria();
+    avisarNuevos();
   }
+  // aviso una sola vez por cada boceto nuevo que me comparten
+  const K_VISTOS = 'oxen-compartidos-vistos';
+  function avisarNuevos() {
+    const vistos = new Set(leer(K_VISTOS) || []), nuevos = lista.filter(c => !esMio(c) && !vistos.has(c.dueno + '|' + c.dibujo_id));
+    if (!nuevos.length) return;
+    const c = nuevos[0];
+    avisar(nuevos.length === 1 ? `${corto(c.dueno)} te compartió “${c.nombre || 'un boceto'}”: está en Compartidos conmigo` : `Te compartieron ${nuevos.length} bocetos: están en Compartidos conmigo`);
+    nuevos.forEach(x => vistos.add(x.dueno + '|' + x.dibujo_id)); escribir(K_VISTOS, [...vistos].slice(-300));
+  }
+  setInterval(() => { if (navigator.onLine && A.sesion() && !document.hidden && $('galeria') && !$('galeria').classList.contains('oculto')) alPintarGaleria(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine && A.sesion() && $('galeria') && !$('galeria').classList.contains('oculto')) alPintarGaleria(); });
 
   // =================================================================
   //  VISOR (lo que ve el equipo): zoom, exportar, copiar
