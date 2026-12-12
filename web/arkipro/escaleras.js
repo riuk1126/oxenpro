@@ -1561,7 +1561,7 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .eg-c .x.mas{font-size:20px;letter-spacing:1px;padding-bottom:6px}
 .eg-c .tagc{display:inline-flex;gap:5px;align-items:center;margin-top:6px;padding:3px 8px;border-radius:99px;background:rgba(61,184,224,.14);color:#7FD3EE;font-size:11.5px}
 .eg-c .tagc.nv{background:rgba(138,207,0,.16);color:#B5E35A}
-.eg-rec h3{margin:26px 0 10px;font-size:16px}
+.eg-rec h3{margin:6px 0 10px;font-size:16px}.eg-rec{margin-bottom:22px;padding:14px;border-radius:14px;background:rgba(61,184,224,.08);border:1px solid rgba(61,184,224,.35)}
 .eg-menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}.eg-menu button{text-align:left;padding:12px 14px;border-radius:10px;background:var(--ui2);border:1px solid var(--line);color:var(--tx);font-size:14px}.eg-menu button small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}.eg-menu .peligro{color:#FF8A80}
 .eq-lista{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}
 .dlgm .eq-per input{width:22px;height:22px;min-width:0;padding:0;flex:none;accent-color:#3DB8E0;box-shadow:none;border:0}.dlgm .eq-per>span:last-child{flex:1;text-align:left}.dlgm .eq-per{justify-content:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:var(--ui2);border:1px solid var(--line)}.eq-per small{display:block;color:var(--tx3);font-size:11.5px}
@@ -1657,8 +1657,8 @@ function montar(root){
   <div class="eg" id="eGal">
     <h2>Levantamiento de escaleras</h2>
     <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Todo se guarda en esta tableta, sin internet.</p>
-    <div class="eg-lista" id="eLista"></div>
     <div id="eRec"></div>
+    <div class="eg-lista" id="eLista"></div>
     <div class="eg-of"><i></i><span>Funciona sin conexión: las escaleras viven en este equipo.</span></div>
   </div>
   <div class="ee oculto" id="eEd">
@@ -1841,7 +1841,35 @@ const Comp = (() => {
     if (n) { aviso(n === 1 ? 'Se subió 1 escalera compartida' : `Se subieron ${n} escaleras compartidas`); galeriaSiVisible(); }
   }
   addEventListener('online', () => setTimeout(ponerAlDia, 1500));
-  setTimeout(() => { ponerAlDia(); refrescar().then(galeriaSiVisible); }, 5000);
+  // nuevas compartidas conmigo: aviso una sola vez y punto en el botón Escalera
+  const K_VISTAS = 'arkipro-esc-vistas';
+  function pendientes(){ const y = yo(); return filas.filter(f => f.dueno !== y && (f.para || []).includes(y)); }
+  async function revisarNuevas(){
+    await refrescar();
+    const vistas = new Set(leerLS(K_VISTAS) || []), pend = pendientes();
+    const nuevas = pend.filter(f => !vistas.has(f.dueno + '|' + f.esc_id + '|' + f.version));
+    if (nuevas.length && !ST.visible) {
+      const f = nuevas[0];
+      aviso(nuevas.length === 1 ? `${corto(f.dueno)} te compartió «${f.nombre || 'una escalera'}»: ábrela en el modo Escalera` : `Te compartieron ${nuevas.length} escaleras: ábrelas en el modo Escalera`);
+    }
+    marcarBoton(nuevas.length);
+    galeriaSiVisible();
+  }
+  function marcarBoton(n){
+    const b = document.querySelector('.modo[data-m="esc"]'); if (!b) return;
+    b.style.position = 'relative';
+    let d = b.querySelector('.esc-punto');
+    if (!n) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('i'); d.className = 'esc-punto'; d.style.cssText = 'position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:50%;background:#3DB8E0;box-shadow:0 0 0 2px #1D2226'; b.appendChild(d); }
+  }
+  function marcarVistas(){
+    const vistas = new Set(leerLS(K_VISTAS) || []);
+    pendientes().forEach(f => vistas.add(f.dueno + '|' + f.esc_id + '|' + f.version));
+    localStorage.setItem(K_VISTAS, JSON.stringify([...vistas].slice(-200))); marcarBoton(0);
+  }
+  setTimeout(() => { ponerAlDia(); revisarNuevas(); }, 5000);
+  setInterval(() => { if (navigator.onLine && conSesion() && !document.hidden) revisarNuevas(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine && conSesion()) revisarNuevas(); });
 
   // abrir: antes trae la versión más nueva si la hay
   async function abrirEsc(P){
@@ -1929,12 +1957,13 @@ const Comp = (() => {
     const box = ST.root.querySelector('#eRec'); if (!box) return;
     const locales = new Set(ST.lista.map(P => P.id));
     const pend = filas.filter(f => f.dueno !== yo() && f.para.includes(yo()) && !locales.has(idLocal(f.dueno, f.esc_id)));
-    if (!pend.length) { box.innerHTML = ''; return; }
+    if (ST.visible) marcarVistas();
+    if (!pend.length) { box.innerHTML = ''; box.className = ''; return; }
     box.className = 'eg-rec';
     box.innerHTML = `<h3>Compartidas conmigo</h3><div class="eg-lista">${pend.map(f => `<div class="eg-c" data-rec="${escH(f.dueno)}|${escH(f.esc_id)}" role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;padding:14px"><span class="eq-av">${escH((corto(f.dueno) || '?')[0])}</span><div><b>${escH(f.nombre || 'Escalera')}</b><span>De ${escH(corto(f.dueno))} · ${escH(hace(f.actualizado))}<br>Toca para descargarla</span></div></div>`).join('')}</div>`;
     box.querySelectorAll('[data-rec]').forEach(c => c.onclick = () => { const [d, e] = c.dataset.rec.split('|'); abrirRecibida(d, e); });
   }
-  return { etiqueta, pintarRecibidas, abrirEsc, compartirCon, dejar, alBorrar, alCerrar, esRecibida, corto, para, refrescar };
+  return { revisarNuevas, etiqueta, pintarRecibidas, abrirEsc, compartirCon, dejar, alBorrar, alCerrar, esRecibida, corto, para, refrescar };
 })();
 
 function miniatura(cv, P){
@@ -2691,7 +2720,7 @@ async function informe(){
 /* ===================== API PARA ARKIPRO ===================== */
 window.ArkiEsc = {
   montar,
-  mostrar(){ ST.visible = true; if (ST.P) { titulo(ST.P.nombre); barra(); pedir(); setTimeout(pedir, 60); } else galeria(); },
+  mostrar(){ ST.visible = true; if (ST.P) { titulo(ST.P.nombre); barra(); pedir(); setTimeout(pedir, 60); } else { galeria(); if (navigator.onLine) Comp.revisarNuevas(); } },
   ocultar(){ ST.visible = false; if (ST.P) { clearTimeout(tGuardar); BD.poner(ST.P).catch(() => {}); } },
   barra, exportar, imagen, carasModelo,
   asistente: () => { if (!ST.root) return; if (ST.P) cerrarEscalera(); setTimeout(asistente, 120); },
