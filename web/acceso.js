@@ -56,7 +56,11 @@
     </div>`;
   document.body.appendChild(capa);
 
+  // dentro de ArkiPro: sin marcas de OXEN PRO (ArkiPro ya muestra la suya y maneja la entrada)
+  const ARKI = (() => { try { return window.parent !== window && window.parent.ArkiPro ? window.parent.ArkiPro : null; } catch (e) { return null; } })();
+  const enArki = h => ARKI ? h.replace(/OXEN( |%20)PRO/g, 'ArkiPro') : h;
   function mostrar(html, alPintar) {
+    html = enArki(html);
     capa.classList.remove('oculto');
     $('accCuerpo').innerHTML = html;
     if (alPintar) alPintar();
@@ -186,8 +190,9 @@
     const enArki = (() => { try { return !!(window.parent !== window && window.parent.ArkiPro && window.parent.ArkiPro.licNueva); } catch (e) { return false; } })();
     try { r = await A.rpc('verificar_licencia', Object.assign({ p_device: dispositivo(), p_nombre: nombreDispositivo() }, enArki ? { p_app: 'arkipro' } : {})); }
     catch (e) {
-      if (e.red) { if (licenciaGuardadaValida()) { ocultar(); pintarCuenta(); return; } return pantallaSinInternet(); }
-      if (e.sinSesion || e.status === 401) { try { localStorage.removeItem(K_LIC); } catch (x) {} return pasoCorreo(visible ? 'Tu sesión se cerró. Vuelve a entrar.' : ''); }
+      // ArkiPro ya comprobó el acceso (y guarda su propia comprobación 7 días): sin internet no se bloquea aquí
+      if (e.red) { if (licenciaGuardadaValida() || ARKI) { ocultar(); pintarCuenta(); return; } return pantallaSinInternet(); }
+      if (e.sinSesion || e.status === 401) { try { localStorage.removeItem(K_LIC); } catch (x) {} if (ARKI && ARKI.pedirEntrar) { ocultar(); return ARKI.pedirEntrar('Tu sesión se cerró. Vuelve a entrar.'); } return pasoCorreo(visible ? 'Tu sesión se cerró. Vuelve a entrar.' : ''); }
       if (licenciaGuardadaValida()) { ocultar(); pintarCuenta(); return; }
       return pantallaEstado({ estado: 'error', mensaje: A.traducir(e) });
     }
@@ -260,8 +265,9 @@
   window.OxenAcceso = { mostrar, ocultar, verCuenta, licencia: () => leer(K_LIC) };
 
   // ---------- Inicio ----------
-  if (!A.sesion()) pasoCorreo();
+  if (!A.sesion()) { if (ARKI && ARKI.pedirEntrar) ARKI.pedirEntrar(''); else pasoCorreo(); }
   else if (licenciaGuardadaValida()) { pintarCuenta(); comprobar(false); }
+  else if (ARKI) { pintarCuenta(); comprobar(true); }   // en ArkiPro no se muestra «Comprobando…» con otra marca
   else { mostrarCargando(); comprobar(true); }
 
   // al volver a la app, comprobar de nuevo cada 6 horas

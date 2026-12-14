@@ -1522,13 +1522,21 @@ const ICO = {
   pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   m3d: '<path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M12 12v9M12 12l8-4.5M12 12 4 7.5"/><path d="M16 2h5v5"/>',
   muro: '<path d="M3 8h18v8H3z"/><path d="M3 12h18M9 8v4M15 12v4"/>',
-  nota: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M10 10h4M12 8v4"/>'
+  nota: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><path d="M10 10h4M12 8v4"/>',
+  nueva: '<path d="M12 5v14M5 12h14"/>',
+  abrir: '<path d="M4 5h6l2 2h8v12H4z"/><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
 function barra(el){
   if (el) ST.tools = el; const t = ST.tools; if (!t || !ST.visible) return;
-  if (!ST.P) { t.innerHTML = ''; return; }
   const B = (id, nom, on, dis) => `<button class="tool${on ? ' on' : ''}" data-et="${id}" title="${nom}" aria-label="${nom}"${dis ? ' disabled' : ''}>${svg(id)}</button>`, sep = '<div class="sep"></div>';
+  // en la galería: accesos para empezar (la barra no queda vacía)
+  if (!ST.P) {
+    t.innerHTML = B('nueva', 'Nueva escalera') + B('abrir', 'Abrir copia .json');
+    t.querySelector('[data-et="nueva"]').onclick = () => asistente();
+    t.querySelector('[data-et="abrir"]').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => i.files[0] && importar(i.files[0]); i.click(); };
+    return;
+  }
   t.innerHTML = B('gal', 'Mis escaleras') + sep + B('planta', 'Solo planta', ST.vista === 'planta') + B('corte', 'Solo corte', ST.vista === 'corte') + B('d3', 'Solo 3D', ST.vista === 'd3') + B('todo', 'Planta, corte y 3D juntos', ST.vista === 'todo') + sep +
     B('des', 'Deshacer', false, !ST.hist.length) + B('reh', 'Rehacer', false, !ST.redo.length) + B('fit', 'Encajar los dibujos') + sep + B('muro', 'Dibujar un muro en la planta', !!ST.modoMuro && !ST.modoMuro.tipo) + B('nota', 'Nota con descripción y foto: toca un punto de la planta o el corte', ST.modoNota) + B('foto', 'Tomar foto') + B('pdf', 'Informe PDF, imagen o CAD') + (window.ArkiPro && window.ArkiPro.aModelo3D ? B('m3d', 'Pasar la escalera al Modelo 3D') : '');
   t.querySelectorAll('[data-et]').forEach(b => b.onclick = () => {

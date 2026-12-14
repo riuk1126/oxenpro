@@ -2944,7 +2944,7 @@
   $('gImportar').onclick = () => elegirArchivo(true);
   $('gCuenta').onclick = () => window.RaikiAcceso && RaikiAcceso.verCuenta();
   $('gAjustes').onclick = dlgAjustes;
-  for (const [id, ic] of [['bAtras', 'atras'], ['bDeshacer', 'deshacer'], ['bRehacer', 'rehacer'], ['bVistas', 'cubo'], ['bCortes', 'corte'], ['bRayos', 'rayos'], ['bExt', 'extension'], ['bMat', 'materiales'], ['bMenu', 'menu']]) $(id).innerHTML = icono(ic);
+  for (const [id, ic] of [['bAtras', 'atras'], ['bDeshacer', 'deshacer'], ['bRehacer', 'rehacer'], ['bVistas', 'vistas'], ['bCortes', 'corte'], ['bRayos', 'rayos'], ['bExt', 'extension'], ['bMat', 'materiales'], ['bMenu', 'menu']]) $(id).innerHTML = icono(ic);
 
   // ---------------- actualizaciones (app de Android) ----------------
   const N = () => ES_APP && Capacitor.Plugins && Capacitor.Plugins.RaikiNative;

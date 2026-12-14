@@ -247,6 +247,12 @@ body.zurdo .psol{right:auto;left:76px}
 .dlgm input{width:96px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);font:inherit;font-size:17px;font-weight:650;text-align:right}
 .dlgm input:focus{outline:2px solid var(--violet);border-color:transparent}
 .dlgm .chks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dlgm.elige{width:min(560px,100%)}
+.ebLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:min(56vh,460px);overflow:auto;margin-bottom:12px}
+.ebI{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:12px;background:var(--ui2);border:1px solid var(--line);text-align:left;color:var(--tx)}
+.ebI:active,.ebI:hover{border-color:var(--violet)}
+.ebI img,.ebI .ebSin{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--paper);margin-bottom:4px}
+.ebI b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ebI small{color:var(--tx3);font-size:11.5px}
 .dlgm label.chk{flex:1 1 auto;justify-content:flex-start;gap:8px;padding:8px 12px;border-radius:10px;background:var(--ui2);font-size:13.5px}
 .dlgm label.chk input{width:20px;height:20px;accent-color:var(--violet)}
 .dlgm .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
@@ -303,6 +309,7 @@ body.zurdo .psol{right:auto;left:76px}
       <div class="quien"><b>Cuenta RAIKI</b><span id="mCorreo"></span></div>
       <div class="et">Uso el lápiz con la mano</div>
       <div class="mano" id="mMano"><button data-mano="diestro">Derecha (diestro)</button><button data-mano="zurdo">Izquierda (zurdo)</button></div>
+      <button id="mCuenta">Mi cuenta y equipo</button>
       <button id="mNube">Mi nube (bocetos y modelos)</button>
       <button id="mRecargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg>Recargar este modo</button>
       <a href="https://wa.me/51927907173?text=Hola%2C%20necesito%20ayuda%20con%20ArkiPro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/></svg>Ayuda por WhatsApp</a>
@@ -421,7 +428,10 @@ const CSS_MOTOR = {
     #escenario{touch-action:none}
     #lateral #bDeshacer,#lateral #bRehacer{display:none!important}
     .ark-zurdo #lateral{right:auto!important;left:calc(8px + var(--sa-l,0px))!important}
-    #tutorial{display:none!important}`,
+    #tutorial{display:none!important}
+    #acceso .acc-marca{display:none!important}
+    #galeria{background:#1D2226!important;min-height:100%}
+    #btnAyuda,#btnCuenta{display:none!important}`,
   flexio: `.barra-sup,#herramientas{display:none!important}
     #herrNombre{left:12px!important}
     .gal-cab .marca,#gInv,.rinv{display:none!important}
@@ -434,7 +444,17 @@ const CSS_MOTOR = {
     #selBar{top:calc(112px + var(--sa-t,0px))!important}
     .ark-zurdo #biblio,.ark-zurdo .lateral,.ark-zurdo #vcb,.ark-zurdo #teclado{right:auto!important;left:calc(10px + var(--sa-l,0px))!important}
     .ark-zurdo #herrNombre{left:auto!important;right:12px!important}
-    .ark-zurdo .barra-inf{left:240px!important;right:12px!important}`
+    .ark-zurdo .barra-inf{left:240px!important;right:12px!important}
+    #acceso .acc-marca{display:none!important}
+    #galeria{background:#1D2226!important;color:#F4F6F2!important}
+    #galeria .gal-cab,#gImportar,#gNubeBtn,#gTutorial{display:none!important}
+    #galeria .gal-acciones{margin-top:4px!important}
+    #galeria .btn-osc{background:#6666FF!important;color:#fff!important}
+    #galeria .btn-cla,#galeria .tarjeta{background:#252B30!important;color:#F4F6F2!important;box-shadow:none!important;border:1px solid rgba(244,246,242,.09)}
+    #galeria .tarjeta small,#galeria .tarjeta .mas,#galeria .gal-vacia,#galeria .gal-pie{color:rgba(244,246,242,.62)!important}
+    #galeria .gal-sub{color:#F4F6F2!important}
+    #galeria .tarjeta .mini{background:linear-gradient(#F4F6F2,#E2E6E0)!important}
+    #galeria .ib{color:#F4F6F2!important}`
 };
 // Herramientas de Boceto: los botones reales del motor de dibujo, en el orden de ArkiPro
 const T_OXEN = [
@@ -457,6 +477,16 @@ const ICO_ESCALERA = '<svg viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"
 const ICO_SOL = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 document.querySelector('#vbar .vsol').innerHTML = ICO_SOL;
 const ICO_CAPAS = '<svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>';
+const ICO_NUBE = '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6A3.8 3.8 0 0 1 17.5 18z"/></svg>';
+const ICO_CUENTA = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+// en la galería de proyectos (sin nada abierto) la barra lleva los accesos para empezar
+function botonesGaleria(m){
+  const d = docDe(m); if (!d) return [];
+  const de = (id, nombre) => ({ id, nombre, el: d.getElementById(id), gal: true });
+  const nube = { id: 'x:nube', nombre: 'Mi nube', el: true, propio: true }, cuenta = { id: 'x:cuenta', nombre: 'Mi cuenta y equipo', el: true, propio: true };
+  if (m === 'oxen') return [de('btnNuevo', 'Nuevo boceto'), nube, 0, de('btnAyuda', 'Tutorial'), '*', cuenta];
+  return [de('gNuevo', 'Nuevo modelo'), de('gImportar', 'Importar SketchUp, AutoCAD u otro'), nube, 0, de('gTutorial', 'Tutorial'), de('gAjustes', 'Ajustes'), '*', cuenta];
+}
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
 const marcos = {}, observadores = [];
@@ -476,6 +506,8 @@ window.ArkiPro = {
   },
   nuevaEscalera: () => { ir('esc'); setTimeout(() => window.ArkiEsc && window.ArkiEsc.asistente && window.ArkiEsc.asistente(), 250); },
   aviso: t => aviso(t),
+  // un motor encontró la sesión cerrada: se entra de nuevo desde la pantalla de ArkiPro
+  pedirEntrar: msg => { if (!$('vApp').classList.contains('oculto') || !A.sesion()) { cerrarMotores(); verEntrar(msg); } },
   entregar: (b, n) => entregar(b, n),
   capacitor(){
     const C = window.Capacitor; if (!C) return undefined;
@@ -547,7 +579,7 @@ function pintarHerramientas(){
   if (modo === 'esc') { firma = 'esc'; if (window.ArkiEsc) window.ArkiEsc.barra(t); else t.innerHTML = ''; return; }
   const ed = enEditor(modo);
   // en la galería de proyectos la barra queda vacía; en el editor aparecen todas las herramientas
-  const vis = ed ? botonesDe(modo).filter(x => x === 0 || x === '*' || x.el) : [];
+  const vis = (ed ? botonesDe(modo) : botonesGaleria(modo)).filter(x => x === 0 || x === '*' || x.el);
   const f = modo + '|' + ed + '|' + vis.map(x => x && x.id || x).join(',');
   if (f === firma) return sincronizar();
   firma = f;
@@ -562,14 +594,21 @@ function pintarHerramientas(){
     else if (x.id === 'x:capas') b.innerHTML = ICO_CAPAS;
     else if (x.id === 'x:escalera') b.innerHTML = ICO_ESCALERA;
     else if (x.id === 'x:sol') b.innerHTML = ICO_SOL;
+    else if (x.id === 'x:nube') b.innerHTML = ICO_NUBE;
+    else if (x.id === 'x:cuenta') b.innerHTML = ICO_CUENTA;
+    else if (x.gal && modo === 'flexio') { const sv = x.el.querySelector('svg'); b.innerHTML = sv ? sv.outerHTML : x.el.innerHTML; }
     else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
     if (x.grupo) { b.classList.add('grupo'); b.dataset.cur = actualDe(x.grupo); }
     b.onclick = () => {
+      if (x.id === 'x:nube') return abrirNube(); if (x.id === 'x:cuenta') return abrirCuenta();
       if (x.id === 'x:importar') return importarBoceto(); if (x.id === 'x:capas') return alternarCapas(); if (x.id === 'x:escalera') return pedirEscalera(); if (x.id === 'x:sol') return alternarSol();
       if (x.grupo && b.classList.contains('on')) return abrirGrupo(b, x.grupo); // ya activo: elegir otra del grupo
-      const el = refrescar(x); if (el) { const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b); sincronizar(); }); }
+      const el = refrescar(x); if (!el) return;
+      // desde la galería se abre el editor: sus paneles no se pegan al botón
+      if (x.gal) { el.click(); return requestAnimationFrame(sincronizar); }
+      const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b); sincronizar(); });
     };
     if (x.grupo) { let lp = null; b.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = 'ya'; abrirGrupo(b, x.grupo); }, 450); }); b.addEventListener('pointerup', e => { if (lp === 'ya') { e.preventDefault(); b.dataset.saltar = '1'; } clearTimeout(lp); lp = null; }); b.addEventListener('click', e => { if (b.dataset.saltar) { e.stopImmediatePropagation(); delete b.dataset.saltar; } }, true); }
     t.appendChild(b);
@@ -672,6 +711,15 @@ $('fNotas').onclick = () => tocar('bNotas');
 /* ===================== DIESTRO O ZURDO ===================== */
 let mano = 'diestro'; try { mano = localStorage.getItem('arkipro-mano') || 'diestro'; } catch (e) {}
 // nube: cada boceto y modelo se respalda en tu cuenta RAIKI; aquí ves, subes o traes de otro equipo
+// «Mi cuenta» de siempre (plan, equipo, contraseña), ahora desde ArkiPro y sin la marca de cada motor
+function abrirCuenta(n){
+  $('menu').classList.add('oculto');
+  const m = modo === 'flexio' ? 'flexio' : 'oxen';
+  if (modo !== m) ir(m);
+  const w = winDe(m), Acc = w && (m === 'oxen' ? w.OxenAcceso : w.RaikiAcceso);
+  if (Acc && Acc.verCuenta) return Acc.verCuenta();
+  if ((n || 0) < 20) setTimeout(() => abrirCuenta((n || 0) + 1), 300); else aviso('No se pudo abrir tu cuenta; vuelve a intentarlo');
+}
 function abrirNube(){
   try {
     if (modo === 'flexio') { const r = R3(); if (r && r.nube) return r.nube(); }
@@ -715,8 +763,9 @@ const yaTraidos = new Set();
 async function importarBoceto(){
   const desdeAviso = modoBanner === 'actualizar' && !$('banImp').classList.contains('oculto');
   $('banImp').classList.add('oculto'); modoBanner = 'traer';
-  const wo = winDe('oxen');
-  if (!wo || !enEditor('oxen')) { aviso('Abre en Boceto una hoja de planta o levantamiento, y vuelve aquí'); return; }
+  let wo = winDe('oxen');
+  // sin un boceto abierto: se elige aquí mismo de la lista (ya no hace falta ir a Boceto y volver)
+  if (!wo || !enEditor('oxen')) { if (!await elegirBoceto()) return; wo = winDe('oxen'); }
   // con muros: se levantan en 3D a la altura que escribes; sin muros: se traen las líneas del plano
   let mu; try { mu = wo.eval('murosModelo()'); } catch (e) { mu = { error: 'x' }; }
   if (mu && !mu.error) {
@@ -735,6 +784,34 @@ async function importarBoceto(){
   yaTraidos.add(r.nombre || 'Boceto');
   const bytes = new TextEncoder().encode(r.txt);
   await wf.R3D.importarPlano({ name: (r.nombre || 'Boceto') + '.dxf', arrayBuffer: async () => bytes.buffer }, 'dxf');
+}
+// lista de hojas de Boceto que se pueden pasar al 3D (planta y levantamientos); abre la elegida sin salir del Modelo 3D
+async function elegirBoceto(){
+  if (!marcos.oxen) crearMotor('oxen');
+  let w = null;
+  for (let i = 0; i < 100; i++) { w = winDe('oxen'); try { if (w && typeof w.abrirDibujo === 'function' && w.eval('typeof dbTodos') === 'function') break; } catch (e) {} w = null; await new Promise(r => setTimeout(r, 150)); }
+  if (!w) { aviso('El Boceto todavía está cargando. Intenta otra vez.'); return false; }
+  let L = [];
+  try { L = (await w.eval('dbTodos()')).filter(r => ['levarq', 'levantamiento', 'planta'].includes(r.tipo)).sort((a, b) => (b.fecha || 0) - (a.fecha || 0)); } catch (e) {}
+  if (!L.length) { aviso('No tienes plantas ni levantamientos en Boceto. Crea uno en Boceto → Nuevo boceto → Levantamiento arquitectónico'); return false; }
+  const TIPO = { levarq: 'Levantamiento arquitectónico', levantamiento: 'Levantamiento', planta: 'Planta' };
+  const urls = [];
+  const velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = `<div class="dlgm elige" role="dialog" aria-labelledby="ebT"><h3 id="ebT">¿Qué boceto pasas al 3D?</h3>
+    <p>Plantas y levantamientos de tu Boceto. Los muros se levantan a la altura que escribas.</p>
+    <div class="ebLista">${L.map((r, i) => { let u = ''; try { if (r.thumb) { u = w.URL.createObjectURL(r.thumb); urls.push(u); } } catch (e) {} return `<button class="ebI" data-i="${i}">${u ? `<img src="${u}" alt="">` : '<span class="ebSin"></span>'}<b>${esc(r.nombre || 'Boceto')}</b><small>${TIPO[r.tipo] || ''} · ${new Date(r.fecha || Date.now()).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}</small></button>`; }).join('')}</div>
+    <div class="fila"><button class="btn" id="ebNo">Cancelar</button></div></div>`;
+  document.body.appendChild(velo);
+  const r = await new Promise(res => {
+    velo.querySelectorAll('.ebI').forEach(b => b.onclick = () => res(L[+b.dataset.i]));
+    $('ebNo').onclick = () => res(null);
+    velo.addEventListener('pointerdown', e => { if (e.target === velo) res(null); });
+  });
+  velo.remove(); urls.forEach(u => { try { w.URL.revokeObjectURL(u); } catch (e) {} });
+  if (!r) return false;
+  try { await w.abrirDibujo(r.id); } catch (e) { aviso('No se pudo abrir ese boceto'); return false; }
+  for (let i = 0; i < 40 && !enEditor('oxen'); i++) await new Promise(ok => setTimeout(ok, 100));
+  return enEditor('oxen');
 }
 // alturas escritas a mano (se recuerdan para la próxima vez)
 function pedirAlturas(mu, previas){
@@ -1391,7 +1468,7 @@ $('mSalir').onclick = async () => {
 };
 addEventListener('storage', e => { if (e.key === 'raiki-sesion' && !e.newValue && !$('vApp').classList.contains('oculto')) { cerrarMotores(); verEntrar('Tu sesión se cerró. Vuelve a entrar.'); } });
 const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nube').querySelector('span').textContent = navigator.onLine ? 'Guardado y en la nube' : 'Sin internet: se sube al volver'; };
-$('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
+$('mCuenta').onclick = () => abrirCuenta(); $('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
 addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
 
