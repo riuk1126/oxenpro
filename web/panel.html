@@ -46,7 +46,7 @@ h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.15}
 .ap{width:26px;height:26px;border-radius:7px;overflow:hidden;display:inline-grid;place-items:center;flex-shrink:0}
 .ap svg{width:100%;height:100%;display:block}
 .ap-k{background:#000;color:#fff;font-weight:800;font-size:12px}
-.ap-a{background:linear-gradient(135deg,#6666ff,#8ACF00);color:#fff;font-weight:800;font-size:13px}
+.ap-a{background:#162EEA}
 .ap.off{opacity:.18;filter:grayscale(1)}
 .apps{display:inline-flex;gap:4px}
 
@@ -190,6 +190,27 @@ button.kpi:hover{border-color:var(--ink)}
 .ea.on{border-color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--ink)}
 .ea.on::after{content:"";position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D2226' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
 .ea.fijo{cursor:default}
+.ea small.retira{color:var(--amber);font-weight:700}
+/* aviso de migración a ArkiPro */
+.migra{display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px solid var(--line);border-left:5px solid #162EEA;border-radius:var(--r);padding:14px 16px;margin-bottom:18px}
+.migra .ap{width:40px;height:40px;border-radius:10px}
+.migra div{flex:1;min-width:0}.migra b{display:block;font-size:15px}.migra small{color:var(--ink2);font-size:13px}
+.migra .btns{display:flex;gap:8px;flex:none;flex-wrap:wrap}
+@media (max-width:760px){.migra{flex-wrap:wrap}.migra .btns{width:100%}}
+.mg-l{display:flex;flex-direction:column;gap:8px}
+.mg-l>div{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px}
+.mg-l>div>div{flex:1;min-width:0}.mg-l b{display:block;font-size:14px}.mg-l small{color:var(--ink2);font-size:12.5px}
+.mg-l .hecho{color:var(--green-d);font-weight:700;font-size:12.5px}
+/* ingresos por mes */
+.meses{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;align-items:end;height:170px;padding-top:8px}
+.meses>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;cursor:pointer}
+.meses .col{width:100%;max-width:46px;border-radius:7px 7px 3px 3px;background:var(--grey-l);position:relative;min-height:4px;transition:background-color .15s}
+.meses>div:hover .col{background:var(--line2)}
+.meses>div.on .col{background:var(--ink)}
+.meses .col em{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink2)}
+.meses small{font-size:11.5px;color:var(--ink2);text-transform:capitalize}
+.meses>div.on small{color:var(--ink);font-weight:700}
+.vieja{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:700;color:var(--red);background:var(--red-l);border-radius:999px;padding:1px 6px}
 .ea.fijo::before{content:"Ya lo tiene";position:absolute;bottom:10px;right:10px;font-size:10.5px;font-weight:700;color:var(--green-d)}
 .atajo{margin-top:8px;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--ink2)}
 .atajo:hover{color:var(--ink)}
@@ -262,6 +283,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     <g id="flexio-logo"><rect width="512" height="512" rx="112" fill="#ffffff"/><g transform="translate(256 256) scale(0.215) translate(-770 -838)"><path fill="#6666FF" fill-rule="evenodd" d="M681.77 1620.62c38.31,0.45 580.69,-334.37 642.59,-371.7 49,-29.55 122.62,-65.78 151.86,-101.4 44.56,-54.28 62.1,-100.39 61.86,-192.44 -0.22,-86.46 9.83,-449.47 -11.35,-499.67 4.03,116.9 -37.59,191.8 -131.17,244.27 -72.63,40.72 -600.17,341.83 -634.44,367.89 -92.83,70.6 -80.09,187.84 -79.8,298.71 0.22,84.38 -1.56,170.17 0.44,254.35zm-370.92 -1337.41c13.88,5.96 67.37,9.66 94.34,19.46 120.32,43.75 554.34,350.18 680.66,365.22 109.44,13.03 222.95,-73.74 333.28,-131.93 37.11,-19.57 107.97,-78.28 80.48,-145.59 -21.15,-51.8 -77.59,-77.47 -125.69,-105.44l-364.96 -215.09c-79.93,-45.9 -150.6,-100.3 -259.4,-49.27 -26.44,13.97 -430.02,250.84 -438.71,262.630zm202.29 1190.86c2.89,-116.89 -20.17,-425.59 27.9,-512.86 60.24,-109.37 261.71,-174.32 317.42,-226.42 -22.78,-19.22 -352.93,-206.14 -409.64,-240.67 -80.45,-48.99 -235.71,-157.68 -335.26,-22.790 -24.95,33.8 -34.97,79.08 -34.72,131.3 0.52,107.61 0.42,215.46 0.19,323.08 -0.26,119.57 -15.35,195.99 51.69,275.57 27.23,32.32 145.52,111.44 187.4,139.44 32.4,21.66 176.27,127.15 195.01,133.36z"/></g></g></defs></svg>
 
 <!-- ============ ACCESO ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="arkipro-logo" viewBox="-68253.61 8281.34 45710.44 45710.44"><path fill="#162EEA" d="M-64393.25 53991.78l37989.73 0c2123.2,0 3860.35,-1737.15 3860.35,-3860.35l0 -37989.73c0,-2123.2 -1737.15,-3860.36 -3860.35,-3860.36l-37989.73 0c-2123.2,0 -3860.36,1737.16 -3860.36,3860.36l0 37989.73c0,2123.2 1737.16,3860.35 3860.36,3860.35z"/><g fill="#fff" fill-rule="evenodd"><path d="M-52738.06 36006.35c0,-282.93 3335.19,-9200.73 3726.45,-10314.1 91.36,-270.97 581.67,-1769.43 781.87,-1934.52 424.08,-349.72 802.11,-56.85 1428.19,209.05 935.7,397.41 1002.04,1549.34 1393.61,2945.55 223.19,795.81 3747.1,13299.29 3747.1,13503.74 0,326.32 -268.88,599.73 -705.56,599.73 -163.29,0 -8269.21,-3462.93 -9485.2,-3955.64 -439.38,-178.03 -886.46,-557.61 -886.46,-1053.81zm-1199.45 -211.66c0,736.42 212.49,1424.59 735.550,1839.72 782.87,621.33 2056.81,1050.78 3079.85,1470.99 2319.88,952.88 4883.44,2040.6 7201.01,3029.54 1071.63,463.5 1626.71,134.82 2500.35,-514.05 596.92,-425.31 2963.37,-1892.69 3274.4,-2370.05 515.86,-791.71 224.08,-1535.14 -6.59,-2354.89 -1276.13,-4555 -2545.41,-9253.14 -3850.14,-13753.48 -230.07,-793.58 -351.61,-1637.09 -1001.95,-2208.33 -421.91,-370.59 -1602.19,-901.7 -2215.35,-995.85 -698.7,-107.28 -1141.77,308.74 -1666.76,658.7l-2396 1625.67c-973.03,730.78 -926.24,429.62 -1416.58,1793.7 -762.23,2098.53 -1616.86,4332.62 -2355.070,6429.1 -142.84,405.63 -1882.72,4929.45 -1882.72,5349.23z"/><path d="M-49316.12 34136.63c192.53,0 338.11,-88.11 424.87,-245.41l1656.52 -3211.81 1706.35 4784.76c293.07,839.34 1130.61,426.95 914.41,-208.39l-1972.12 -5542.51c-301.8,-859.26 -718.7,-963.32 -1118.58,-209.36 -443.3,835.810 -1525.22,3134.38 -1887,3722.17 -386.78,628.42 26.18,910.55 275.55,910.55z"/></g></symbol></defs></svg>
 <div id="vLogin" class="login oculto">
   <div class="login-c">
     <svg class="logo" viewBox="0 0 4359.77 1160.77" role="img" aria-label="RAIKI"><use href="#raiki-logo"/></svg>
@@ -312,6 +334,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
         </div>
       </div>
       <div class="kpis" id="kpis"></div>
+      <div id="migra"></div>
       <div class="tools">
         <label class="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="in" id="buscar" placeholder="Buscar por nombre, correo o teléfono  ( / )"></label>
         <select class="sel" id="fApp" aria-label="Filtrar por app"><option value="todas">Todas las apps</option><option value="arkipro">Con ArkiPro</option><option value="oxen">Con OXEN PRO</option><option value="flexio">Con Flexio</option><option value="kivo">Con Kivo</option><option value="todo">Combo 3 en 1</option></select>
@@ -388,11 +411,17 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   const DESCARGA_PANEL = 'https://github.com/riuk1126/oxenpro/releases/download/panel-v2.0.0/Panel-RAIKI-Setup.exe';
   const APK = 'https://github.com/riuk1126/oxenpro/releases/latest/download/OXEN-PRO.apk';
   const FLEXIO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/flexio-v1.0.0/Flexio.apk';
-  const ARKIPRO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.1.0/ArkiPro.apk';
+  const ARKIPRO_APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.2.0/ArkiPro.apk';
   const KIVO = { win: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo-Setup.exe', apk: 'https://github.com/riuk1126/kivo/releases/latest/download/Kivo.apk', web: 'https://riuk1126.github.io/kivo/' };
 
   // ---------- Productos: lo que vende RAIKI ----------
   const APPS = ['arkipro', 'oxen', 'flexio', 'kivo'];
+  const VB_ARKI = '-68253.61 8281.34 45710.44 45710.44';
+  // OXEN PRO y Flexio dejan de funcionar este día (todo pasa a ArkiPro); el mismo de aviso-arkipro.js
+  const FIN_OXEN = new Date('2027-03-11T23:59:59-05:00');
+  const RETIRADAS = ['oxen', 'flexio'];
+  // clientes con plan vigente que usan OXEN PRO o Flexio pero aún no tienen ArkiPro
+  const sinArki = l => l.activo && dias(l.vence) >= 0 && appsDe(l).some(a => RETIRADAS.includes(a)) && !appsDe(l).includes('arkipro');
   const NOM = { arkipro: 'ArkiPro', oxen: 'OXEN PRO', flexio: 'Flexio', kivo: 'Kivo' };
   const DESC = { arkipro: 'Boceto + 3D + láminas', oxen: 'Bocetos en tablet', flexio: 'Modelado 3D', kivo: 'Pendientes' };
   const APPS_DE = { arkipro: ['arkipro'], oxen: ['oxen'], kivo: ['kivo'], flexio: ['flexio'], combo: ['oxen', 'kivo'], oxen_flexio: ['oxen', 'flexio'], kivo_flexio: ['kivo', 'flexio'], todo: ['oxen', 'kivo', 'flexio'] };
@@ -468,7 +497,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   function marca(app, on = true) {
     const cls = 'ap' + (on ? '' : ' off');
     if (app === 'kivo') return `<span class="${cls} ap-k" title="Kivo">K.</span>`;
-    if (app === 'arkipro') return `<span class="${cls} ap-a" title="ArkiPro">A</span>`;
+    if (app === 'arkipro') return `<span class="${cls} ap-a" title="ArkiPro"><svg viewBox="0 0 100 100"><use href="#arkipro-logo" width="100" height="100"/></svg></span>`;
     if (app === 'oxen') return `<span class="${cls}" title="OXEN PRO"><svg viewBox="0 0 4541.92 4541.92"><use href="#oxen-logo"/></svg></span>`;
     return `<span class="${cls}" title="Flexio"><svg viewBox="0 0 512 512"><use href="#flexio-logo"/></svg></span>`;
   }
@@ -597,7 +626,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     $('kpis').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { filtro = filtro === b.dataset.k ? 'todos' : b.dataset.k; pintar(); });
     $('kpis').querySelector('[data-ir]').onclick = () => ir('pagos');
 
-    const F = [['todos', 'Todos', LIC.length], ['activos', 'Activos', cuenta('ok') + cuenta('pronto')], ['pronto', 'Por vencer', cuenta('pronto')], ['prueba', 'En prueba', cuenta('prueba')], ['venc', 'Vencidos', cuenta('venc')], ['bloq', 'Bloqueados', cuenta('bloq')]];
+    pintarMigra();
+    const F = [['todos', 'Todos', LIC.length], ['activos', 'Activos', cuenta('ok') + cuenta('pronto')], ['pronto', 'Por vencer', cuenta('pronto')], ['prueba', 'En prueba', cuenta('prueba')], ['venc', 'Vencidos', cuenta('venc')], ['bloq', 'Bloqueados', cuenta('bloq')]].concat(LIC.some(sinArki) || filtro === 'sinarki' ? [['sinarki', 'Sin ArkiPro', LIC.filter(sinArki).length]] : []);
     $('seg').innerHTML = F.map(([k, t, n]) => `<button class="${filtro === k ? 'on' : ''}" data-f="${k}">${t} <span class="num" style="opacity:.6">${n}</span></button>`).join('');
     $('seg').querySelectorAll('button').forEach(b => b.onclick = () => { filtro = b.dataset.f; pintar(); });
 
@@ -605,7 +635,8 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     const vis = LIC.filter((l, i) => {
       const k = est[i].k;
       if (filtro === 'activos' && !(k === 'ok' || k === 'pronto')) return false;
-      if (!['todos', 'activos'].includes(filtro) && k !== filtro) return false;
+      if (filtro === 'sinarki') { if (!sinArki(l)) return false; }
+      else if (!['todos', 'activos'].includes(filtro) && k !== filtro) return false;
       if (fa === 'todo' && (l.producto || 'oxen') !== 'todo') return false;
       if (APPS.includes(fa) && !appsDe(l).includes(fa)) return false;
       return !txt || [l.email, l.nombre, l.telefono, l.notas].some(x => (x || '').toLowerCase().includes(txt));
@@ -633,6 +664,49 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
       r ? venta(l) : ficha(l);
     });
   }
+  // ---------- Paso a ArkiPro (OXEN PRO y Flexio se retiran) ----------
+  const msgMigra = l => `Hola${l.nombre ? ' ' + l.nombre.split(' ')[0] : ''}, te activé ArkiPro sin costo: es la nueva app de RAIKI que junta OXEN PRO (boceto) y Flexio (modelo 3D), con láminas y levantamiento de escaleras. ` +
+    `OXEN PRO y Flexio dejan de funcionar el ${fecha(FIN_OXEN)}.\n\n1) Descarga ArkiPro (tablet Android): ${ARKIPRO_APK}\n2) Entra con tu misma cuenta RAIKI (${l.email}).\n\nTus bocetos y modelos en la nube te aparecen ahí. Tu plan sigue igual${sinVenc(l.vence) ? '' : ', hasta el ' + fecha(l.vence)}.`;
+  function pintarMigra() {
+    const pend = LIC.filter(sinArki), d = Math.ceil((FIN_OXEN - Date.now()) / 864e5);
+    if (!pend.length || d < -30) { $('migra').innerHTML = ''; return; }
+    $('migra').innerHTML = `<div class="migra">${marca('arkipro')}<div><b>${pend.length} cliente${pend.length === 1 ? '' : 's'} todavía usa${pend.length === 1 ? '' : 'n'} OXEN PRO o Flexio sin ArkiPro</b>
+      <small>${d > 0 ? `Esas apps dejan de funcionar el ${fecha(FIN_OXEN)} (quedan ${d} días).` : 'OXEN PRO y Flexio ya no funcionan.'} Actívales ArkiPro sin costo, con el mismo plan y la misma fecha.</small></div>
+      <div class="btns"><button class="btn btn-l btn-s" id="mgVer">Ver quiénes</button><button class="btn btn-p btn-s" id="mgTodos">Pasar a ArkiPro</button></div></div>`;
+    $('mgVer').onclick = () => { filtro = 'sinarki'; pintar(); };
+    $('mgTodos').onclick = () => migrar(pend);
+  }
+  function migrar(pend) {
+    const hechos = new Set();
+    const fila = l => `<div data-m="${esc(l.email)}"><div><b>${esc(l.nombre || l.email)}</b><small>${esc(nomProd(l.producto).replace(/ \(.*\)/, ''))} · ${esc(textoVence(l).a)}</small><div style="margin-top:6px">${marcas(appsDe(l))}</div></div>
+      <span class="hecho oculto">✓ ArkiPro activo</span>${l.telefono ? `<a class="btn btn-l btn-s oculto" data-wa target="_blank" rel="noopener" href="${esc(whats(l.telefono, msgMigra(l)))}">WhatsApp</a>` : `<button class="btn btn-l btn-s oculto" data-cp>Copiar mensaje</button>`}</div>`;
+    abrir({ titulo: '<h2>Pasar a ArkiPro</h2>', sub: 'Se les agrega ArkiPro a su plan, sin costo y con la misma fecha. Siguen teniendo OXEN PRO y Flexio hasta que se retiren.',
+      cuerpo: `<div class="mg-l" id="mgL">${pend.map(fila).join('')}</div><p class="nota" style="margin-top:12px">Después mándale a cada uno su mensaje: lleva el enlace de descarga de ArkiPro y le explica que entra con la misma cuenta.</p><div class="err" id="mgErr"></div>`,
+      pie: `<button class="btn btn-l" id="mgNo">Cerrar</button><button class="btn btn-p" id="mgSi">Activar ArkiPro a ${pend.length}</button>` }, () => {
+      $('mgNo').onclick = cerrar;
+      $('mgL').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copiar(msgMigra(pend.find(l => l.email === b.closest('[data-m]').dataset.m)), 'Mensaje copiado'));
+      $('mgSi').onclick = async () => {
+        $('mgSi').disabled = true; let mal = 0;
+        for (const l of pend) {
+          if (hechos.has(l.email)) continue;
+          const set = new Set(appsDe(l)); set.add('arkipro');
+          try {
+            const cambio = { producto: productoDe(set), actualizado: new Date().toISOString() };
+            if (set.size >= APPS.length) cambio.max_dispositivos = 0;
+            await A.tabla('licencias?email=eq.' + q(l.email), 'PATCH', cambio);
+            hechos.add(l.email);
+            const f = $('mgL').querySelector(`[data-m="${CSS.escape(l.email)}"]`);
+            f.querySelector('.hecho').classList.remove('oculto'); const w = f.querySelector('[data-wa],[data-cp]'); if (w) w.classList.remove('oculto');
+            f.querySelector('.apps').outerHTML = marcas([...set]);
+          } catch (e) { mal++; $('mgErr').textContent = 'No se pudo con ' + l.email + ': ' + A.traducir(e); }
+        }
+        $('mgSi').textContent = mal ? 'Reintentar los que faltan' : 'Listo'; $('mgSi').disabled = false;
+        if (!mal) $('mgSi').onclick = cerrar;
+        alCerrar = () => cargar();
+        avisar(hechos.size + ' cliente' + (hechos.size === 1 ? '' : 's') + ' con ArkiPro');
+      };
+    });
+  }
   $('buscar').oninput = pintar;
   $('fApp').onchange = pintar;
   $('bNuevo').onclick = () => venta(null);
@@ -654,13 +728,13 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
   function venta(l, prueba) {
     const nuevo = !l;
     const fijas = new Set(nuevo ? [] : appsDe(l));
-    const sel = new Set(nuevo ? ['oxen', 'flexio', 'kivo'] : appsDe(l));
+    const sel = new Set(nuevo ? ['arkipro'] : appsDe(l));
     let plan = prueba ? PLANES[0] : PLANES[1], metodo = 'Yape', montoTocado = false;
     const titulo = `<h2>${prueba ? 'Prueba gratis de 7 días' : nuevo ? 'Nuevo cliente' : esPrueba(l) ? 'Activar plan' : 'Renovar'}</h2>`;
     const sub = nuevo ? (prueba ? 'Sin pago. Cuando te pague, búscalo y toca «Activar».' : 'Registra a quien te pagó. Su correo será su cuenta RAIKI.') : esc(l.nombre ? l.nombre + ' · ' + l.email : l.email);
     const cuerpo = `
       <div class="paso"><div class="lab">¿Qué apps ${nuevo ? 'compró' : 'renueva'}?</div>
-        <div class="elige-apps" id="vApps">${APPS.map(a => `<button class="ea${sel.has(a) ? ' on' : ''}${fijas.has(a) ? ' fijo' : ''}" data-a="${a}">${marca(a)}<div><b>${NOM[a]}</b><br><small>${DESC[a]}</small></div></button>`).join('')}</div>
+        <div class="elige-apps" id="vApps">${APPS.map(a => `<button class="ea${sel.has(a) ? ' on' : ''}${fijas.has(a) ? ' fijo' : ''}" data-a="${a}">${marca(a)}<div><b>${NOM[a]}</b><br><small>${DESC[a]}</small>${RETIRADAS.includes(a) ? `<br><small class="retira">Se retira el ${fecha(FIN_OXEN)}</small>` : ''}</div></button>`).join('')}</div>
         <button class="atajo" id="vTodas">Todas las apps (sin límite de equipos)</button>
       </div>
       ${nuevo ? `<div class="paso"><div class="lab">Cliente</div><div class="campos">
@@ -885,16 +959,22 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
     const agrupar = f => { const o = {}; for (const p of cob) { const k = f(p); o[k] = (o[k] || 0) + Number(p.monto); } return Object.entries(o).sort((a, b) => b[1] - a[1]); };
     const barras = (t, filas) => { const max = Math.max(1, ...filas.map(x => x[1])); return `<div class="caja"><h3>${t}</h3><div class="barras">${filas.map(([k, v]) => `<div><span>${esc(k)}</span><div class="b"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div><b class="num">${soles(v)}</b></div>`).join('')}</div></div>`; };
     const porProd = agrupar(p => nomProd(p.producto || 'oxen').replace(/ \(.*\)/, '')), porMet = agrupar(p => p.metodo || 'Otro');
+    const ult12 = []; { const d = new Date(mesPagos + '-01T12:00:00'); d.setMonth(d.getMonth() - 11); for (let i = 0; i < 12; i++) { ult12.push(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() + 1); } }
+    const porMes = ult12.map(m => [m, PAGOS.filter(p => p.creado.startsWith(m)).reduce((s, p) => s + Number(p.monto || 0), 0)]);
+    const maxMes = Math.max(1, ...porMes.map(x => x[1]));
+    const graf = `<div class="caja" style="margin-bottom:12px"><h3>Ingresos de los últimos 12 meses</h3><div class="meses">${porMes.map(([m, v]) => `<div class="${m === mesPagos ? 'on' : ''}" data-mes="${m}" title="${esc(nomMes(m))}: ${soles(v)}"><div class="col" style="height:${Math.max(3, v / maxMes * 100)}%">${v ? `<em>${Math.round(v)}</em>` : ''}</div><small>${new Date(m + '-01T12:00:00').toLocaleDateString('es-PE', { month: 'short' }).replace('.', '')}</small></div>`).join('')}</div></div>`;
     $('pgCuerpo').innerHTML = `<div class="kpis">
         <div class="kpi"><span>Cobrado en ${nomMes(mesPagos)}</span><b class="num">${soles(total)}</b></div>
         <div class="kpi"><span>Pagos</span><b class="num">${cob.length}</b></div>
         <div class="kpi"><span>Pruebas gratis</span><b class="num">${del.length - cob.length}</b></div>
         <div class="kpi"><span>Total del año ${mesPagos.slice(0, 4)}</span><b class="num">${soles(anual)}</b></div></div>
+      ${graf}
       ${cob.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px">${barras('Por producto', porProd)}${barras('Por método', porMet)}</div>` : ''}
       <div class="caja"><h3>Movimientos</h3><div class="lineas">${del.length ? del.map(p => `<div><div><b>${esc(nombreDe(p.email))}</b> · ${esc(nomProd(p.producto || 'oxen').replace(/ \(.*\)/, ''))} · ${esc(p.plan || 'Tiempo')}${p.metodo ? ' · ' + esc(p.metodo) : ''}<small>${fechaHora(p.creado)} · hasta ${fecha(p.hasta)}${p.nota ? ' · ' + esc(p.nota) : ''}</small></div><b class="num">${Number(p.monto) > 0 ? soles(p.monto) : 'Gratis'}</b></div>`).join('')
         : '<div><small>No hay pagos en este mes.</small></div>'}</div></div>`;
   }
   $('pgMes').onchange = () => { mesPagos = $('pgMes').value; pintarPagos(); };
+  $('pgCuerpo').addEventListener('click', e => { const c = e.target.closest('[data-mes]'); if (c) { mesPagos = c.dataset.mes; pintarPagos(); } });
   $('pgCsv').onclick = () => {
     const c = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const filas = [['Fecha', 'Cliente', 'Correo', 'Producto', 'Plan', 'Método', 'Monto (S/)', 'Desde', 'Hasta', 'Nota']].concat(PAGOS.map(p => [p.creado.slice(0, 10), nombreDe(p.email), p.email, nomProd(p.producto || 'oxen'), p.plan, p.metodo, p.monto, (p.desde || '').slice(0, 10), (p.hasta || '').slice(0, 10), p.nota]));
@@ -996,7 +1076,7 @@ textarea.in{resize:vertical;min-height:150px;line-height:1.45;font-size:14px}
         return `<div class="eq"><div class="quien"><span class="eq-ico">${x.e.ico}</span><div style="min-width:0"><b>${esc(x.e.modelo)}</b><small>${esc(x.e.tipo)}${x.e.codigo ? ' · ' + esc(x.e.codigo) : ''}</small></div></div>
           <div style="min-width:0"><b>${esc(x.cliente || x.email)}</b>${x.cliente ? `<small style="display:block">${esc(x.email)}</small>` : ''}${l ? '' : '<small style="display:block" class="nota">sin licencia</small>'}</div>
           <div class="eq-apps">${x.apps.map(a => { const ok = l && l.activo && new Date(l.vence) >= new Date() && (appsDe(l).includes(a.app) || (a.app === 'arkipro' && appsDe(l).includes('oxen')) || a.app === 'kivo');
-            return `<span class="eq-app" title="${ok ? 'Activo' : 'Sin activar'} · instalado ${fechaHora(a.primera)}">${marca(a.app, ok)}${esc(NOM[a.app] || a.app)}${verOk(a.version) ? ' <small>' + esc(verOk(a.version)) + '</small>' : ''}</span>`; }).join('')}</div>
+            return `<span class="eq-app" title="${ok ? 'Activo' : 'Sin activar'} · instalado ${fechaHora(a.primera)}">${marca(a.app, ok)}${esc(NOM[a.app] || a.app)}${verOk(a.version) ? ' <small>' + esc(verOk(a.version)) + '</small>' : ''}${a.app === 'arkipro' && /app 0\.1\./.test(a.version || '') ? '<span class="vieja" title="Al abrir ArkiPro se le pedirá actualizar">app vieja</span>' : ''}</span>`; }).join('')}</div>
           <div><small>${fechaHora(x.ultima)}</small>${!l || l.producto !== TODAS ? `<button class="btn btn-l btn-s" data-todas="${esc(x.email)}" style="margin-top:6px">Activar todo</button>` : ''}</div></div>`; }).join('') || '<div class="vacio">Nadie coincide.</div>'}</div>
       <p class="nota">En gris: la app está instalada pero esa cuenta no la tiene activa. «Activar todo» le da las cuatro apps sin límite de equipos.</p>`;
     $('eqCuerpo').querySelectorAll('[data-todas]').forEach(b => b.onclick = () => activarTodas(b.dataset.todas));

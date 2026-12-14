@@ -439,7 +439,7 @@ setTimeout(function(){i.classList.add('fuera')},1750);setTimeout(function(){i.re
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.10';
+const VER = '0.11';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -1519,7 +1519,9 @@ function registrarArkiPro(){
   const ua = navigator.userAgent, mm = ua.match(/Android [\d.]+;\s*([^;)]+)/);
   const nombre = mm && mm[1] && !/^(K|wv)$/.test(mm[1].trim()) ? 'Android · ' + mm[1].replace(/Build.*/, '').trim() : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows (navegador)' : /Mac/.test(ua) ? 'Mac (navegador)' : 'Navegador';
   const plat = /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) ? 'linux' : 'web';
-  A.rpc('registrar_app', { p_app: 'arkipro', p_device: id, p_plataforma: plat, p_version: VER, p_nombre: nombre }).catch(() => {});
+  // con la versión de la app instalada (APK), para ver en el panel quién tiene la app vieja
+  const C = window.Capacitor, info = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.App ? C.Plugins.App.getInfo().catch(() => null) : Promise.resolve(null);
+  info.then(i => A.rpc('registrar_app', { p_app: 'arkipro', p_device: id, p_plataforma: plat, p_version: VER + (i && i.version ? ' (app ' + i.version + ')' : ''), p_nombre: nombre })).catch(() => {});
 }
 function cerrarMotores(){ observadores.splice(0).forEach(o => o.disconnect()); Object.keys(marcos).forEach(k => { marcos[k].remove(); delete marcos[k]; }); firma = ''; }
 $('bYo').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('oculto'); };
