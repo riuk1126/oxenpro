@@ -6,7 +6,7 @@
   const FIN = new Date('2027-03-11T23:59:59-05:00');
   const APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.1.0/ArkiPro.apk';
   const WEB = 'https://riuk1126.github.io/oxenpro/arkipro/';
-  const ICONO = 'https://riuk1126.github.io/oxenpro/arkipro/icono-192.png';
+  const ICONO = 'https://riuk1126.github.io/oxenpro/arkipro/icono-192.png?v=2';
   try { if (window.top !== window) return; } catch (e) { return; }   // dentro de ArkiPro
   const ES_FLEXIO = /\/flexio(\/|$)/.test(location.pathname) || !!window.R3D_VERSION;
   const APP = ES_FLEXIO ? 'Flexio' : 'OXEN PRO';
