@@ -274,9 +274,32 @@ body.zurdo .psol{right:auto;left:76px}
 .escl .bt{display:flex;gap:6px;flex-wrap:wrap}.escl .bt button{flex:1 1 84px;height:38px;border-radius:9px;background:var(--ui3);font-weight:700;font-size:13px}.escl .bt button:active{background:var(--azul);color:#fff}
 @media (max-width:640px){.modo span{display:none}.marca b{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== animación de entrada ===== */
+#intro{position:fixed;inset:0;z-index:250;background:#1D2226;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .45s ease,transform .45s ease}
+#intro.fuera{opacity:0;transform:scale(1.05);pointer-events:none}
+#intro svg{width:min(30vmin,190px);height:auto;overflow:visible}
+#intro .inBg,#intro .inA{transform-box:fill-box;transform-origin:center}
+#intro .inBg{animation:inBg .75s .2s cubic-bezier(.2,1.2,.35,1) both}
+#intro .inA{animation:inA .9s .2s cubic-bezier(.3,1.3,.4,1) both}
+#intro .inBr{animation:inBr .8s .85s ease-in-out both}
+#intro .inNom{font:800 34px/1 "Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.03em;color:#F4F6F2;animation:inNom .55s .75s cubic-bezier(.2,.9,.3,1) both}
+#intro .inNom span{color:#7B88FF}
+@keyframes inBg{from{transform:scale(0) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes inA{0%{transform:scale(1.45)}35%{transform:scale(1.45)}100%{transform:none}}
+@keyframes inBr{from{transform:translateX(0)}to{transform:translateX(86850px)}}
+@keyframes inNom{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body data-m="oxen">
+<!-- animación de entrada: la A blanca (igual que la pantalla de carga de Android), el cuadro azul aparece detrás y sale el nombre -->
+<div id="intro"><svg viewBox="-68253.61 8281.34 45710.44 45710.44" aria-hidden="true"><defs><clipPath id="inClip"><path d="M-64393.25 53991.78l37989.73 0c2123.2,0 3860.35,-1737.15 3860.35,-3860.35l0 -37989.73c0,-2123.2 -1737.15,-3860.36 -3860.35,-3860.36l-37989.73 0c-2123.2,0 -3860.36,1737.16 -3860.36,3860.36l0 37989.73c0,2123.2 1737.16,3860.35 3860.36,3860.35z"/></clipPath><linearGradient id="inBrillo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path class="inBg" fill="#162EEA" d="M-64393.25 53991.78l37989.73 0c2123.2,0 3860.35,-1737.15 3860.35,-3860.35l0 -37989.73c0,-2123.2 -1737.15,-3860.36 -3860.35,-3860.36l-37989.73 0c-2123.2,0 -3860.36,1737.16 -3860.36,3860.36l0 37989.73c0,2123.2 1737.16,3860.35 3860.36,3860.35z"/>
+<g clip-path="url(#inClip)"><g transform="skewX(-18)"><rect class="inBr" x="-95679.874" y="-860.7480000000014" width="20569.698" height="63994.616" fill="url(#inBrillo)"/></g></g>
+<g class="inA" fill="#fff" fill-rule="evenodd"><path d="M-52738.06 36006.35c0,-282.93 3335.19,-9200.73 3726.45,-10314.1 91.36,-270.97 581.67,-1769.43 781.87,-1934.52 424.08,-349.72 802.11,-56.85 1428.19,209.05 935.7,397.41 1002.04,1549.34 1393.61,2945.55 223.19,795.81 3747.1,13299.29 3747.1,13503.74 0,326.32 -268.88,599.73 -705.56,599.73 -163.29,0 -8269.21,-3462.93 -9485.2,-3955.64 -439.38,-178.03 -886.46,-557.61 -886.46,-1053.81zm-1199.45 -211.66c0,736.42 212.49,1424.59 735.550,1839.72 782.87,621.33 2056.81,1050.78 3079.85,1470.99 2319.88,952.88 4883.44,2040.6 7201.01,3029.54 1071.63,463.5 1626.71,134.82 2500.35,-514.05 596.92,-425.31 2963.37,-1892.69 3274.4,-2370.05 515.86,-791.71 224.08,-1535.14 -6.59,-2354.89 -1276.13,-4555 -2545.41,-9253.14 -3850.14,-13753.48 -230.07,-793.58 -351.61,-1637.09 -1001.95,-2208.33 -421.91,-370.59 -1602.19,-901.7 -2215.35,-995.85 -698.7,-107.28 -1141.77,308.74 -1666.76,658.7l-2396 1625.67c-973.03,730.78 -926.24,429.62 -1416.58,1793.7 -762.23,2098.53 -1616.86,4332.62 -2355.070,6429.1 -142.84,405.63 -1882.72,4929.45 -1882.72,5349.23z"/><path d="M-49316.12 34136.63c192.53,0 338.11,-88.11 424.87,-245.41l1656.52 -3211.81 1706.35 4784.76c293.07,839.34 1130.61,426.95 914.41,-208.39l-1972.12 -5542.51c-301.8,-859.26 -718.7,-963.32 -1118.58,-209.36 -443.3,835.810 -1525.22,3134.38 -1887,3722.17 -386.78,628.42 26.18,910.55 275.55,910.55z"/></g></svg><b class="inNom">Arki<span>Pro</span></b></div>
+<script>(function(){var i=document.getElementById('intro');var ya=false;try{ya=sessionStorage.getItem('arkipro-intro')==='1';sessionStorage.setItem('arkipro-intro','1')}catch(e){}
+if(ya||matchMedia('(prefers-reduced-motion: reduce)').matches){i.remove();return}
+setTimeout(function(){i.classList.add('fuera')},1750);setTimeout(function(){i.remove()},2250)})();</script>
 <svg id="sprites" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 
 <!-- ===== entrada con la cuenta RAIKI ===== -->
@@ -416,7 +439,7 @@ body.zurdo .psol{right:auto;left:76px}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.9';
+const VER = '0.10';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
