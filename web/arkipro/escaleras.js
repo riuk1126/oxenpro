@@ -1664,10 +1664,11 @@ function montar(root){
   root.innerHTML = `
   <div class="eg" id="eGal">
     <h2>Levantamiento de escaleras</h2>
-    <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Todo se guarda en esta tableta, sin internet.</p>
+    <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Funciona sin internet y se respalda en tu nube./p>
     <div id="eRec"></div>
+    <div id="eNube"></div>
     <div class="eg-lista" id="eLista"></div>
-    <div class="eg-of"><i></i><span>Funciona sin conexión: las escaleras viven en este equipo.</span></div>
+    <div class="eg-of"><i></i><span>Funciona sin conexión. Cada escalera se guarda en este equipo y, al salir de ella con internet, también en tu nube.</span></div>
   </div>
   <div class="ee oculto" id="eEd">
     <div class="ev" data-v="todo">
@@ -1720,7 +1721,7 @@ async function galeria(){
   L.querySelector('#eNueva').onclick = asistente;
   L.querySelectorAll('[data-abrir]').forEach(c => c.onclick = e => { if (e.target.closest('[data-menu]')) return; Comp.abrirEsc(ST.lista.find(p => p.id === c.dataset.abrir)); });
   L.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); menuEscalera(ST.lista.find(p => p.id === b.dataset.menu)); });
-  Comp.pintarRecibidas();
+  Comp.pintarRecibidas(); NubeEsc.pintar();
   requestAnimationFrame(() => L.querySelectorAll('[data-min]').forEach(cv => miniatura(cv, ST.lista.find(p => p.id === cv.dataset.min))));
   barra();
 }
@@ -1744,8 +1745,8 @@ function menuEscalera(P){
       else if (o === 'dejar') Comp.dejar(P);
       else if (o === 'dup') { const C = normalizar(JSON.parse(JSON.stringify(P))); delete C.comp; C.id = 'E' + Date.now().toString(36) + uid().slice(0, 3); C.nombre = P.nombre + ' (copia)'; C.fotos = []; C.notas.forEach(q => { q.foto = null; q.th = null; }); C.creado = C.mod = Date.now(); await BD.poner(C); aviso('Copia creada (sin fotos)'); galeria(); }
       else if (o === 'bor') {
-        if (!confirm(rec ? `¿Quitar «${P.nombre}» de tus escaleras?\nDejarás de recibir sus cambios.` : `¿Borrar «${P.nombre}» y sus ${P.fotos.length} fotos de esta tableta?${P.comp ? '\nTambién dejará de estar compartida.' : ''}\nNo se puede deshacer.`)) return;
-        await Comp.alBorrar(P); await borrarLocal(P); galeria();
+        if (!confirm(rec ? `¿Quitar «${P.nombre}» de tus escaleras?\nDejarás de recibir sus cambios.` : `¿Borrar «${P.nombre}» y sus ${P.fotos.length} fotos de esta tableta${NubeEsc.en(P.id) ? ' y de tu nube' : ''}?${P.comp ? '\nTambién dejará de estar compartida.' : ''}\nNo se puede deshacer.`)) return;
+        await Comp.alBorrar(P); if (!rec) await NubeEsc.quitar(P.id); await borrarLocal(P); galeria();
       }
     });
   });
@@ -1760,7 +1761,7 @@ const Comp = (() => {
   const corto = c => { const n = String(c || '').split('@')[0].replace(/[._-]+/g, ' ').trim(); return n ? n[0].toUpperCase() + n.slice(1) : c; };
   const hace = f => { const x = (Date.now() - new Date(f)) / 1000; if (x < 90) return 'hace un momento'; if (x < 3600) return 'hace ' + Math.round(x / 60) + ' min'; if (x < 86400) return 'hace ' + Math.round(x / 3600) + ' h'; return new Date(f).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }); };
   const huellaTxt = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + t.length.toString(36); };
-  const huella = P => { const { mod, comp, ...r } = P; return huellaTxt(JSON.stringify(r)); };
+  const huella = P => { const { mod, comp, nube, ...r } = P; return huellaTxt(JSON.stringify(r)); };
   const idLocal = (dueno, esc) => dueno === yo() ? esc : 'C' + huellaTxt(dueno) + '_' + esc;
   const fila = c => c && filas.find(f => f.dueno === c.dueno && f.esc_id === c.esc);
   const esRecibida = P => !!(P && P.comp && P.comp.dueno !== yo());
@@ -1971,7 +1972,71 @@ const Comp = (() => {
     box.innerHTML = `<h3>Compartidas conmigo</h3><div class="eg-lista">${pend.map(f => `<div class="eg-c" data-rec="${escH(f.dueno)}|${escH(f.esc_id)}" role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;padding:14px"><span class="eq-av">${escH((corto(f.dueno) || '?')[0])}</span><div><b>${escH(f.nombre || 'Escalera')}</b><span>De ${escH(corto(f.dueno))} · ${escH(hace(f.actualizado))}<br>Toca para descargarla</span></div></div>`).join('')}</div>`;
     box.querySelectorAll('[data-rec]').forEach(c => c.onclick = () => { const [d, e] = c.dataset.rec.split('|'); abrirRecibida(d, e); });
   }
-  return { revisarNuevas, etiqueta, pintarRecibidas, abrirEsc, compartirCon, dejar, alBorrar, alCerrar, esRecibida, corto, para, refrescar };
+  return { revisarNuevas, etiqueta, pintarRecibidas, abrirEsc, compartirCon, dejar, alBorrar, alCerrar, esRecibida, corto, para, refrescar, paquete, huella, yo, hace };
+})();
+
+/* ---------- nube: cada escalera se respalda en la cuenta RAIKI (como los bocetos) ----------
+   Archivo: correo/escalera/nube/escalera.json (con sus fotos) + un índice correo/_nube/indice.json */
+const NubeEsc = (() => {
+  const A = () => window.OxenAuth, BK = 'escaleras', K_IDX = 'arkipro-esc-nube';
+  const ruta = id => `${Comp.yo()}/${id}/nube/escalera.json`, rIdx = () => `${Comp.yo()}/_nube/indice.json`;
+  const conSesion = () => !!(A() && A().sesion() && Comp.yo());
+  let idx = (() => { try { return JSON.parse(localStorage.getItem(K_IDX) || '[]'); } catch (e) { return []; } })();
+  const guardarIdx = () => { try { localStorage.setItem(K_IDX, JSON.stringify(idx)); } catch (e) {} };
+  const subirTxt = (r, txt) => A().subirArchivo(r, new Blob([txt], { type: 'application/octet-stream' }), 'application/octet-stream', BK);
+  async function leerIdx(){
+    if (!conSesion() || !navigator.onLine) return idx;
+    try { idx = JSON.parse(await (await A().bajarArchivo(rIdx(), BK)).text()) || []; } catch (e) { if (e && e.status && e.status !== 400 && e.status !== 404) return idx; idx = idx || []; }
+    guardarIdx(); return idx;
+  }
+  async function escribirIdx(cambio){
+    await leerIdx(); cambio(idx); idx.sort((a, b) => b.mod - a.mod); guardarIdx();
+    await subirTxt(rIdx(), JSON.stringify(idx));
+  }
+  const subiendo = new Set();
+  // respalda si cambió desde la última vez (las compartidas por otros no: esas viven en la cuenta de su dueño)
+  async function respaldar(P){
+    if (!P || Comp.esRecibida(P) || !conSesion() || !navigator.onLine || subiendo.has(P.id)) return false;
+    const h = Comp.huella(P); if (P.nube && P.nube.h === h) return true;
+    subiendo.add(P.id);
+    try {
+      await A().subirArchivo(ruta(P.id), await Comp.paquete(P), 'application/octet-stream', BK);
+      await escribirIdx(L => { const i = L.findIndex(x => x.id === P.id), e = { id: P.id, nombre: P.nombre, mod: P.mod || Date.now() }; if (i >= 0) L[i] = e; else L.push(e); });
+      P.nube = { h, t: Date.now() }; const Q = (await BD.todas()).find(x => x.id === P.id); if (Q) { Q.nube = P.nube; await BD.poner(Q); }
+      return true;
+    } catch (e) { return false; } finally { subiendo.delete(P.id); }
+  }
+  async function respaldarTodo(){ let n = 0; for (const P of (await BD.todas()).map(normalizar)) if (await respaldar(P)) n++; return n; }
+  async function quitar(id){
+    if (!conSesion()) return;
+    try { await A().borrarArchivos([ruta(id)], BK); } catch (e) {}
+    try { await escribirIdx(L => { const i = L.findIndex(x => x.id === id); if (i >= 0) L.splice(i, 1); }); } catch (e) {}
+  }
+  async function traer(e){
+    const o = JSON.parse(await (await A().bajarArchivo(ruta(e.id), BK)).text()), P = normalizar(o.P || o);
+    P.id = e.id; P.nombre = e.nombre || P.nombre; delete P.comp;
+    for (const f of P.fotos) { if (f.data) { await BD.ponerFoto({ id: f.id, pid: P.id, data: f.data }); delete f.data; } }
+    for (const q of P.notas) { if (q.fotoData) { await BD.ponerFoto({ id: q.foto, pid: P.id, data: q.fotoData }); delete q.fotoData; } }
+    P.nube = { h: Comp.huella(P), t: Date.now() };
+    await BD.poner(P); return P;
+  }
+  // en la galería: las que están en la nube pero no en esta tableta (otro equipo, o reinstalaste la app)
+  async function pintar(){
+    const box = ST.root.querySelector('#eNube'); if (!box) return;
+    await leerIdx();
+    const locales = new Set((ST.lista || []).map(P => P.id)), pend = idx.filter(e => !locales.has(e.id));
+    if (!pend.length) { box.innerHTML = ''; box.className = ''; return; }
+    box.className = 'eg-rec';
+    box.innerHTML = `<h3>En tu nube <small>(no están en este equipo)</small></h3><div class="eg-lista">${pend.map(e => `<div class="eg-c" data-nube="${escH(e.id)}" role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;padding:14px"><span class="eq-av">☁</span><div><b>${escH(e.nombre || 'Escalera')}</b><span>${escH(Comp.hace(e.mod))}<br>Toca para traerla a este equipo</span></div></div>`).join('')}</div>`;
+    box.querySelectorAll('[data-nube]').forEach(c => c.onclick = async () => {
+      const e = idx.find(x => x.id === c.dataset.nube); if (!e) return;
+      if (!navigator.onLine) return aviso('Necesitas internet para traerla de la nube');
+      c.style.opacity = .5; aviso('Trayendo «' + (e.nombre || 'Escalera') + '» de tu nube…');
+      try { const P = await traer(e); await galeria(); abrir(P); } catch (err) { console.error(err); c.style.opacity = 1; aviso('No se pudo traer de la nube. Intenta otra vez.'); }
+    });
+  }
+  addEventListener('online', () => respaldarTodo().then(() => { if (ST.visible && !ST.P) pintar(); }));
+  return { respaldar, respaldarTodo, quitar, pintar, en: id => idx.some(e => e.id === id) };
 })();
 
 function miniatura(cv, P){
@@ -2029,7 +2094,7 @@ function abrir(P){
   titulo(P.nombre); recalcular(); panel(); barra();
   try { localStorage.setItem('arkipro-esc-ultima', P.id); } catch (e) {}
 }
-function cerrarEscalera(){ const P = ST.P; if (P) { clearTimeout(tGuardar); P.mod = Date.now(); BD.poner(P).catch(() => {}); } ST.P = null; ST.sel = null; galeria(); if (P && P.comp) Comp.alCerrar(P); }
+function cerrarEscalera(){ const P = ST.P; if (P) { clearTimeout(tGuardar); P.mod = Date.now(); BD.poner(P).catch(() => {}); } ST.P = null; ST.sel = null; galeria(); if (P && P.comp) Comp.alCerrar(P); if (P) NubeEsc.respaldar(P).then(ok => { if (ok && ST.visible && !ST.P) galeria(); }); }
 
 /* ---------- panel de la derecha ---------- */
 function opcionesRef(sel){
