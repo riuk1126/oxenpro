@@ -35,6 +35,9 @@ jobs:
           npx cap add android
           cp native/*.java android/app/src/main/java/com/raiki/arkipro/
           cp -r res/* android/app/src/main/res/
+          # para descargar e instalar las actualizaciones desde la misma app
+          MF=android/app/src/main/AndroidManifest.xml
+          grep -q REQUEST_INSTALL_PACKAGES $MF || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' $MF
           sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
           for f in $(find android/app/src/main/res -name 'splash.png'); do
             W=$(identify -format '%w' "$f" || echo 0); H=$(identify -format '%h' "$f" || echo 0); [ "$W" = 0 ] && continue; M=$(( W<H ? W : H )); L=$(( M*34/100 ))

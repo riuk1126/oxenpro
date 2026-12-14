@@ -245,6 +245,13 @@ body.zurdo .psol{right:auto;left:76px}
 .dlgm input{width:96px;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);font:inherit;font-size:17px;font-weight:650;text-align:right}
 .dlgm input:focus{outline:2px solid var(--azulC);border-color:transparent}
 .dlgm .chks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#actApk{position:fixed;inset:0;z-index:300;background:var(--ui);display:grid;place-items:center;padding:24px;overflow:auto}
+.actCaja{width:min(440px,100%);text-align:center}
+.actCaja img{width:84px;height:84px;border-radius:20px;margin-bottom:14px}
+.actCaja h2{margin:0 0 10px;font-size:26px}
+.actCaja p{color:var(--tx2);margin:0 0 12px;line-height:1.5}.actCaja .actOk{color:var(--tx)}
+.actPasos{text-align:left;color:var(--tx2);margin:16px 0 0;padding-left:20px;line-height:1.6}
+.actEst{margin-top:14px!important;color:var(--azulC)!important;font-weight:650;min-height:1.4em}
 .dlgm.elige{width:min(560px,100%)}
 .ebLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:min(56vh,460px);overflow:auto;margin-bottom:12px}
 .ebI{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:12px;background:var(--ui2);border:1px solid var(--line);text-align:left;color:var(--tx)}
@@ -409,7 +416,7 @@ body.zurdo .psol{right:auto;left:76px}
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.8';
+const VER = '0.9';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -1504,6 +1511,55 @@ const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nub
 $('mCuenta').onclick = () => abrirCuenta(); $('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
 addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';
+
+/* ===================== ACTUALIZACIÓN OBLIGATORIA DE LA APP (APK) =====================
+   Si la app instalada en la tableta es más vieja que APK_MIN, se pide actualizar y no se puede seguir.
+   Solo se exige cuando el APK nuevo ya está publicado en GitHub y hay internet (en obra sin señal no se bloquea). */
+const APK_MIN = '0.2.0', APK_URL = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v' + APK_MIN + '/ArkiPro.apk';
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+async function apkPublicado(){
+  try { if (localStorage.getItem('arkipro-apk-pub') === APK_MIN) return true; } catch (e) {}
+  try {
+    const r = await fetch('https://api.github.com/repos/riuk1126/oxenpro/releases/tags/arkipro-v' + APK_MIN, { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json(), ok = (j.assets || []).some(a => a.name === 'ArkiPro.apk' && a.state === 'uploaded');
+    if (ok) try { localStorage.setItem('arkipro-apk-pub', APK_MIN); } catch (e) {}
+    return ok;
+  } catch (e) { return false; }
+}
+async function revisarApk(){
+  const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  let v = '';
+  try { v = (await C.Plugins.App.getInfo()).version || ''; } catch (e) {}
+  if (!v) try { v = (await C.Plugins.ArkiNative.info()).version || ''; } catch (e) {}
+  if (!v || cmpVer(v, APK_MIN) >= 0 || !navigator.onLine || !await apkPublicado()) return;
+  pedirActualizar(v);
+}
+function pedirActualizar(v){
+  if ($('actApk')) return;
+  const C = window.Capacitor, N = C && C.Plugins && C.Plugins.ArkiNative;
+  const d = document.createElement('div'); d.id = 'actApk';
+  d.innerHTML = `<div class="actCaja"><img src="icono.png?v=2" alt=""><h2>Actualiza ArkiPro</h2>
+    <p>Hay una versión nueva de la app (<b>${esc(APK_MIN)}</b>; tienes la ${esc(v)}). Es obligatoria: trae el logo nuevo y, desde ahora, las próximas actualizaciones se instalan desde la misma app.</p>
+    <p class="actOk">Tus bocetos, modelos, escaleras y láminas se quedan en la tableta.</p>
+    <button class="btn-g" id="actSi">Descargar e instalar</button>
+    <ol class="actPasos${N ? ' oculto' : ''}"><li>Se descarga <b>ArkiPro.apk</b> en el navegador.</li><li>Ábrelo desde la notificación o desde <b>Descargas</b>.</li><li>Toca <b>Actualizar</b>. Si Android lo pide, permite instalar apps de esta fuente.</li></ol>
+    <p class="actEst" id="actEst"></p></div>`;
+  document.body.appendChild(d);
+  $('actSi').onclick = async () => {
+    if (!N) { $('actEst').textContent = 'Descargando… revisa la notificación de descarga.'; location.href = APK_URL; return; }
+    let h = null; try { h = await N.addListener('updProgress', x => { $('actEst').textContent = 'Descargando… ' + x.p + '%'; }); } catch (e) {}
+    try {
+      $('actSi').disabled = true; $('actEst').textContent = 'Descargando…';
+      const r = await N.installUpdate({ url: APK_URL });
+      $('actEst').textContent = r && r.status === 'permission' ? 'Permite «Instalar apps desconocidas» para ArkiPro y vuelve a tocar el botón.' : 'Toca «Actualizar» en la ventana de Android.';
+    } catch (e) { $('actEst').textContent = 'No se pudo descargar. Revisa tu internet e intenta otra vez.'; }
+    finally { $('actSi').disabled = false; try { h && h.remove(); } catch (e) {} }
+  };
+}
+addEventListener('online', revisarApk);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarApk(); });
+revisarApk();
 
 aplicarMano();
 if (window.ArkiEsc) { try { window.ArkiEsc.montar($('vEscalera')); } catch (e) { console.error(e); } }
