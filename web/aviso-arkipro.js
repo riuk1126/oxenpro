@@ -25,7 +25,7 @@
 #avArk p{margin:0 0 12px;font-size:15px;line-height:1.45}#avArk ul{margin:0 0 14px;padding-left:20px;font-size:14.5px;line-height:1.5}
 #avArk .nota{font-size:13px;opacity:.7}#avArk .bs{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 #avArk button,#avArk a{border:0;border-radius:12px;padding:13px 16px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
-#avArk .p{background:linear-gradient(135deg,#6a9f00,#6666ff);color:#fff}#avArk .s{background:#f1f1f3;color:#1d1d1f}#avArk .l{background:none;color:#1d1d1f;opacity:.6;padding:8px}
+#avArk .p{background:#162EEA;color:#fff}#avArk .s{background:#f1f1f3;color:#1d1d1f}#avArk .l{background:none;color:#1d1d1f;opacity:.6;padding:8px}
 #avArk button:disabled{opacity:.6}`;
     document.head.appendChild(css);
     const d = document.createElement('div'); d.id = 'avArk'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');

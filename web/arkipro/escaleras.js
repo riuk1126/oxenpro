@@ -12,7 +12,7 @@
 'use strict';
 if (window.ArkiEsc) return;
 
-const ACC = '#3DB8E0', ACC_A = 'rgba(61,184,224,', INK = '#1D2226', GRIS = '#5B646B';
+const ACC = '#162EEA', ACC_A = 'rgba(70,90,255,', INK = '#1D2226', GRIS = '#5B646B';
 const LIBRE_MIN = 2.10;
 const aviso = t => (window.ArkiPro && window.ArkiPro.aviso ? window.ArkiPro.aviso(t) : console.log(t));
 const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1558,7 +1558,6 @@ function barra(el){
 function marcarVistas(){ ST.root.querySelectorAll('.vw').forEach(w => w.classList.toggle('on', ST.vista === 'todo' || w.dataset.t === ST.vista)); pedir(); }
 
 const CSS = `
-body[data-m="esc"]{--acc:#3DB8E0}
 #vEscalera{position:absolute;inset:0;display:none;background:#DDE1DD;color:var(--ink)}
 #vEscalera.on{display:block}
 #vEscalera input,#vEscalera select,#vEscalera textarea{-webkit-user-select:text;user-select:text}
@@ -1571,16 +1570,16 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .eg-c .i{padding:10px 12px 12px}.eg-c b{display:block;font-size:14.5px}.eg-c span{font-size:12px;color:var(--tx2)}
 .eg-c .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:9px;background:rgba(29,34,38,.75);color:#fff;font-size:19px;line-height:1}
 .eg-c .x.mas{font-size:20px;letter-spacing:1px;padding-bottom:6px}
-.eg-c .tagc{display:inline-flex;gap:5px;align-items:center;margin-top:6px;padding:3px 8px;border-radius:99px;background:rgba(61,184,224,.14);color:#7FD3EE;font-size:11.5px}
+.eg-c .tagc{display:inline-flex;gap:5px;align-items:center;margin-top:6px;padding:3px 8px;border-radius:99px;background:rgba(70,90,255,.14);color:#A9B2FF;font-size:11.5px}
 .eg-c .tagc.nv{background:rgba(138,207,0,.16);color:#B5E35A}
-.eg-rec h3{margin:6px 0 10px;font-size:16px}.eg-rec{margin-bottom:22px;padding:14px;border-radius:14px;background:rgba(61,184,224,.08);border:1px solid rgba(61,184,224,.35)}
+.eg-rec h3{margin:6px 0 10px;font-size:16px}.eg-rec{margin-bottom:22px;padding:14px;border-radius:14px;background:rgba(70,90,255,.08);border:1px solid rgba(70,90,255,.35)}
 .eg-menu{display:flex;flex-direction:column;gap:6px;margin-top:6px}.eg-menu button{text-align:left;padding:12px 14px;border-radius:10px;background:var(--ui2);border:1px solid var(--line);color:var(--tx);font-size:14px}.eg-menu button small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}.eg-menu .peligro{color:#FF8A80}
 .eq-lista{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin:8px 0}
-.dlgm .eq-per input{width:22px;height:22px;min-width:0;padding:0;flex:none;accent-color:#3DB8E0;box-shadow:none;border:0}.dlgm .eq-per>span:last-child{flex:1;text-align:left}.dlgm .eq-per{justify-content:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:var(--ui2);border:1px solid var(--line)}.eq-per small{display:block;color:var(--tx3);font-size:11.5px}
-.eq-av{width:32px;height:32px;border-radius:50%;background:#3DB8E0;color:#1D2226;display:grid;place-items:center;font-weight:700;flex:none}
+.dlgm .eq-per input{width:22px;height:22px;min-width:0;padding:0;flex:none;accent-color:#162EEA;box-shadow:none;border:0}.dlgm .eq-per>span:last-child{flex:1;text-align:left}.dlgm .eq-per{justify-content:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:var(--ui2);border:1px solid var(--line)}.eq-per small{display:block;color:var(--tx3);font-size:11.5px}
+.eq-av{width:32px;height:32px;border-radius:50%;background:#162EEA;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
 .eq-otro{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;color:var(--tx2)}.dlgm .eq-otro input{width:100%;box-sizing:border-box;text-align:left;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--ui2);color:var(--tx);padding:0 12px;font-size:15px}
-.eg-n{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:212px;border:2px dashed rgba(61,184,224,.55);background:rgba(61,184,224,.06)}
-.eg-n i{width:46px;height:46px;border-radius:50%;background:#3DB8E0;color:var(--ink);font-style:normal;font-size:28px;display:grid;place-items:center;font-weight:700}
+.eg-n{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:212px;border:2px dashed rgba(70,90,255,.55);background:rgba(70,90,255,.06)}
+.eg-n i{width:46px;height:46px;border-radius:50%;background:#162EEA;color:#fff;font-style:normal;font-size:28px;display:grid;place-items:center;font-weight:700}
 .eg-n b{font-size:15px}
 .eg-of{margin-top:22px;font-size:12.5px;color:var(--tx3);display:flex;gap:8px;align-items:center}
 .eg-of i{width:8px;height:8px;border-radius:50%;background:#8ACF00}
@@ -1599,13 +1598,13 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .pad3.oculto{display:none}
 .pad3 b{font-size:12px;letter-spacing:.04em}
 .pad3 .pg{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px;align-items:center;justify-items:center}
-.pad3 .pg button{width:44px;height:40px;border-radius:9px;background:#3DB8E0;color:#1D2226;font-size:18px;font-weight:800}
+.pad3 .pg button{width:44px;height:40px;border-radius:9px;background:#162EEA;color:#fff;font-size:18px;font-weight:800}
 .pad3 .pg small{font-size:10.5px;text-align:center;line-height:1.15;color:#cfd6da}
 .pad3p{display:flex;gap:3px}.pad3p button{height:26px;padding:0 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-size:11.5px;font-weight:700}.pad3p button.on{background:#fff;color:#1D2226}
 .ep{background:var(--ui2);color:var(--tx);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
 .ep-tabs{display:flex;gap:3px;padding:8px;border-bottom:1px solid var(--line);flex-shrink:0}
 .ep-tabs button{flex:1;height:34px;border-radius:9px;font-size:12px;padding:0 2px;font-weight:700;color:var(--tx2)}
-.ep-tabs button.on{background:#3DB8E0;color:var(--ink)}
+.ep-tabs button.on{background:#162EEA;color:#fff}
 .ep-c{flex:1;overflow-y:auto;padding:12px 12px 40px;overscroll-behavior:contain}
 .ep h4{margin:16px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);display:flex;justify-content:space-between;align-items:center}
 .ep h4:first-child{margin-top:2px}
@@ -1615,16 +1614,16 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .ep input[type=text],.ep input:not([type]),.ep select,.ep textarea{width:100%;height:38px;background:var(--ui);border:1px solid var(--line);border-radius:9px;padding:0 9px;color:var(--tx);font-size:15px;font-weight:650;outline:none}
 .ep input[inputmode=decimal]{text-align:right}
 .ep textarea{height:90px;padding:8px 9px;font-weight:500;font-size:14px;resize:vertical}
-.ep input:focus,.ep select:focus,.ep textarea:focus{border-color:#3DB8E0;box-shadow:0 0 0 2px rgba(61,184,224,.25)}
+.ep input:focus,.ep select:focus,.ep textarea:focus{border-color:#162EEA;box-shadow:0 0 0 2px rgba(70,90,255,.25)}
 .ep input.mal{border-color:#ff8a7a}
 .ep .res{margin-top:10px;padding:10px 12px;border-radius:11px;background:var(--ui);font-size:13px;line-height:1.5}
-.ep .res b{color:#3DB8E0}
+.ep .res b{color:#8C98FF}
 .ep-tab{width:100%;border-collapse:separate;border-spacing:0 4px;margin-top:4px}
 .ep-tab th{font-size:11px;color:var(--tx3);font-weight:700;text-align:left;padding:0 3px}
 .ep-tab td{padding:0 2px;vertical-align:middle}
 .ep-tab tr.fila td:first-child{border-radius:9px 0 0 9px}.ep-tab tr.fila td:last-child{border-radius:0 9px 9px 0}
 .ep-tab tr.fila td{background:var(--ui);height:44px}
-.ep-tab tr.fila.sel td{background:rgba(61,184,224,.2)}
+.ep-tab tr.fila.sel td{background:rgba(70,90,255,.2)}
 .ep-tab tr.fila.mal .nn{color:#ff8a7a}
 .ep-tab .nn{width:34px;text-align:center;font-weight:800;font-size:13px;cursor:pointer}
 .ep-tab .tp{font-size:12px;color:var(--tx2);cursor:pointer;width:58px;line-height:1.15}
@@ -1634,24 +1633,24 @@ body[data-m="esc"]{--acc:#3DB8E0}
 .ep-tab .sub td{background:transparent!important;height:auto;padding-bottom:4px}
 .ep-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .ep-b{height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:13px;color:var(--tx);background:var(--ui3)}
-.ep-b.pri{background:#3DB8E0;color:var(--ink);border-color:transparent}
+.ep-b.pri{background:#162EEA;color:#fff;border-color:transparent}
 .ep-b.full{width:100%;margin-top:8px}
 .ep-b.peligro{color:#ff8a7a}
 .ep .obs{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:1.45}
 .ep .obs li{padding:7px 10px;border-radius:9px;margin-bottom:5px;background:var(--ui)}
 .ep .obs li.alerta{box-shadow:inset 3px 0 0 #F2B33D}.ep .obs li.info{box-shadow:inset 3px 0 0 #6666FF}.ep .obs li.ok{box-shadow:inset 3px 0 0 #8ACF00}
 .ep .tar{background:var(--ui);border-radius:11px;padding:10px;margin-bottom:8px;border:1px solid transparent}
-.ep .tar.sel{border-color:#3DB8E0}
+.ep .tar.sel{border-color:#162EEA}
 .ep .tar .cab{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:800;font-size:13.5px}
 .ep .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:650;color:var(--tx)}
-.ep .chk input{width:20px;height:20px;accent-color:#3DB8E0}
+.ep .chk input{width:20px;height:20px;accent-color:#162EEA}
 .ep .nota{font-size:12px;color:var(--tx3);margin:6px 0 0;line-height:1.4}
 .tiposEsc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
 .tiposEsc button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;background:var(--ui2);color:var(--tx2);font-size:12px;font-weight:700;line-height:1.15;text-align:center}
-.tiposEsc button.on{background:#3DB8E0;color:#1D2226}
+.tiposEsc button.on{background:#162EEA;color:#fff}
 .ep .seg2{display:flex;gap:3px;padding:3px;border-radius:9px;background:var(--ui)}
 .ep .seg2 button{flex:1;height:32px;border-radius:7px;font-size:12.5px;font-weight:700;color:var(--tx2)}
-.ep .seg2 button.on{background:#3DB8E0;color:var(--ink)}
+.ep .seg2 button.on{background:#162EEA;color:#fff}
 .ef-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .ef-g button{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#000 center/cover no-repeat}
 .ef-g button span{position:absolute;left:0;right:0;bottom:0;padding:14px 7px 5px;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));text-align:left}
@@ -1873,7 +1872,7 @@ const Comp = (() => {
     b.style.position = 'relative';
     let d = b.querySelector('.esc-punto');
     if (!n) { if (d) d.remove(); return; }
-    if (!d) { d = document.createElement('i'); d.className = 'esc-punto'; d.style.cssText = 'position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:50%;background:#3DB8E0;box-shadow:0 0 0 2px #1D2226'; b.appendChild(d); }
+    if (!d) { d = document.createElement('i'); d.className = 'esc-punto'; d.style.cssText = 'position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:50%;background:#162EEA;box-shadow:0 0 0 2px #1D2226'; b.appendChild(d); }
   }
   function marcarVistas(){
     const vistas = new Set(leerLS(K_VISTAS) || []);
@@ -1918,7 +1917,7 @@ const Comp = (() => {
       ${todos.length ? `<div class="eq-lista">${todos.map(c => `<label class="eq-per"><input type="checkbox" data-c="${escH(c)}" ${marcados.has(c) ? 'checked' : ''}><span class="eq-av">${escH((corto(c) || '?')[0])}</span><span><b>${escH(corto(c))}</b><small>${escH(c)}</small></span></label>`).join('')}</div>` : ''}
       <div class="eq-otro"><span>Agregar por correo</span><input type="email" id="eqMail" placeholder="correo@ejemplo.com" autocomplete="off" inputmode="email"></div>
       <p style="font-size:12.5px;color:var(--tx3)">Cualquier persona con cuenta RAIKI (la misma de ArkiPro, OXEN PRO, Kivo o Flexio).</p>
-      <div class="fila">${actual ? '<button class="btn" id="eqQuitar" style="color:#FF8A80">Dejar de compartir</button><span style="flex:1"></span>' : ''}<button class="btn" id="eqNo">Cancelar</button><button class="btn pri" id="eqSi" style="background:#3DB8E0;color:#1D2226">${actual ? 'Guardar' : 'Compartir'}</button></div>`, (v, fin) => {
+      <div class="fila">${actual ? '<button class="btn" id="eqQuitar" style="color:#FF8A80">Dejar de compartir</button><span style="flex:1"></span>' : ''}<button class="btn" id="eqNo">Cancelar</button><button class="btn pri" id="eqSi" style="background:#162EEA;color:#fff">${actual ? 'Guardar' : 'Compartir'}</button></div>`, (v, fin) => {
       v.querySelector('#eqNo').onclick = fin;
       if (actual) v.querySelector('#eqQuitar').onclick = () => { fin(); dejar(P); };
       v.querySelector('#eqSi').onclick = async () => {
@@ -2076,13 +2075,13 @@ function asistente(){
     <label><span>Contrapaso<small>Alto de cada escalón</small></span><span class="med"><input id="aC" type="text" inputmode="decimal" value="17.5"> cm</span></label>
     <label><span>Paso<small>Fondo de cada escalón</small></span><span class="med"><input id="aP" type="text" inputmode="decimal" value="25"> cm</span></label>
     <label><span>Ancho</span><span class="med"><input id="aW" type="text" inputmode="decimal" value="0.90"> m</span></label>
-    <div class="fila"><button class="btn" id="aCero">Empezar en blanco</button><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi" style="background:#3DB8E0;color:#1D2226">Crear</button></div>`, (v, fin) => {
+    <div class="fila"><button class="btn" id="aCero">Empezar en blanco</button><button class="btn" id="aNo">Cancelar</button><button class="btn pri" id="aSi" style="background:#162EEA;color:#fff">Crear</button></div>`, (v, fin) => {
     const q = s => v.querySelector(s);
     const segs = (id, fn) => q(id).querySelectorAll('button').forEach(b => b.onclick = () => { q(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); });
     segs('#aForma', f => { forma = f; q('#aGiro').classList.toggle('oculto', ['recta', 'recta-d'].includes(f)); q('#aRiW').classList.toggle('oculto', f !== 'curva'); if (f === 'caracol' && num(q('#aW').value) > 0.85) q('#aW').value = '0.75'; });
     segs('#aGiro', g => { giro = g; });
-    v.querySelectorAll('.seg button.on').forEach(b => { b.style.background = '#3DB8E0'; });
-    v.addEventListener('click', () => v.querySelectorAll('.seg button, .tiposEsc button').forEach(b => { b.style.background = b.classList.contains('on') ? '#3DB8E0' : ''; b.style.color = b.classList.contains('on') ? '#1D2226' : ''; }));
+    v.querySelectorAll('.seg button.on').forEach(b => { b.style.background = '#162EEA'; });
+    v.addEventListener('click', () => v.querySelectorAll('.seg button, .tiposEsc button').forEach(b => { b.style.background = b.classList.contains('on') ? '#162EEA' : ''; b.style.color = b.classList.contains('on') ? '#fff' : ''; }));
     const crear = f => { const o = { nombre: q('#aNom').value.trim() || 'Escalera', forma: f || forma, giro, n: Math.round(num(q('#aN').value)) || 15, cp: (num(q('#aC').value) || 17.5) / 100, p: (num(q('#aP').value) || 25) / 100, ancho: num(q('#aW').value) || 0.9, ri: num(q('#aRi').value) || 0.3 };
       if (!(o.cp > 0.05 && o.cp < 0.4 && o.p > 0.1 && o.p < 0.8 && o.ancho > 0.3 && o.ancho < 5 && o.n >= 2 && o.n < 200)) return aviso('Revisa las medidas: contrapaso y paso en cm, ancho en metros');
       fin(); const P = nueva(o); BD.poner(P).catch(() => {}); abrir(P); };
@@ -2423,7 +2422,7 @@ function varios(){
     <label><span>Cuántos pasos</span><span class="med"><input id="vN" type="text" inputmode="numeric" value="5"></span></label>
     <label><span>Contrapaso</span><span class="med"><input id="vC" type="text" inputmode="decimal" value="${cm(ref.c)}"> cm</span></label>
     <label><span>Paso</span><span class="med"><input id="vP" type="text" inputmode="decimal" value="${cm(ref.h)}"> cm</span></label>
-    <div class="fila"><button class="btn" id="vNo">Cancelar</button><button class="btn pri" id="vSi" style="background:#3DB8E0;color:#1D2226">Agregar</button></div>`, (v, fin) => {
+    <div class="fila"><button class="btn" id="vNo">Cancelar</button><button class="btn pri" id="vSi" style="background:#162EEA;color:#fff">Agregar</button></div>`, (v, fin) => {
     v.querySelector('#vNo').onclick = fin;
     v.querySelector('#vSi').onclick = () => { const n = Math.round(num(v.querySelector('#vN').value)), c = num(v.querySelector('#vC').value) / 100, h = num(v.querySelector('#vP').value) / 100;
       if (!(n >= 1 && n <= 100 && c > 0.01 && c < 0.6 && h > 0.03 && h < 2)) return aviso('Revisa las medidas');
@@ -2436,7 +2435,7 @@ function igualar(){
   dialogo(`<h3>Igualar pasos</h3><p>Pone la misma medida en todos los pasos. Deja vacío lo que no quieras cambiar. Los descansos no se tocan.</p>
     <label><span>Contrapaso<small>Incluye descansos y llegada</small></span><span class="med"><input id="iC" type="text" inputmode="decimal" placeholder="${cm(prom('c'))}"> cm</span></label>
     <label><span>Paso</span><span class="med"><input id="iP" type="text" inputmode="decimal" placeholder="${cm(prom('h'))}"> cm</span></label>
-    <div class="fila"><button class="btn" id="iNo">Cancelar</button><button class="btn pri" id="iSi" style="background:#3DB8E0;color:#1D2226">Igualar</button></div>`, (v, fin) => {
+    <div class="fila"><button class="btn" id="iNo">Cancelar</button><button class="btn pri" id="iSi" style="background:#162EEA;color:#fff">Igualar</button></div>`, (v, fin) => {
     v.querySelector('#iNo').onclick = fin;
     v.querySelector('#iSi').onclick = () => { const c = num(v.querySelector('#iC').value) / 100, h = num(v.querySelector('#iP').value) / 100; fin();
       cambiar(() => ST.P.els.forEach(e => { if (c > 0.01 && c < 0.6) e.c = c; if (e.t === 'p' && h > 0.03 && h < 2) e.h = h; })); };
@@ -2470,7 +2469,7 @@ async function verFoto(id){
   d.innerHTML = `<div class="im"><img alt="Foto del levantamiento" src="${data}"></div><div class="lat"><b style="font-size:16px">Foto ${P.fotos.indexOf(f) + 1} de ${P.fotos.length}</b>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)">Dónde va<select class="in" id="fvRef" style="height:42px">${opcionesRef(f.ref)}</select></label>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)">Nota<textarea class="in" id="fvNota" style="height:120px;padding:10px;font-size:14px" placeholder="Ej.: fisura en el contrapaso, mide 2 mm">${escH(f.nota)}</textarea></label>
-    <div style="display:flex;gap:8px;margin-top:auto"><button class="btn" id="fvAnt">‹</button><button class="btn" id="fvSig">›</button><button class="btn" id="fvBorrar" style="color:#ff8a7a">Borrar</button><button class="btn btn-acc" id="fvOk" style="margin-left:auto;background:#3DB8E0;color:#1D2226">Listo</button></div></div>`;
+    <div style="display:flex;gap:8px;margin-top:auto"><button class="btn" id="fvAnt">‹</button><button class="btn" id="fvSig">›</button><button class="btn" id="fvBorrar" style="color:#ff8a7a">Borrar</button><button class="btn btn-acc" id="fvOk" style="margin-left:auto;background:#162EEA;color:#fff">Listo</button></div></div>`;
   document.body.appendChild(d);
   const cerrar = () => { f.ref = d.querySelector('#fvRef').value; f.nota = d.querySelector('#fvNota').value.trim(); d.remove(); guardar(); if (ST.tab === 'fot') panel(); pedir(); };
   d.querySelector('#fvOk').onclick = cerrar;
@@ -2497,7 +2496,7 @@ function editarCota(ce){
   const mostrar = cmUn ? cm(val) : m2(val);
   dialogo(`<h3>${tit}</h3><p>${ayuda}</p>
     <label><span>Medida</span><span class="med"><input id="ceV" type="text" inputmode="decimal" value="${mostrar}"> ${cmUn ? 'cm' : 'm'}</span></label>
-    <div class="fila"><button class="btn" id="ceNo">Cancelar</button><button class="btn pri" id="ceSi" style="background:#3DB8E0;color:#1D2226">Aplicar</button></div>`, (v, fin) => {
+    <div class="fila"><button class="btn" id="ceNo">Cancelar</button><button class="btn pri" id="ceSi" style="background:#162EEA;color:#fff">Aplicar</button></div>`, (v, fin) => {
     const i = v.querySelector('#ceV'); setTimeout(() => { i.focus(); i.select(); }, 60);
     const ok = () => {
       let n = num(i.value); if (!isFinite(n)) return aviso('Escribe un número');
@@ -2532,7 +2531,7 @@ async function editarNota(id, nueva){
   dialogo(`<h3>Nota ${q.n} <small style="font-weight:500;color:var(--tx3);font-size:13px">· ${q.vista === 'planta' ? 'en la planta' : 'en el corte'}</small></h3>
     <textarea id="nTxt" class="in" style="width:100%;height:96px;padding:10px;font-size:15px;border-radius:10px;resize:vertical" placeholder="Ej.: fisura en el contrapaso · falta pasamanos · humedad a 0.80 m">${escH(q.texto)}</textarea>
     <div id="nFoto" style="margin-top:10px"></div>
-    <div class="fila">${nueva ? '' : '<button class="btn" id="nBor" style="color:#ff8a7a">Eliminar</button>'}<span style="flex:1"></span><button class="btn" id="nNo">Cancelar</button><button class="btn pri" id="nSi" style="background:#3DB8E0;color:#1D2226">Guardar</button></div>`, (v, fin) => {
+    <div class="fila">${nueva ? '' : '<button class="btn" id="nBor" style="color:#ff8a7a">Eliminar</button>'}<span style="flex:1"></span><button class="btn" id="nNo">Cancelar</button><button class="btn pri" id="nSi" style="background:#162EEA;color:#fff">Guardar</button></div>`, (v, fin) => {
     const txt = v.querySelector('#nTxt'); setTimeout(() => txt.focus(), 80);
     const pedirFoto = cam => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment');
       i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const img = await leerImg(f); foto = reducir(img, 1800, 0.82); th = reducir(img, 280, 0.7); if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); cambioFoto = true; zona(); } catch (e) { aviso('No se pudo leer la foto'); } }; i.click(); };
@@ -2595,7 +2594,7 @@ async function entregar(blob, nombre){
 function exportar(){
   if (!ST.P) return aviso('Primero abre o crea una escalera');
   dialogo(`<h3>Exportar «${escH(ST.P.nombre)}»</h3><p>Se guarda en Documentos/ArkiPro y puedes compartirlo. Funciona sin internet.</p>
-    <div style="display:grid;gap:8px"><button class="btn" data-x="pdf" style="height:48px;justify-content:flex-start;background:#3DB8E0;color:#1D2226">Informe PDF: planta, corte, 3D, medidas y fotos</button>
+    <div style="display:grid;gap:8px"><button class="btn" data-x="pdf" style="height:48px;justify-content:flex-start;background:#162EEA;color:#fff">Informe PDF: planta, corte, 3D, medidas y fotos</button>
     <button class="btn" data-x="png" style="height:44px;justify-content:flex-start">Imagen de lo que ves (PNG)</button>
     <button class="btn" data-x="dxf" style="height:44px;justify-content:flex-start">Planta y corte para AutoCAD (DXF)</button>
     <button class="btn" data-x="json" style="height:44px;justify-content:flex-start">Copia de respaldo (.json)</button></div>
