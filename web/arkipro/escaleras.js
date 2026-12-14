@@ -64,11 +64,15 @@ function nueva(o){
     pasos(n1 - 1); desc(90 * t); pasos(n2 - 1); desc(90 * t); pasos(n3 - 1);
   } else {
     const n1 = Math.ceil(n / 2), n2 = n - n1;
-    pasos(n1 - 1);
+    // los peldaños dentro del descanso (compensada) son parte de los contrapasos que escribiste: salen de los tramos
+    const pz = forma === 'l-ab' ? 3 : forma === 'u-ab' ? 5 : 1;
+    let a = n1 - 1, z = Math.max(1, n2 - 1);
+    for (let k = pz - 1; k > 0; k--) { if (z >= a && z > 1) z--; else if (a > 1) a--; else break; }
+    pasos(a);
     if (forma === 'recta-d') desc(0);
-    else if (forma === 'l' || forma === 'l-ab') desc(90 * t, forma === 'l-ab' ? 3 : 1);
-    else desc(180 * t, forma === 'u-ab' ? 5 : 1);
-    pasos(Math.max(1, n2 - 1));
+    else if (forma === 'l' || forma === 'l-ab') desc(90 * t, pz);
+    else desc(180 * t, pz);
+    pasos(z);
   }
   els.push({ id: uid(), t: 'f', c });
   return normalizar({
@@ -615,7 +619,7 @@ function dibPlanta(x, T, o){
     const a = D.S(pts[pts.length - 2]), b = D.S(pts[pts.length - 1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = 8 * u;
     x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(b[0] - hl * Math.cos(an - 0.38), b[1] - hl * Math.sin(an - 0.38)); x.lineTo(b[0] - hl * Math.cos(an + 0.38), b[1] - hl * Math.sin(an + 0.38)); x.closePath(); x.fill();
     const d0 = G.pz[0] ? G.pz[0].d : [0, 1];
-    D.tx('SUBE', add(enX(G, 0.12).p, mul(rot(d0), hw * 0.5)), { s: 0.85, w: 800 });
+    D.tx('SUBE', add(enX(G, 0.12).p, mul(rot(d0), hw * 0.62)), { s: 0.75, w: 800 }); // más hacia el borde: no se monta sobre el número del paso 1
   }
   // números de paso
   G.els.forEach(g => { if (g.t !== 'p' || !g.cen || g.largo * T.k < T.fs * 0.95) return; D.tx(String(g.nro), sub(g.cen, mul(g.n, G.hw * 0.5)), { s: 0.78, w: 650, c: GRIS }); });
