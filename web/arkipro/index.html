@@ -388,7 +388,9 @@ body.zurdo .psol{right:auto;left:76px}
           <div class="campo"><label for="fCont">Contenido</label><input class="in" id="fCont" placeholder="Planta, cortes y elevaciones"></div>
           <div class="campo"><label for="fAutor">Dibujó</label><input class="in" id="fAutor" placeholder="Tu nombre"></div>
           <button class="btn full" id="bLogo">Poner mi logo</button>
+          <button class="btn full oculto" id="bLogoX" style="margin-top:6px">Quitar logo</button>
           <input type="file" id="fLogo" accept="image/*" hidden>
+          <p class="nota">Si dejas un campo vacío se llena solo: el proyecto con el nombre del boceto o modelo, el contenido con los títulos de los recuadros. Tu nombre y tu logo quedan para todas las láminas.</p>
         </div>
         <div class="sec"><h3>Exportar</h3>
           <button class="btn btn-acc full" id="bPdf">PDF de esta lámina</button>
@@ -1046,7 +1048,26 @@ async function cargarLaminas(){
   if (!actual || !LAM.find(l => l.id === actual.id)) actual = LAM[0];
   else actual = LAM.find(l => l.id === actual.id);
 }
-async function guardarLamina(){ try { actual.mod = Date.now(); await BD.poner(actual); } catch (e) { aviso('No se pudo guardar la lámina'); } }
+async function guardarLamina(){ try { proyAuto(actual); actual.mod = Date.now(); await BD.poner(actual); } catch (e) { aviso('No se pudo guardar la lámina'); } }
+/* ----- rótulo que se llena solo -----
+   Tu nombre y tu logo se recuerdan para todas las láminas; el proyecto sale del boceto o modelo que pusiste;
+   el contenido, de los títulos de los recuadros. Lo que escribes a mano siempre manda. */
+const K_ROT = 'arkipro-rotulo';
+const rotDef = () => { let d = {}; try { d = JSON.parse(localStorage.getItem(K_ROT) || '{}') || {}; } catch (e) {} if (!d.autor) { const s = A.sesion(); const n = s && s.email ? s.email.split('@')[0].replace(/[._-]+/g, ' ').trim() : ''; d.autor = n ? n.replace(/\b\w/g, c => c.toUpperCase()) : ''; } return d; };
+const guardarRotDef = c => { try { const d = JSON.parse(localStorage.getItem(K_ROT) || '{}') || {}; localStorage.setItem(K_ROT, JSON.stringify(Object.assign(d, c))); } catch (e) {} };
+function proyAuto(L){
+  if (!L || L.proy) return;
+  try {
+    let n = '';
+    if (enEditor('oxen')) n = winDe('oxen').eval('doc&&doc.nombre||""');
+    if (!n && enEditor('flexio')) { const r = R3(); n = r && r.nombre && r.nombre() || ''; }
+    if (n && L.vps.some(v => v.img)) L.proyAuto = String(n).replace(/\s*\(ejemplo\)$/i, '');
+  } catch (e) {}
+}
+const rotulo = L => {
+  const d = rotDef(), tits = [...new Set(L.vps.slice(0, (DISTS[L.dist] || DISTS[3]).length).filter(v => v.img && v.tit).map(v => v.tit.trim()))];
+  return { proy: L.proy || L.proyAuto || '', cont: L.cont || tits.join(', '), autor: L.autor || d.autor || '', logo: L.logo || d.logo || null };
+};
 const imgCache = new Map();
 const imgDe = url => { if (!url) return Promise.resolve(null); if (imgCache.has(url)) return imgCache.get(url); const p = leerImg(url); imgCache.set(url, p); if (imgCache.size > 30) imgCache.delete(imgCache.keys().next().value); return p; };
 
@@ -1102,13 +1123,13 @@ async function dibujarLamina(x, L, s, conSel){
     else if (conSel) { x.strokeStyle = 'rgba(29,34,38,.18)'; x.lineWidth = 1; x.strokeRect(mm(r[0]), mm(r[1]), mm(r[2]), mm(r[3])); }
   }
   // rótulo
-  const ry = M.Y0 + M.AH, cols = [[.11, null], [.3, 'PROYECTO', L.proy || 'Sin nombre'], [.24, 'CONTENIDO', L.cont || '—'], [.12, 'DIBUJÓ', L.autor || '—'], [.09, 'FORMATO', L.formato], [.08, 'FECHA', new Date(L.mod || L.creado).toLocaleDateString('es-PE')], [.06, 'LÁMINA', L.num]];
+  const RT = rotulo(L), ry = M.Y0 + M.AH, cols = [[.11, null], [.3, 'PROYECTO', RT.proy || 'Sin nombre'], [.24, 'CONTENIDO', RT.cont || '—'], [.12, 'DIBUJÓ', RT.autor || '—'], [.09, 'FORMATO', L.formato], [.08, 'FECHA', new Date(L.mod || L.creado).toLocaleDateString('es-PE')], [.06, 'LÁMINA', L.num]];
   x.strokeStyle = '#1D2226'; x.lineWidth = mm(.5); x.beginPath(); x.moveTo(mm(M.X0), mm(ry)); x.lineTo(mm(M.X0 + M.AW), mm(ry)); x.stroke();
   let cx = M.X0; const tot = cols.reduce((a, c) => a + c[0], 0);
   for (const [f, et, val] of cols) {
     const cw = M.AW * f / tot;
     if (cx > M.X0) { x.lineWidth = mm(.25); x.beginPath(); x.moveTo(mm(cx), mm(ry)); x.lineTo(mm(cx), mm(ry + M.rot)); x.stroke(); }
-    if (et === null) { const lg = await imgDe(L.logo); if (lg) { const k = Math.min((cw - 4) / lg.width, (M.rot - 4) / lg.height); x.drawImage(lg, mm(cx + (cw - lg.width * k) / 2), mm(ry + (M.rot - lg.height * k) / 2), mm(lg.width * k), mm(lg.height * k)); } }
+    if (et === null) { const lg = await imgDe(RT.logo); if (lg) { const k = Math.min((cw - 4) / lg.width, (M.rot - 4) / lg.height); x.drawImage(lg, mm(cx + (cw - lg.width * k) / 2), mm(ry + (M.rot - lg.height * k) / 2), mm(lg.width * k), mm(lg.height * k)); } }
     else {
       T(et, cx + 2.5, ry + 5.5, 2.2, 600, '#777');
       let t = String(val), tam = et === 'LÁMINA' ? 6 : 3.6; x.font = `700 ${mm(tam)}px Inter, system-ui, sans-serif`;
@@ -1143,6 +1164,8 @@ async function pintarLamina(){
   document.querySelectorAll('#segFormato button').forEach(b => b.classList.toggle('on', b.dataset.v === actual.formato));
   document.querySelectorAll('#segDist button').forEach(b => b.classList.toggle('on', b.dataset.v === String(actual.dist)));
   $('fProy').value = actual.proy || ''; $('fCont').value = actual.cont || ''; $('fAutor').value = actual.autor || '';
+  { const RT = rotulo(actual); $('fProy').placeholder = RT.proy || 'Nombre del proyecto'; $('fCont').placeholder = RT.cont || 'Se llena con los títulos de los recuadros'; $('fAutor').placeholder = RT.autor || 'Tu nombre';
+    $('bLogo').textContent = RT.logo ? 'Cambiar mi logo' : 'Poner mi logo'; $('bLogoX').classList.toggle('oculto', !RT.logo); }
   pintarPanelVp(); await pintarHoja();
 }
 async function pintarHoja(){
@@ -1178,9 +1201,11 @@ $('vTit').oninput = () => { vpAct().tit = $('vTit').value; clearTimeout($('vTit'
 $('vEsc').onchange = async () => { vpAct().esc = $('vEsc').value; await guardarLamina(); pintarHoja(); };
 $('vCotas').onchange = async () => { vpAct().cotas = $('vCotas').checked; await guardarLamina(); pintarHoja(); };
 $('vQuitar').onclick = async () => { actual.vps[vpSel] = vpVacio(); await guardarLamina(); pintarLamina(); };
-[['fProy','proy'],['fCont','cont'],['fAutor','autor']].forEach(([id, k]) => $(id).oninput = () => { actual[k] = $(id).value; clearTimeout($(id)._t); $(id)._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 300); });
+[['fProy','proy'],['fCont','cont'],['fAutor','autor']].forEach(([id, k]) => $(id).oninput = () => { actual[k] = $(id).value; if (k === 'autor' && $(id).value.trim()) guardarRotDef({ autor: $(id).value.trim() }); clearTimeout($(id)._t); $(id)._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 300); });
 $('bLogo').onclick = () => $('fLogo').click();
-$('fLogo').onchange = async () => { const f = $('fLogo').files[0]; if (!f) return; actual.logo = await reducir(await leerImg(f), 500, 'image/png'); await guardarLamina(); pintarHoja(); };
+// tu logo queda para todas tus láminas (las de antes y las nuevas)
+$('fLogo').onchange = async () => { const f = $('fLogo').files[0]; if (!f) return; const lg = await reducir(await leerImg(f), 500, 'image/png'); guardarRotDef({ logo: lg }); actual.logo = null; for (const l of LAM) if (l.logo) { l.logo = null; try { await BD.poner(l); } catch (e) {} } await guardarLamina(); $('fLogo').value = ''; pintarLamina(); aviso('Logo puesto en todas tus láminas'); };
+$('bLogoX').onclick = async () => { guardarRotDef({ logo: null }); for (const l of LAM) if (l.logo) { l.logo = null; try { await BD.poner(l); } catch (e) {} } pintarLamina(); };
 $('bBorrarLam').onclick = async () => { if (!confirm('¿Borrar la lámina ' + actual.num + '?')) return; await BD.quitar(actual.id); actual = null; pintarLamina(); };
 const leerImg = f => new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = typeof f === 'string' ? f : URL.createObjectURL(f); });
 function reducir(img, max, tipo){ const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); const x = c.getContext('2d'); if (tipo !== 'image/png') { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL(tipo, .92); }
