@@ -446,7 +446,7 @@ setTimeout(function(){i.classList.add('fuera')},1750);setTimeout(function(){i.re
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.12';
+const VER = '0.12.1';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -758,6 +758,7 @@ function sincronizar(){
 })();
 
 function abrirGrupo(btn, k){
+  if (flyBtn === btn && $('flyout')) return cerrarGrupo();
   cerrarGrupo(); $('tip').classList.remove('on'); const d = docDe('flexio'); if (!d) return;
   const fl = document.createElement('div'); fl.className = 'flyout'; fl.id = 'flyout';
   fl.innerHTML = GRUPOS_3D[k][1].map(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); if (!e) return ''; const nom = (e.title || h).replace(/\s*\(.*\)\s*$/, ''); return `<button data-h="${h}" class="${h === actualDe(k) ? 'on' : ''}">${e.innerHTML}<span>${nom}</span></button>`; }).join('');
@@ -766,9 +767,10 @@ function abrirGrupo(btn, k){
   fl.style.top = Math.min(r.top, innerHeight - fl.offsetHeight - 10) + 'px';
   fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
   fl.onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; grupoActual[k] = b.dataset.h; try { localStorage.setItem('arkipro-grupos', JSON.stringify(grupoActual)); } catch (x) {} const el = d.querySelector('#herramientas [data-h="' + b.dataset.h + '"]'); btn.dataset.cur = b.dataset.h; ponerIcono(btn, el.innerHTML); el.click(); cerrarGrupo(); requestAnimationFrame(sincronizar); };
-  setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
+  escucharCierre(btn);
 }
 function abrirMas(btn){
+  if (flyBtn === btn && $('flyout')) return cerrarGrupo();
   cerrarGrupo(); $('tip').classList.remove('on'); const pool = $('masPool'); if (!pool) return;
   const fl = document.createElement('div'); fl.className = 'flyout masfly'; fl.id = 'flyout';
   [...pool.children].forEach(o => { const b = document.createElement('button'); b.className = o.classList.contains('on') ? 'on' : ''; b.disabled = o.disabled; b.innerHTML = o.querySelector('.ic').innerHTML + '<span>' + esc(o.dataset.tip) + '</span>'; b.onclick = () => { cerrarGrupo(); o._ancla = btn; o.click(); }; fl.appendChild(b); });
@@ -776,10 +778,23 @@ function abrirMas(btn){
   const r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
   fl.style.top = Math.max(10, Math.min(r.top, innerHeight - fl.offsetHeight - 10)) + 'px';
   fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
-  setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
+  escucharCierre(btn);
 }
-function cerrarFuera(e){ if (!e.target.closest('#flyout')) cerrarGrupo(); }
-function cerrarGrupo(){ const f = $('flyout'); if (f) f.remove(); removeEventListener('pointerdown', cerrarFuera, true); }
+// las ventanitas (grupos y «Más») se cierran al tocar fuera —también sobre el dibujo o el modelo, que están dentro de un iframe—,
+// al volver a tocar el mismo botón o con Esc
+let flyBtn = null;
+const docsMotor = () => [...document.querySelectorAll('iframe')].map(f => { try { return f.contentDocument; } catch (e) { return null; } }).filter(Boolean);
+function cerrarFuera(e){ const t = e.target; if (t && t.closest && (t.closest('#flyout') || (flyBtn && t.closest('.tool') === flyBtn))) return; cerrarGrupo(); }
+const cerrarEsc = e => { if (e.key === 'Escape') cerrarGrupo(); };
+function escucharCierre(btn){
+  flyBtn = btn;
+  setTimeout(() => { addEventListener('pointerdown', cerrarFuera, true); addEventListener('keydown', cerrarEsc); docsMotor().forEach(d => d.addEventListener('pointerdown', cerrarGrupo, true)); }, 0);
+}
+function cerrarGrupo(){
+  const f = $('flyout'); if (f) f.remove(); flyBtn = null;
+  removeEventListener('pointerdown', cerrarFuera, true); removeEventListener('keydown', cerrarEsc);
+  docsMotor().forEach(d => d.removeEventListener('pointerdown', cerrarGrupo, true));
+}
 
 /* ===================== BOTONES SUELTOS: deshacer, rehacer y notas ===================== */
 function flotantes(){
