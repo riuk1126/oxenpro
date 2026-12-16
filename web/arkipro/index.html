@@ -38,7 +38,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .err{color:#ff8a7a;font-size:14px;min-height:20px;margin-top:12px}
 
 /* ===== estructura (igual que la maqueta) ===== */
-#vApp{position:fixed;inset:0;display:grid;grid-template-columns:calc(58px + var(--sal)) 1fr;grid-template-rows:calc(52px + var(--sat)) 1fr}
+#vApp{position:fixed;inset:0;display:grid;grid-template-columns:calc(66px + var(--sal)) 1fr;grid-template-rows:calc(52px + var(--sat)) 1fr}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:var(--sat) 12px 0 calc(12px + var(--sal));background:var(--ui);border-bottom:1px solid var(--line);position:relative;z-index:10}
 .tools{background:var(--ui);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 8px var(--sal);overflow-y:auto;scrollbar-width:none;z-index:9}
 .tools::-webkit-scrollbar{display:none}
@@ -59,7 +59,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .nube:hover{background:var(--ui2);color:var(--tx)}
 .nube{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);padding:0 4px;white-space:nowrap}
 .nube i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(138,207,0,.2)}
-.nube.off i{background:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.2)}
+.nube.off i{background:#ffb547;box-shadow:0 0 0 3px rgba(255,181,71,.2)}
+.nube.sube i{background:#7d8bff;box-shadow:0 0 0 3px rgba(125,139,255,.25);animation:nubeLatir 1.2s ease-in-out infinite}
+@keyframes nubeLatir{50%{opacity:.35}}
 .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;font-weight:650;font-size:13.5px;border:1px solid var(--line);white-space:nowrap}
 .btn svg{width:16px;height:16px}
 .btn:active{transform:scale(.98)}
@@ -74,9 +76,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .menu .ver{padding:8px 10px 4px;font-size:11.5px;color:var(--tx3)}
 
 /* herramientas */
-.tool{position:relative;width:42px;height:40px;border-radius:11px;display:grid;place-items:center;color:var(--tx2);flex-shrink:0;transition:background-color .15s,color .15s,opacity .2s;animation:entra .3s both}
+.tool{position:relative;width:58px;height:48px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--tx2);flex-shrink:0;transition:background-color .15s,color .15s,opacity .2s;animation:entra .3s both}
 .tool:active{background:var(--ui3)}
 .tool.on{background:rgba(255,255,255,.09);color:var(--tx);box-shadow:inset 3px 0 0 var(--acc)}
+.tool .ic{display:grid;place-items:center;height:22px}
+.tool small{font-size:10px;line-height:1;font-weight:600;letter-spacing:-.01em;max-width:56px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;opacity:.85}
+.tool.on small{opacity:1}
+.tool.mas .ic{font-size:20px;font-weight:700;letter-spacing:1px;line-height:1}
 .tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tool[disabled]{opacity:.3}
 .tool .sw{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2px var(--ui),0 0 0 3.5px rgba(255,255,255,.4)}
@@ -144,8 +150,9 @@ select.in{width:100%;appearance:auto}
 .nota{font-size:12px;color:var(--tx3);margin:8px 0 0}
 
 /* ===== zurdos: la barra y los paneles cambian de lado ===== */
-body.zurdo #vApp{grid-template-columns:1fr calc(58px + env(safe-area-inset-right,0px))}
+body.zurdo #vApp{grid-template-columns:1fr calc(66px + env(safe-area-inset-right,0px))}
 .flyout{position:fixed;z-index:60;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:var(--ui2);border:1px solid var(--line);box-shadow:0 20px 40px rgba(0,0,0,.45);animation:entra .18s both}
+.flyout.masfly{display:grid;grid-template-columns:1fr 1fr;width:max-content}
 .flyout button{display:flex;align-items:center;gap:12px;height:44px;padding:0 16px 0 10px;border-radius:9px;color:var(--tx2);font-size:14px;font-weight:600;white-space:nowrap}
 .flyout button:hover{background:var(--ui3);color:var(--tx)}
 .flyout button.on{background:rgba(102,102,255,.18);color:var(--tx)}
@@ -439,7 +446,7 @@ setTimeout(function(){i.classList.add('fuera')},1750);setTimeout(function(){i.re
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.11';
+const VER = '0.12';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -464,7 +471,8 @@ const CSS_MOTOR = {
     #btnAyuda,#btnCuenta{display:none!important}
     :root{--verde:#162EEA!important;--verde2:#7B88FF!important}
     .btn-verde{color:#fff!important}
-    .ib.activo{color:#7B88FF!important}`,
+    .ib.activo{color:#7B88FF!important}
+    .ark-vlbl{display:block;font:600 9.5px/1 Inter,system-ui,sans-serif;color:rgba(244,246,242,.7);text-align:center;margin:2px 0 5px;letter-spacing:-.01em;pointer-events:none}`,
   flexio: `.barra-sup,#herramientas{display:none!important}
     #herrNombre{left:12px!important}
     .gal-cab .marca,#gInv,.rinv{display:none!important}
@@ -488,7 +496,14 @@ const CSS_MOTOR = {
     #galeria .gal-sub{color:#F4F6F2!important}
     #galeria .tarjeta .mini{background:linear-gradient(#F4F6F2,#E2E6E0)!important}
     #galeria .ib{color:#F4F6F2!important}
-    :root{--acento:#162EEA!important}`
+    :root{--acento:#162EEA!important}
+    /* mismo tema oscuro que el resto de ArkiPro en los paneles del 3D (la vista del modelo queda clara, como en SketchUp) */
+    :root{--panel:rgba(37,43,48,.94)!important;--txt:#F4F6F2!important;--txt2:rgba(244,246,242,.62)!important;--linea:rgba(244,246,242,.1)!important;--osc:#0f1215!important;--sombra:0 10px 30px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.2)!important}
+    .ib:hover{background:rgba(255,255,255,.07)!important}.ib:active{background:rgba(255,255,255,.12)!important}
+    .panel input,.panel select,.panel textarea{background:rgba(255,255,255,.06)!important;color:var(--txt)!important;border-color:var(--linea)!important}
+    #biblio{width:68px!important;padding:5px!important}
+    #biblio .ib{width:58px!important;height:auto!important;min-height:44px!important;padding:6px 0 5px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+    #biblio .ark-lbl{display:block;font:600 9.5px/1 Inter,system-ui,sans-serif;letter-spacing:-.01em;opacity:.8;white-space:nowrap;pointer-events:none}`
 };
 // Herramientas de Boceto: los botones reales del motor de dibujo, en el orden de ArkiPro
 const T_OXEN = [
@@ -503,6 +518,14 @@ const T_FLEXIO_ARRIBA = [['bAtras','Mis modelos'],0];
 const T_FLEXIO_ABAJO = [0,['bVistas','Vistas'],['bRayos','Rayos X'],['bExt','Ver todo'],['bMenu','Menú (importar, exportar, compartir)'],0,['x:importar','Importar dibujo del boceto']];
 // herramientas del 3D agrupadas (como Affinity): un botón por familia; toca otra vez para elegir dentro del grupo
 const GRUPOS_3D = { dibujo: ['Dibujar', ['linea','arco','rectangulo','circulo','poligono']], transformar: ['Mover, rotar y escalar', ['mover','rotar','escalar']], medir: ['Medir y acotar', ['medir','cota']], navegar: ['Órbita y desplazar', ['orbitar','desplazar']] };
+// nombre corto que va debajo de cada ícono (el nombre largo sigue en la ayuda al mantener presionado)
+const CORTO = { bGaleria:'Bocetos', bPincel:'Pincel', bBorrador:'Borrar', bRelleno:'Relleno', bSeleccion:'Selección', bMuro:'Muro', bCota:'Cota', bTexto:'Texto', bPin:'Nota', bSimbolo:'Bloques', bColor:'Color', bCapas:'Capas', bGotero2:'Gotero', bGuias:'Guías', bMenu:'Menú',
+  bAtras:'Modelos', 'h:seleccionar':'Selección', 'h:borrar':'Borrar', 'h:pintar':'Pintar', 'g:dibujo':'Dibujar', 'h:empujar':'Empujar', 'g:transformar':'Mover', 'h:equidistancia':'Copia par.', 'g:medir':'Medir', 'g:navegar':'Navegar', bVistas:'Vistas', bRayos:'Rayos X', bExt:'Ver todo', 'x:importar':'Del boceto',
+  btnNuevo:'Nuevo', gNuevo:'Nuevo', 'x:nube':'Nube', btnAyuda:'Ayuda', gTutorial:'Ayuda', gImportar:'Importar', gAjustes:'Ajustes', 'x:cuenta':'Cuenta', 'x:capas':'Capas', 'x:escalera':'Escalera', 'x:sol':'Sol' };
+const corto = x => CORTO[x.id] || String(x.nombre || '').split(/[\s(,]/)[0].slice(0, 9);
+// lo que se usa menos va dentro de «Más» para que la barra sea corta y clara
+const MAS = { oxen: ['bPin','bGotero2','bGuias','bMenu'], flexio: ['h:pintar','h:equidistancia','bVistas','bRayos','bExt','bMenu'] };
+const ponerIcono = (b, html) => { const ic = b.querySelector('.ic'); if (ic) ic.innerHTML = html; else b.innerHTML = html; };
 const OMITIR_3D = ['cortar']; // el plano de sección está en «Cortes» arriba
 const DE_GRUPO = {}; for (const k in GRUPOS_3D) for (const h of GRUPOS_3D[k][1]) DE_GRUPO[h] = k;
 let grupoActual = {}; try { grupoActual = JSON.parse(localStorage.getItem('arkipro-grupos') || '{}'); } catch (e) {}
@@ -518,8 +541,8 @@ function botonesGaleria(m){
   const d = docDe(m); if (!d) return [];
   const de = (id, nombre) => ({ id, nombre, el: d.getElementById(id), gal: true });
   const nube = { id: 'x:nube', nombre: 'Mi nube', el: true, propio: true }, cuenta = { id: 'x:cuenta', nombre: 'Mi cuenta y equipo', el: true, propio: true };
-  if (m === 'oxen') return [de('btnNuevo', 'Nuevo boceto'), nube, 0, de('btnAyuda', 'Tutorial'), '*', cuenta];
-  return [de('gNuevo', 'Nuevo modelo'), de('gImportar', 'Importar SketchUp, AutoCAD u otro'), nube, 0, de('gTutorial', 'Tutorial'), de('gAjustes', 'Ajustes'), '*', cuenta];
+  if (m === 'oxen') return [nube, 0, de('btnAyuda', 'Tutorial'), '*', cuenta];
+  return [de('gImportar', 'Importar SketchUp, AutoCAD u otro'), nube, 0, de('gTutorial', 'Tutorial'), de('gAjustes', 'Ajustes'), '*', cuenta];
 }
 const ICO_IMPORTAR = '<svg viewBox="0 0 24 24"><path d="M4 20l4-1 9-9-3-3-9 9z"/><path d="M13 5l3 3"/><path d="M19 13v6h-6"/><path d="M19 19l-5-5"/></svg>';
 
@@ -557,9 +580,11 @@ function crearMotor(m){
     try {
       const d = f.contentDocument;
       if (d && !d.getElementById('arkipro-css')) { const st = d.createElement('style'); st.id = 'arkipro-css'; st.textContent = CSS_MOTOR[m]; d.head.appendChild(st); }
-      if (m === 'oxen') { copiarIconos(d); recolorear(d); }
+      if (m === 'oxen') { copiarIconos(d); recolorear(d);
+        // las dos barritas de la derecha dicen qué son
+        [['sTamano','Tamaño'],['sOpacidad','Opacidad']].forEach(([id, t]) => { const v = d.getElementById(id); if (v && !(v.previousElementSibling && v.previousElementSibling.classList.contains('ark-vlbl'))) { const l = d.createElement('small'); l.className = 'ark-vlbl'; l.textContent = t; v.parentNode.insertBefore(l, v); } }); }
       d.documentElement.classList.toggle('ark-zurdo', mano === 'zurdo');
-      if (m === 'flexio') d.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true);
+      if (m === 'flexio') { d.addEventListener('pointerdown', e => cerrarFlotantes3D(e.target), true); etiquetarBiblio(d); }
       vigilar(m, d);
     } catch (e) {}
     if (m === modo) { $('cargando').classList.add('fuera'); pintarHerramientas(); }
@@ -612,25 +637,37 @@ function botonesDe(m){
   });
   return lista.concat(T_FLEXIO_ABAJO.map(x => x === 0 || x === '*' ? x : x[0].startsWith('x:') ? { id: x[0], nombre: x[1], el: true, propio: true } : { id: x[0], nombre: x[1], el: d.getElementById(x[0]) }));
 }
+// la biblioteca del 3D (ventanas, puertas, baño…) también lleva su nombre debajo de cada ícono
+function etiquetarBiblio(d){
+  if (!d) return;
+  d.querySelectorAll('#biblio > .ib, #biblio > button').forEach(b => {
+    if (b.querySelector('.ark-lbl')) return; const t = (b.title || b.getAttribute('aria-label') || '').trim(); if (!t) return;
+    const l = d.createElement('small'); l.className = 'ark-lbl'; l.textContent = /^Importar/.test(t) ? 'Importar' : t.split(/[\s(]/)[0]; b.appendChild(l);
+  });
+}
 function enEditor(m){ const d = docDe(m); if (!d) return false; const e = d.getElementById('editor'); return !!e && !e.classList.contains('oculto'); }
 function pintarHerramientas(){
   const t = $('tools');
   if (modo === 'lam') { t.innerHTML = ''; firma = 'lam'; return; }
+  if (modo === 'flexio') etiquetarBiblio(docDe('flexio'));
   if (modo === 'esc') { firma = 'esc'; if (window.ArkiEsc) window.ArkiEsc.barra(t); else t.innerHTML = ''; return; }
   const ed = enEditor(modo);
   // en la galería de proyectos la barra queda vacía; en el editor aparecen todas las herramientas
-  const vis = (ed ? botonesDe(modo) : botonesGaleria(modo)).filter(x => x === 0 || x === '*' || x.el);
+  let vis = (ed ? botonesDe(modo) : botonesGaleria(modo)).filter(x => x === 0 || x === '*' || x.el);
+  const masIds = ed ? (MAS[modo] || []) : [], masLista = vis.filter(x => x && x.id && masIds.includes(x.id));
+  if (masLista.length) { vis = vis.filter(x => !masLista.includes(x)); const i = vis.indexOf('*'); const masBtn = { id: 'x:mas', nombre: 'Más herramientas', el: true, propio: true }; if (i >= 0) vis.splice(i, 0, masBtn); else vis.push(0, masBtn); }
   const f = modo + '|' + ed + '|' + vis.map(x => x && x.id || x).join(',');
   if (f === firma) return sincronizar();
   firma = f;
   t.innerHTML = '';
-  let k = 0;
-  vis.forEach(x => {
+  let k = 0; const pool = document.createElement('div'); pool.hidden = true; pool.id = 'masPool';
+  [...vis, ...masLista.map(x => Object.assign({}, x, { enMas: true }))].forEach(x => {
     if (x === 0) { if (t.lastChild && !t.lastChild.classList.contains('sep')) { const s = document.createElement('div'); s.className = 'sep'; t.appendChild(s); } return; }
     if (x === '*') { const r = document.createElement('div'); r.className = 'relleno'; t.appendChild(r); return; }
     const b = document.createElement('button');
     b.className = 'tool'; b.dataset.id = x.id; b.setAttribute('aria-label', x.nombre); b.dataset.tip = x.nombre; b.style.animationDelay = (k++ * 18) + 'ms';
-    if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
+    if (x.id === 'x:mas') b.innerHTML = '';
+    else if (x.id === 'x:importar') b.innerHTML = ICO_IMPORTAR;
     else if (x.id === 'x:capas') b.innerHTML = ICO_CAPAS;
     else if (x.id === 'x:escalera') b.innerHTML = ICO_ESCALERA;
     else if (x.id === 'x:sol') b.innerHTML = ICO_SOL;
@@ -640,6 +677,8 @@ function pintarHerramientas(){
     else if (x.id === 'bColor') b.innerHTML = '<span class="sw"></span>';
     else if (modo === 'oxen') { const u = x.el.querySelector('use'); b.innerHTML = u ? `<svg viewBox="0 0 24 24"><use href="${u.getAttribute('href')}"/></svg>` : x.el.innerHTML; }
     else b.innerHTML = x.el.innerHTML;
+    b.innerHTML = `<span class="ic">${b.innerHTML}</span><small>${esc(corto(x))}</small>`;
+    if (x.id === 'x:mas') { b.classList.add('mas'); b.querySelector('.ic').textContent = '•••'; b.onclick = () => abrirMas(b); t.appendChild(b); return; }
     if (x.grupo) { b.classList.add('grupo'); b.dataset.cur = actualDe(x.grupo); }
     b.onclick = () => {
       if (x.id === 'x:nube') return abrirNube(); if (x.id === 'x:cuenta') return abrirCuenta();
@@ -648,11 +687,12 @@ function pintarHerramientas(){
       const el = refrescar(x); if (!el) return;
       // desde la galería se abre el editor: sus paneles no se pegan al botón
       if (x.gal) { el.click(); return requestAnimationFrame(sincronizar); }
-      const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b); sincronizar(); });
+      const antes = flotantesAbiertos(); el.click(); requestAnimationFrame(() => { anclarNuevos(antes, b._ancla || b); sincronizar(); });
     };
     if (x.grupo) { let lp = null; b.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = 'ya'; abrirGrupo(b, x.grupo); }, 450); }); b.addEventListener('pointerup', e => { if (lp === 'ya') { e.preventDefault(); b.dataset.saltar = '1'; } clearTimeout(lp); lp = null; }); b.addEventListener('click', e => { if (b.dataset.saltar) { e.stopImmediatePropagation(); delete b.dataset.saltar; } }, true); }
-    t.appendChild(b);
+    (x.enMas ? pool : t).appendChild(b);
   });
+  if (pool.childElementCount) t.appendChild(pool);
   ajustarBarra();
   sincronizar();
 }
@@ -690,7 +730,7 @@ function sincronizar(){
     if (b.dataset.id.startsWith('g:')) {
       // si se eligió otra herramienta del grupo (por ejemplo desde el teclado), el botón la muestra
       const k = b.dataset.id.slice(2), on = GRUPOS_3D[k][1].find(h => { const e = d.querySelector('#herramientas [data-h="' + h + '"]'); return e && e.classList.contains('on'); });
-      if (on && on !== b.dataset.cur) { grupoActual[k] = on; b.dataset.cur = on; const e = d.querySelector('#herramientas [data-h="' + on + '"]'); b.innerHTML = e.innerHTML; }
+      if (on && on !== b.dataset.cur) { grupoActual[k] = on; b.dataset.cur = on; const e = d.querySelector('#herramientas [data-h="' + on + '"]'); ponerIcono(b, e.innerHTML); }
       b.classList.toggle('on', !!on); return;
     }
     const el = refrescar({ id: b.dataset.id }); if (!el) return;
@@ -725,7 +765,17 @@ function abrirGrupo(btn, k){
   const r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
   fl.style.top = Math.min(r.top, innerHeight - fl.offsetHeight - 10) + 'px';
   fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
-  fl.onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; grupoActual[k] = b.dataset.h; try { localStorage.setItem('arkipro-grupos', JSON.stringify(grupoActual)); } catch (x) {} const el = d.querySelector('#herramientas [data-h="' + b.dataset.h + '"]'); btn.dataset.cur = b.dataset.h; btn.innerHTML = el.innerHTML; el.click(); cerrarGrupo(); requestAnimationFrame(sincronizar); };
+  fl.onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; grupoActual[k] = b.dataset.h; try { localStorage.setItem('arkipro-grupos', JSON.stringify(grupoActual)); } catch (x) {} const el = d.querySelector('#herramientas [data-h="' + b.dataset.h + '"]'); btn.dataset.cur = b.dataset.h; ponerIcono(btn, el.innerHTML); el.click(); cerrarGrupo(); requestAnimationFrame(sincronizar); };
+  setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
+}
+function abrirMas(btn){
+  cerrarGrupo(); $('tip').classList.remove('on'); const pool = $('masPool'); if (!pool) return;
+  const fl = document.createElement('div'); fl.className = 'flyout masfly'; fl.id = 'flyout';
+  [...pool.children].forEach(o => { const b = document.createElement('button'); b.className = o.classList.contains('on') ? 'on' : ''; b.disabled = o.disabled; b.innerHTML = o.querySelector('.ic').innerHTML + '<span>' + esc(o.dataset.tip) + '</span>'; b.onclick = () => { cerrarGrupo(); o._ancla = btn; o.click(); }; fl.appendChild(b); });
+  document.body.appendChild(fl);
+  const r = btn.getBoundingClientRect(), zurdo = document.body.classList.contains('zurdo');
+  fl.style.top = Math.max(10, Math.min(r.top, innerHeight - fl.offsetHeight - 10)) + 'px';
+  fl.style.left = (zurdo ? r.left - fl.offsetWidth - 8 : r.right + 8) + 'px';
   setTimeout(() => addEventListener('pointerdown', cerrarFuera, true), 0);
 }
 function cerrarFuera(e){ if (!e.target.closest('#flyout')) cerrarGrupo(); }
@@ -1532,7 +1582,29 @@ $('mSalir').onclick = async () => {
   $('menu').classList.add('oculto'); await A.salir(); cerrarMotores(); verEntrar('Sesión cerrada.');
 };
 addEventListener('storage', e => { if (e.key === 'raiki-sesion' && !e.newValue && !$('vApp').classList.contains('oculto')) { cerrarMotores(); verEntrar('Tu sesión se cerró. Vuelve a entrar.'); } });
-const red = () => { $('nube').classList.toggle('off', !navigator.onLine); $('nube').querySelector('span').textContent = navigator.onLine ? 'Guardado y en la nube' : 'Sin internet: se sube al volver'; };
+// estado de guardado: solo dice "en la nube" cuando de verdad se pudo hablar con la nube
+// (navigator.onLine dice "sí" con cualquier red, aunque no llegue a internet)
+let nubeOk = null, nubeRevisada = 0;
+async function probarNube(){
+  if (!navigator.onLine || !A.sesion()) { nubeOk = false; return red(); }
+  try { await A.rpc('mis_apps'); nubeOk = true; } catch (e) { nubeOk = false; }
+  nubeRevisada = Date.now(); red();
+}
+function subiendo(){
+  try { const w = winDe('oxen'); const t = w && w.Nube && w.Nube.resumen && w.Nube.resumen(); if (t && /^Respaldando/.test(t)) return true; } catch (e) {}
+  return false;
+}
+const red = () => {
+  const b = $('nube'), t = b.querySelector('span');
+  b.classList.remove('off', 'sube');
+  if (!navigator.onLine || nubeOk === false) { b.classList.add('off'); t.textContent = 'Guardado en la tablet · se sube al volver la señal'; b.title = 'Tu trabajo está guardado en este equipo. Todavía no se pudo subir a tu nube RAIKI: se sube solo cuando vuelva la conexión.'; return; }
+  if (nubeOk === null) { b.classList.add('sube'); t.textContent = 'Revisando la nube…'; return; }
+  if (subiendo()) { b.classList.add('sube'); t.textContent = 'Subiendo a la nube…'; return; }
+  t.textContent = 'Guardado y en la nube'; b.title = 'Tu trabajo está guardado en este equipo y respaldado en tu nube RAIKI.';
+};
+addEventListener('online', () => { nubeOk = null; red(); setTimeout(probarNube, 1500); });
+setInterval(() => { if (document.hidden) return; if (Date.now() - nubeRevisada > 60000) probarNube(); else red(); }, 4000);
+setTimeout(probarNube, 800);
 $('mCuenta').onclick = () => abrirCuenta(); $('nube').onclick = abrirNube; $('mNube').onclick = () => { $('menu').classList.add('oculto'); abrirNube(); };
 addEventListener('online', red); addEventListener('offline', red); red();
 $('mVer').textContent = 'ArkiPro ' + VER + ' · se actualiza solo';

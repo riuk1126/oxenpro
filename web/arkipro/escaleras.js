@@ -1533,11 +1533,11 @@ const ICO = {
 const svg = k => `<svg viewBox="0 0 24 24">${ICO[k]}</svg>`;
 function barra(el){
   if (el) ST.tools = el; const t = ST.tools; if (!t || !ST.visible) return;
-  const B = (id, nom, on, dis) => `<button class="tool${on ? ' on' : ''}" data-et="${id}" title="${nom}" aria-label="${nom}"${dis ? ' disabled' : ''}>${svg(id)}</button>`, sep = '<div class="sep"></div>';
+  const CORTO_E = { nueva: 'Nueva', abrir: 'Abrir', gal: 'Escaleras', planta: 'Planta', corte: 'Corte', d3: '3D', todo: 'Todo', des: 'Deshacer', reh: 'Rehacer', fit: 'Encajar', muro: 'Muro', nota: 'Nota', foto: 'Foto', pdf: 'Informe', m3d: 'A 3D' };
+  const B = (id, nom, on, dis) => `<button class="tool${on ? ' on' : ''}" data-et="${id}" data-tip="${nom}" aria-label="${nom}"${dis ? ' disabled' : ''}><span class="ic">${svg(id)}</span><small>${CORTO_E[id] || ''}</small></button>`, sep = '<div class="sep"></div>';
   // en la galería: accesos para empezar (la barra no queda vacía)
   if (!ST.P) {
-    t.innerHTML = B('nueva', 'Nueva escalera') + B('abrir', 'Abrir copia .json');
-    t.querySelector('[data-et="nueva"]').onclick = () => asistente();
+    t.innerHTML = B('abrir', 'Abrir copia .json');
     t.querySelector('[data-et="abrir"]').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => i.files[0] && importar(i.files[0]); i.click(); };
     return;
   }
@@ -1667,7 +1667,7 @@ function montar(root){
   root.innerHTML = `
   <div class="eg" id="eGal">
     <h2>Levantamiento de escaleras</h2>
-    <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Funciona sin internet y se respalda en tu nube./p>
+    <p class="sub">Mide en obra paso por paso: la planta, el corte y el 3D se dibujan solos con las mismas medidas. Agrega muros, vigas, losa, baranda y fotos. Funciona sin internet y se respalda en tu nube.</p>
     <div id="eRec"></div>
     <div id="eNube"></div>
     <div class="eg-lista" id="eLista"></div>

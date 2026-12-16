@@ -3235,13 +3235,20 @@ function dialogoNuevo() {
   modal(`<h3>Nueva hoja</h3>
     <div class="etq">Tipo de hoja</div><div class="opciones" id="oTipo">${TIPOS.map(t => `<button data-id="${t.id}" class="${t.id === tipo ? 'activo' : ''}">${t.n}<small>${t.d}</small></button>`).join('')}</div>
     <div id="oEscWrap" class="oculto"><div class="etq">Escala</div><div class="opciones" id="oEsc">${[20, 25, 50, 75, 100, 200].map(e => `<button data-id="${e}" class="${e === esc ? 'activo' : ''}">1/${e}</button>`).join('')}<button data-id="otra">Otra…</button></div><input type="text" id="oEscOtra" class="oculto" inputmode="numeric" placeholder="Escribe la escala: 1 / … (ej. 30)" style="margin-top:8px"></div>
+    <button type="button" class="mas-opc" id="oMasBtn"><span>Tamaño, papel y resolución</span><b id="oResumen"></b><i>▾</i></button>
+    <div id="oMas" class="oculto">
     <div class="etq">Tamaño</div><div class="opciones" id="oFmt">${opcionesHtml(F, fmt, o => { const k = 30 / Math.max(o.w, o.h); return `<span class="hoja" style="width:${o.w * k}px;height:${o.h * k}px"></span>`; })}</div>
     <div class="etq">Papel</div><div class="opciones" id="oPap">${opcionesHtml(PAPELES, pap, o => `<span class="hoja" style="width:26px;height:20px;background:${o.color}"></span>`)}</div>
     <div class="etq">Resolución</div><div class="opciones" id="oCal">${CALIDADES.map(c => `<button data-id="${c.id}" class="${c.id === cal ? 'activo' : ''}">${c.n}<small>${c.ppp ? c.ppp + ' ppp' : pppAuto() + ' ppp en este equipo'}</small></button>`).join('')}</div>
     <div class="nota-cal" id="oCalNota"></div>
+    </div>
     <div class="modal-btns"><button id="mNo">Cancelar</button><button class="ok" id="mSi">Crear</button></div>`, cerrar => {
+    // lo de siempre ya viene elegido (A4 horizontal, papel blanco): solo se abre si quieres cambiarlo
+    const resumen = () => { const f0 = F.find(x => x.id === fmt), p0 = PAPELES.find(x => x.id === pap); $('oResumen').textContent = (f0 ? f0.n : '') + (p0 ? ' · ' + (p0.n || p0.nombre || '') : ''); };
+    $('oMasBtn').onclick = () => { const o = $('oMas').classList.toggle('oculto'); $('oMasBtn').classList.toggle('abierto', !o); };
+    setTimeout(resumen, 0);
     const sel = (id, fn) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); fn(b.dataset.id); });
-    sel('oFmt', v => { fmt = v; notaCal(); }); sel('oPap', v => pap = v);
+    sel('oFmt', v => { fmt = v; notaCal(); resumen(); }); sel('oPap', v => { pap = v; resumen(); });
     const notaCal = () => { const f0 = F.find(x => x.id === fmt), f = resolucionHoja(f0.w, f0.h, cal), ppp = Math.round(150 * f), pedido = (CALIDADES.find(c => c.id === cal).ppp || pppAuto());
       $('oCalNota').textContent = ppp < pedido - 4 ? `En este equipo esta hoja queda en ${ppp} ppp para que siga fluida.` : cal === 'maxima' && EQUIPO.nivel < 3 ? 'Máxima en este equipo puede ir más lento con muchas capas.' : ''; };
     sel('oCal', v => { cal = v; aj.calidad = v; guardarAjustes(); notaCal(); }); notaCal();

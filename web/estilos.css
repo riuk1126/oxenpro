@@ -466,3 +466,9 @@ body > #aviso{position:fixed;z-index:210;pointer-events:none}
 .flexio-banner .fx-btn:disabled{opacity:.6}
 .flexio-banner .fx-x{background:none;border:0;color:inherit;opacity:.55;font-size:22px;width:36px;height:36px;cursor:pointer}
 @media (max-width:640px){.flexio-banner{flex-wrap:wrap}.flexio-banner .fx-txt{flex-basis:calc(100% - 110px)}.flexio-banner .fx-btn{flex:1}}
+
+/* «Nueva hoja»: tamaño, papel y resolución quedan plegados (ya vienen elegidos) */
+.mas-opc{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--linea);color:inherit;font-size:14px;font-weight:600;text-align:left}
+.mas-opc b{margin-left:auto;font-weight:500;opacity:.65;font-size:13px}
+.mas-opc i{font-style:normal;opacity:.6;transition:transform .2s}
+.mas-opc.abierto i{transform:rotate(180deg)}
