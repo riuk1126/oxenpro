@@ -472,3 +472,8 @@ body > #aviso{position:fixed;z-index:210;pointer-events:none}
 .mas-opc b{margin-left:auto;font-weight:500;opacity:.65;font-size:13px}
 .mas-opc i{font-style:normal;opacity:.6;transition:transform .2s}
 .mas-opc.abierto i{transform:rotate(180deg)}
+.af-sel{width:100%;background:var(--gris2);border:1px solid var(--linea);color:var(--texto);border-radius:9px;padding:9px 10px;font:inherit;margin-bottom:6px}
+.af-fila{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:6px 0}
+.af-fila small{opacity:.7}.af-fila select{grid-column:1/-1;margin:0}
+#afAmb{max-height:38vh;overflow:auto}
+.af-res{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(138,207,0,.12);font-size:14px}

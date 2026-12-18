@@ -24,6 +24,13 @@ App aparte de modelado 3D con la misma cuenta RAIKI: ver [modelo3d/README.md](mo
 - **Bocetos compartidos:** menú ⋯ del boceto → *Compartir con…* y eliges a qué personas del equipo (o a todo el equipo). En la galería, debajo del boceto, aparece con quiénes lo compartes; desde el mismo menú puedes cambiar las personas. Cada vez que sales del boceto se sube la última versión; el equipo la ve en *Compartidos por mi equipo* (zoom, exportar o hacer una copia).
 - Los datos viven en Supabase (proyecto *oxenpro*). El número de WhatsApp para comprar/renovar se pone en `web/acceso.js` (`WHATSAPP`).
 
+## ArkiPro · Levantamiento de señalización (INDECI)
+- **Nuevo boceto → Levantamiento de señalización (INDECI)**: hoja a escala con muros editables, leyenda de señalización y cálculo de aforo ya puestos.
+- **Símbolos → Señalización**: 22 señales a color. La **leyenda** se llena sola con las señales puestas (con cantidad); arrástrala para moverla.
+- **Aforo** (menú ⋯ → Cálculo de aforo): tipo de negocio + área de cada ambiente → aforo (RNE A.070, RM 061-2021-VIVIENDA; oficinas A.080, aulas A.040, bares A.100). El cartel de aforo muestra el número.
+- **Láminas**: *Señalización INDECI* pone la leyenda, el aforo y cada detalle de instalación en su propio recuadro; los recuadros se pueden mover y estirar; el contenido se puede girar 0/90/180/270°.
+- Código: `web/senales.js` y `web/indeci.js`.
+
 ## ArkiPro · Levantamiento de escaleras (modo **Escalera**)
 - **Paso por paso**: en *Medidas* escribes el contrapaso y el paso de cada escalón (en cm), los descansos (largo y si sigue recto, gira en L o da la vuelta en U) y la llegada. **Planta, corte y 3D salen de las mismas medidas**: lo que cambias en uno cambia en los otros.
 - **Arrastrar**: toca un paso en la planta, el corte o el 3D; en el corte, el círculo celeste cambia contrapaso y paso a la vez; en la planta, el largo.

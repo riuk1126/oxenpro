@@ -570,6 +570,7 @@ function finPuntero(e) {
         if (o) verPin(o); else if (pinVisto) ocultarPin();
         else { const mu = muroEn(dd), ob = objetoEn(dd);
           if (ob && ob.tipo === 'ambiente') dialogoAmbiente(ob);
+          else if (ob && ob.tipo === 'cuadroAforo') dialogoAforo(ob); else if (ob && ob.tipo === 'leyendaSenal') dialogoLeyenda(ob);
           else if (mu) { elegirHerramienta('muro'); elegirMuro(mu); }
           else if (!mostrarArea(dd)) { ocultarArea(); if (muroSel) elegirMuro(null); } } }
       if (gestoTap.max >= 2 && !gestoTap.movido && dt < 380) { gestoTap.max >= 4 ? alternarInterfaz() : gestoTap.max === 3 ? hacerRehacer() : hacerDeshacer(); }
@@ -936,6 +937,7 @@ function terminarTrazo(e) {
     const oc = objetoEn(t.inicio);
     if (oc && oc.tipo === 'cota') { trazo = t; cancelarTrazo(); if (t.cotaAntes === oc) editarCota(oc); else { cotaSel = oc; pedirSup(); } return; }
     if (oc && oc.tipo === 'ambiente') { trazo = t; cancelarTrazo(); dialogoAmbiente(oc); return; }
+    if (oc && (oc.tipo === 'leyendaSenal' || oc.tipo === 'cuadroAforo')) { trazo = t; cancelarTrazo(); oc.tipo === 'cuadroAforo' ? dialogoAforo(oc) : dialogoLeyenda(oc); return; }
     const mu = muroEn(t.inicio); if (mu) { trazo = t; cancelarTrazo(); elegirHerramienta('muro'); elegirMuro(mu); return; }
     if (aEscala() && figuraEn(t.inicio)) { trazo = t; cancelarTrazo(); mostrarArea(t.inicio); return; }
     const o = simEn(t.inicio);
@@ -1511,7 +1513,7 @@ function renderObjetos(previa, previaSim) {
   const c = anotCtx; c.clearRect(0, 0, doc.w, doc.h);
   if (doc.rotulo) dibujarRotulo(c);
   dibujarMuros(c);
-  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') dibujarSim(c, o); else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); }
+  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') dibujarSim(c, o); else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); else if (o.tipo === 'leyendaSenal') dibujarLeyendaSenal(c, o); else if (o.tipo === 'cuadroAforo') dibujarCuadroAforo(c, o); }
   dibujarCodigosVanos(c);
   for (const o of doc.objetos) if (o.tipo === 'pin') dibujarPin(c, o); // las notas siempre encima
   if (previa) dibujarCota(c, previa, true);
@@ -1522,7 +1524,7 @@ function objetoEn(d) {
   const tol = 16 / escalaVista();
   for (let i = doc.objetos.length - 1; i >= 0; i--) {
     const o = doc.objetos[i];
-    if ((o.tipo === 'ambiente' || o.tipo === 'cuadroVanos') && o._bb && d.x >= o._bb[0] - tol / 2 && d.x <= o._bb[2] + tol / 2 && d.y >= o._bb[1] - tol / 2 && d.y <= o._bb[3] + tol / 2) return o;
+    if ((o.tipo === 'ambiente' || o.tipo === 'cuadroVanos' || o.tipo === 'leyendaSenal' || o.tipo === 'cuadroAforo') && o._bb && d.x >= o._bb[0] - tol / 2 && d.x <= o._bb[2] + tol / 2 && d.y >= o._bb[1] - tol / 2 && d.y <= o._bb[3] + tol / 2) return o;
     if (o.tipo === 'texto' && o._bb && d.x >= o._bb[0] - tol / 2 && d.x <= o._bb[2] + tol / 2 && d.y >= o._bb[1] - tol / 2 && d.y <= o._bb[3] + tol / 2) return o;
     if (o.tipo === 'angulo' && o._t && Math.hypot(d.x - o._t.x, d.y - o._t.y) < tol + 4 * doc.pxmm) return o;
     if (o.tipo === 'cota') {
@@ -1998,6 +2000,7 @@ function textoSim(o) {
   if (sim.id === 'viga') { const q = seccionSim(o); return (o.texto || 'V') + ` (${f2(q.sw)}×${f2(q.sh)})`; }
   if (sim.estructura) return o.texto || null;
   if (o.sid === 'nivel') return o.texto || textoNivel(o);
+  if (o.sid === 'sn_aforo') { const n = aforoTotal(); return n ? String(n) : null; }
   return o.texto || (o.sid === 'corte' ? 'A' : null);
 }
 // ---- niveles: el primero que se pone es el ±0.00; los demás se calculan por su altura en la hoja ----
@@ -2102,6 +2105,7 @@ function cajaSim(o) { // caja en unidades locales del símbolo
     if (sim.tipo === 'abertura') return [-mm, -q.sw / 2 - mm - (sim.id === 'viga' ? 0.35 : 0), o.w + mm, q.sw / 2 + mm];
     return [-q.sw / 2 - mm, -(sim.circular ? q.sw : q.sh) / 2 - mm, q.sw / 2 + mm, (sim.circular ? q.sw : q.sh) / 2 + mm]; }
   if (sim.tipo === 'abertura') return [-m, -Math.max(o.w, 0.3) - m, o.w + m, 0.25];
+  if (sim.caja) return sim.caja;
   if (sim.tipo === 'papel') return sim.id === 'nivel' ? [-0.5, -1.2, 3.3, 0.2] : sim.id === 'norte' ? [-0.6, -0.9, 0.6, 0.6] : [-0.7, -1.1, 1.3, 0.7];
   if (sim.base) return [-sim.w / 2 - m, -sim.h - m, sim.w / 2 + m, m];
   return [-sim.w / 2 - m, -sim.h / 2 - m, sim.w / 2 + m, sim.h / 2 + m];
@@ -2194,7 +2198,7 @@ function iniciarArq(e) {
   if (herramienta === 'cota') { t.a = imanCota(d); t.b = t.a; if (aj.cotaModo === 'angulo' || aj.cotaModo === 'nivel') t.angulo = true; }
   if (herramienta === 'pin') { t.obj = pinEn(d); if (t.obj) { t.antes = snapObj(); t.ox = t.obj.x - d.x; t.oy = t.obj.y - d.y; }
     else { const f = fotoEn(d); if (f) { t.obj = f; t.caja = true; t.antes = snapObj(); t.ox = f.fx - d.x; t.oy = f.fy - d.y; } } }
-  if (herramienta === 'texto') { t.obj = objetoEn(d); if (t.obj && !['texto', 'cuadroVanos', 'ambiente'].includes(t.obj.tipo)) t.obj = null; if (t.obj) { t.antes = snapObj(); t.ox = t.obj.x - d.x; t.oy = t.obj.y - d.y; } }
+  if (herramienta === 'texto') { t.obj = objetoEn(d); if (t.obj && !['texto', 'cuadroVanos', 'ambiente', 'leyendaSenal', 'cuadroAforo'].includes(t.obj.tipo)) t.obj = null; if (t.obj) { t.antes = snapObj(); t.ox = t.obj.x - d.x; t.oy = t.obj.y - d.y; } }
   if (herramienta === 'simbolo') {
     t.antes = snapObj();
     const h = selSim && manijaGiro(selSim);
@@ -2203,7 +2207,9 @@ function iniciarArq(e) {
       // con la viga o la placa elegidas, arrastrar desde una columna traza la viga (para mover la columna: tócala primero)
       const col = (aj.simbolo === 'viga' || aj.simbolo === 'placa') && simEn(d, x => x.sid === 'columna' || x.sid === 'columnaC');
       if (col && col !== selSim && !(o && o === selSim)) { t.desdeCol = col; o = null; selSim = null; }
-      if (o) { t.modo = 'mover'; t.obj = o; t.ox = o.x - d.x; t.oy = o.y - d.y; t.eraSel = o === selSim; seleccionar(o); }
+      const tb = !o && objetoEn(d);
+      if (tb && (tb.tipo === 'leyendaSenal' || tb.tipo === 'cuadroAforo' || tb.tipo === 'cuadroVanos')) { t.modo = 'tabla'; t.obj = tb; t.ox = tb.x - d.x; t.oy = tb.y - d.y; seleccionar(null); }
+      else if (o) { t.modo = 'mover'; t.obj = o; t.ox = o.x - d.x; t.oy = o.y - d.y; t.eraSel = o === selSim; seleccionar(o); }
       else if (!t.desdeCol && (selSim || herrAntesSim)) { t.modo = 'soltar'; seleccionar(null); } // primer toque fuera: solo suelta la selección
       else { t.modo = 'poner'; seleccionar(null); if (aj.simbolo === 'viga' || aj.simbolo === 'placa') { t.a = imanColumna(d); t.b = t.a; } } }
     $('selBar').classList.add('oculto');
@@ -2221,6 +2227,7 @@ function moverArq(e) {
     t.b = d;
     if (t.modo === 'soltar' && t.movido && !herrAntesSim) t.modo = 'poner';
     if (t.modo === 'poner' && (aj.simbolo === 'viga' || aj.simbolo === 'placa')) t.b = imanColumna(d);
+    if (t.modo === 'tabla' && t.movido) { t.obj.x = d.x + t.ox; t.obj.y = d.y + t.oy; renderObjetos(); pedirSup(); }
     if (t.modo === 'mover' && t.movido) { t.obj.x = d.x + t.ox; t.obj.y = d.y + t.oy; pegarSimbolo(t.obj); pegarAbertura(t.obj); renderObjetos(); pedirSup(); }
     else if (t.modo === 'girar') { let an = Math.atan2(d.y - t.obj.y, d.x - t.obj.x) + (t.obj.flip ? -1 : 1) * Math.PI / 2; const p = Math.PI / 12, ob = Math.round(an / p) * p; if (Math.abs(an - ob) < 0.07) an = ob; t.obj.ang = an; renderObjetos(); pedirSup(); avisarSuave(Math.round(((an * 180 / Math.PI) % 360 + 360) % 360) + '°'); }
     else if (t.modo === 'poner') renderObjetos(null, nuevoSim(t));
@@ -2265,11 +2272,14 @@ function terminarArq(t) {
   } else if (t.arq === 'texto') {
     if (t.obj && t.movido) { histObj(t.antes); return; }
     if (t.obj && t.obj.tipo === 'ambiente') return dialogoAmbiente(t.obj);
+    if (t.obj && t.obj.tipo === 'leyendaSenal') return dialogoLeyenda(t.obj);
+    if (t.obj && t.obj.tipo === 'cuadroAforo') return dialogoAforo(t.obj);
     if (t.obj && t.obj.tipo === 'cuadroVanos') { const ob = t.obj; return confirmar('Cuadro de vanos', 'Se actualiza solo. ¿Quitarlo de la hoja?', 'Quitar', () => { const antes = snapObj(); doc.objetos.splice(doc.objetos.indexOf(ob), 1); histObj(antes); renderObjetos(); }); }
     if (t.obj) return editarTexto(t.obj);
     const o = objetoEn(t.a); if (o && o.tipo === 'cota') return editarCota(o);
     editarTexto(null, t.a);
   } else if (t.arq === 'simbolo') {
+    if (t.modo === 'tabla') { if (t.movido) histObj(t.antes); else if (t.obj.tipo === 'cuadroAforo') dialogoAforo(t.obj); else if (t.obj.tipo === 'leyendaSenal') dialogoLeyenda(t.obj); return; }
     if (t.modo === 'soltar') { seleccionar(null); if (herrAntesSim) { const h = herrAntesSim; herrAntesSim = null; elegirHerramienta(h); } }
     else if (t.modo === 'poner' && t.desdeCol && !t.movido) seleccionar(t.desdeCol); // solo un toque: selecciona la columna
     else if (t.modo === 'poner') { const o = nuevoSim(t); doc.objetos.push(o); histObj(t.antes); seleccionar(o);
@@ -2364,9 +2374,9 @@ function editarTexto(o, pos) {
 // ---- panel de símbolos ----
 let catSim = null;
 function pintarSimbolos() {
-  if (!catSim || (esCorte() && !catSim.startsWith('Corte') && catSim !== 'Anotación' && !pintarSimbolos.elegida)) catSim = esCorte() ? 'Corte · Mobiliario' : Simbolos.de(aj.simbolo || 'puerta').cat;
+  if (!catSim || (esCorte() && !catSim.startsWith('Corte') && catSim !== 'Anotación' && !pintarSimbolos.elegida)) catSim = esCorte() ? 'Corte · Mobiliario' : doc && doc.senal ? 'Señalización' : Simbolos.de(aj.simbolo || 'puerta').cat;
   const ORD = ['Corte · Mobiliario', 'Corte · Baño y cocina', 'Corte · Estructura', 'Corte · Personas y vegetación'];
-  const cats = esCorte() ? ORD.concat(Simbolos.CATS.filter(c => !ORD.includes(c))) : Simbolos.CATS;
+  const cats = esCorte() ? ORD.concat(Simbolos.CATS.filter(c => !ORD.includes(c))) : doc && doc.senal ? ['Señalización'].concat(Simbolos.CATS.filter(c => c !== 'Señalización')) : Simbolos.CATS;
   $('simAyuda').innerHTML = catSim.startsWith('Corte') ? 'Toca la hoja <b>sobre la línea del piso</b> para poner muebles, personas y plantas. En losas, escaleras, terreno, barandas y setos <b>arrastra de punta a punta</b> (toma el largo a escala). Tócalo después para moverlo, girarlo o voltearlo.'
     : 'Toca la hoja para ponerlo (en puertas, ventanas y muros arrastra <b>de jamba a jamba</b> y toma el ancho a escala). Después <b>tócalo para seleccionarlo</b>: arrástralo para moverlo y usa la manija verde para girarlo.';
   $('simCats').innerHTML = cats.map(c => `<button data-c="${c}" class="${c === catSim ? 'activo' : ''}">${c}</button>`).join('');
@@ -2379,6 +2389,7 @@ function pintarSimbolos() {
     const S = 100 * DPR;
     let k, x = S / 2, y = S / 2, w = null;
     if (s.tipo === 'abertura') { w = Math.min(s.def, 3); k = S * 0.7 / Math.max(w, 1.2); x = S / 2 - w * k / 2; y = S * 0.62; }
+    else if (s.senal) k = S * 0.66;
     else if (s.tipo === 'papel') { k = S * (s.id === 'nivel' ? 0.2 : s.id === 'norte' ? 0.62 : 0.4); if (s.id === 'nivel') { x = S * 0.2; y = S * 0.62; } }
     else { k = S * 0.78 / Math.max(s.w, s.h); if (s.base) y = S * 0.9; }
     Simbolos.dibujar(c, s, x, y, 0, k, w, '#2b2b2b', 1.4 * DPR, s.id === 'nivel' ? 'NPT +0.00' : null, false, { sw: s.sw, sh: s.sh, pxmm: 0 });
@@ -3142,6 +3153,8 @@ $('mExportarDxf').onclick = () => { cerrarPaneles(); try { exportarDxf(); } catc
 $('mPdfFondo').onclick = () => { cerrarPaneles(); $('fPdf').click(); };
 $('fPdf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarPdf(f); };
 $('mVanos').onclick = () => { cerrarPaneles(); insertarCuadroVanos(); };
+$('mLeyendaSen').onclick = () => { cerrarPaneles(); insertarLeyendaSenal(); };
+$('mAforo').onclick = () => { cerrarPaneles(); insertarCuadroAforo(); };
 $('nLogo').onclick = () => $('fLogo').click();
 $('fLogo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) elegirLogo(f); };
 $('nLogoQuitar').onclick = () => { aj.logo = null; guardarAjustes(); cargarLogo(); pintarLogoNotas(); renderObjetos(); };
@@ -3225,6 +3238,7 @@ const TIPOS = [
   { id: 'boceto', n: 'Boceto libre', d: 'Dibujo a mano alzada' }, { id: 'levantamiento', n: 'Levantamiento', d: 'Cotas, notas y lista' },
   { id: 'levarq', n: 'Levantamiento arquitectónico', d: 'Muros editables, áreas y cuadro de vanos' },
   { id: 'escalera', n: 'Levantamiento de escalera', d: 'Planta, corte y 3D a la vez' },
+  { id: 'senal', n: 'Levantamiento de señalización (INDECI)', d: 'Señales de seguridad, leyenda automática y aforo' },
 ];
 // en ArkiPro, «Levantamiento de escalera» abre el modo Escalera (planta, corte y 3D salen juntos)
 const arkiPro = () => { try { return window.parent !== window && window.parent.ArkiPro; } catch (e) { return null; } };
@@ -3259,7 +3273,9 @@ function dialogoNuevo() {
     $('mSi').onclick = () => {
       cerrar();
       if (tipo === 'escalera') { const A = arkiPro(); if (A && A.nuevaEscalera) return A.nuevaEscalera(); return avisar('El levantamiento de escalera se hace en ArkiPro (modo Escalera): planta, corte y 3D a la vez'); }
-      const f = F.find(x => x.id === fmt); nuevoDibujo(f.w, f.h, pap, tipo, esc, cal); };
+      const f = F.find(x => x.id === fmt);
+      if (tipo === 'senal') { nuevoDibujo(f.w, f.h, pap, 'levarq', esc, cal); prepararHojaSenal(); guardar(); return; }
+      nuevoDibujo(f.w, f.h, pap, tipo, esc, cal); };
   });
 }
 function dialogoPapel() {
@@ -3438,7 +3454,7 @@ async function guardar() {
     await dbPut({
       id: d.id, nombre: d.nombre, w: d.w, h: d.h, papel: d.papel, grano: d.grano, creado: d.creado, fecha: Date.now(), activa: d.activa, guias: d.guias, thumb,
       tipo: d.tipo, escala: d.escala, pxmm: d.pxmm, objetos: d.objetos.map(o => { const { _bb, ...x } = o; return x; }), info: d.info, notas: d.notas, lista: d.lista,
-      rotulo: d.rotulo, cotasAuto: d.cotasAuto, pedirMedida: d.pedirMedida, verAnot: d.verAnot, nivel0: d.nivel0, cotasV110: true,
+      rotulo: d.rotulo, cotasAuto: d.cotasAuto, pedirMedida: d.pedirMedida, verAnot: d.verAnot, nivel0: d.nivel0, cotasV110: true, senal: !!d.senal,
       capas: d.capas.map(c => ({ nombre: c.nombre, op: c.op, mezcla: c.mezcla, visible: c.visible, blob: c.blob, bloq: !!c.bloq, grupo: c.grupo || null, ref: !!c.ref })),
     });
   })().catch(err => { console.error(err); avisar('No se pudo guardar'); d.cambio = true; }).finally(() => { guardando = null; if (pendiente) { pendiente = false; guardar(); } });
@@ -3563,6 +3579,7 @@ function datosArq(d, r) { // valores de arquitectura (nuevos o guardados)
   if (!r.cotasV110 && ['planta', 'corte', 'elevacion', 'levantamiento', 'levarq'].includes(d.tipo)) { d.cotasAuto = true; d.pedirMedida = true; }
   d.cotasV110 = true;
   d.nivel0 = typeof r.nivel0 === 'number' ? r.nivel0 : null; // altura (en la hoja) del nivel ±0.00
+  d.senal = !!r.senal; // levantamiento de señalización (INDECI)
 }
 function nuevoDibujo(w, h, papel, tipo = 'boceto', esc = 50, calidad) {
   ultPto = null; cotaSel = null;
