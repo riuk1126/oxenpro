@@ -29,6 +29,11 @@ App aparte de modelado 3D con la misma cuenta RAIKI: ver [modelo3d/README.md](mo
 - **Símbolos → Señalización**: 22 señales a color; elige una y usa **＋ Tamaño / － Tamaño** para agrandarla (el tamaño queda para las siguientes). Cada ambiente cerrado muestra **su área sola** y se actualiza al mover muros. La **leyenda** se llena sola con las señales puestas (con cantidad); arrástrala para moverla.
 - **Aforo** (menú ⋯ → Cálculo de aforo): tipo de negocio + área de cada ambiente → aforo (RNE A.070, RM 061-2021-VIVIENDA; oficinas A.080, aulas A.040, bares A.100). El cartel de aforo muestra el número.
 - **Láminas**: *Señalización INDECI → Armar lámina* crea una lámina con el plano grande (solo el plano, sin cuadros), a un costado el aforo y la leyenda, y abajo los detalles que marques. También pone la leyenda, el aforo y cada detalle de instalación en su propio recuadro; los recuadros se pueden mover y estirar; el contenido se puede girar 0/90/180/270°.
+- **Ruta de evacuación** (Señalización → Ruta): se arrastra de punta a punta; línea verde con flechas en el sentido de salida. También: punto de reunión, camilla, peligro gas, balón GLP, no obstruir y teléfonos de emergencia.
+- **Revisión automática** en el cuadro de aforo: ancho de salida según A.130 (personas × 0.005 m, mín. 1.00 m; pon la señal SALIDA junto a la puerta), ancho de escalera (× 0.008 m), cantidad de extintores por área y riesgo, y zonas a más de 22.9 m de un extintor (en rojo en el plano).
+- **Varios pisos**: una hoja de señalización por piso; en el cuadro de aforo pones el piso y marcas los otros pisos para sumar el aforo de todo el local.
+- **Láminas**: *Armar lámina* puede hacer dos láminas (plano de evacuación y plano de seguridad, cada uno con su leyenda). La leyenda, el aforo y el plano se actualizan solos si cambias el boceto. El rótulo admite ubicación, giro, N.° de CAP y casillero de firma y sello.
+- **DXF**: las señales salen en la capa SENALIZACION y las rutas en EVACUACION.
 - Código: `web/senales.js` y `web/indeci.js`.
 
 ## ArkiPro · Levantamiento de escaleras (modo **Escalera**)

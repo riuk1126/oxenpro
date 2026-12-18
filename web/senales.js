@@ -156,7 +156,48 @@ const Senales = (() => {
       caja(c, 0.1, -0.16, 0.32, 0.32, 0.03, BL); flecha(c, 0.14, 0.38, 0, 0.22, VERDE);
       txt(c, 'SALIDA', -0.15, 0.01, 0.2, BL, 900, 0.52);
     } },
+    { id: 'sn_reunion', nombre: 'Punto de reunión', desc: 'ZONA SEGURA EXTERNA / PUNTO DE REUNIÓN EN CASO DE EMERGENCIA', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.80 m', g: 'evac', draw(c) {
+      cuad(VERDE)(c);
+      for (const [x, y] of [[-0.12, -0.04], [0.12, -0.04], [0, 0.04]]) hombre(c, x, y, 0.26, BL);
+      for (const [a, b] of [[[-0.36, -0.36], [-0.2, -0.2]], [[0.36, -0.36], [0.2, -0.2]], [[-0.36, 0.2], [-0.24, 0.1]], [[0.36, 0.2], [0.24, 0.1]]]) { lin(c, [a, b], BL, 0.04); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); pol(c, [[b[0] + Math.cos(an) * 0.05, b[1] + Math.sin(an) * 0.05], [b[0] + Math.cos(an + 2.3) * 0.07, b[1] + Math.sin(an + 2.3) * 0.07], [b[0] + Math.cos(an - 2.3) * 0.07, b[1] + Math.sin(an - 2.3) * 0.07]], BL); }
+      txt(c, 'PUNTO DE REUNIÓN', 0, 0.32, 0.075, BL, 800, 0.78);
+    } },
+    { id: 'sn_camilla', nombre: 'Camilla / primeros auxilios', desc: 'CAMILLA DE PRIMEROS AUXILIOS', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.80 m', g: 'seg', draw(c) {
+      cuad(VERDE)(c); caja(c, -0.3, -0.04, 0.6, 0.07, 0.02, BL); lin(c, [[-0.33, 0.0], [-0.38, -0.06]], BL, 0.04); lin(c, [[0.33, 0.0], [0.38, -0.06]], BL, 0.04);
+      for (const x of [-0.22, 0.22]) { lin(c, [[x, 0.03], [x, 0.12]], BL, 0.035); circ(c, x, 0.14, 0.03, BL); }
+      caja(c, -0.06, -0.33, 0.12, 0.2, 0.01, BL); caja(c, -0.1, -0.29, 0.2, 0.12, 0.01, BL);
+      txt(c, 'CAMILLA', 0, 0.3, 0.11, BL, 800, 0.74);
+    } },
+    { id: 'sn_gas', nombre: 'Riesgo de gas / inflamable', desc: 'PELIGRO: RIESGO DE INCENDIO, GAS O MATERIAL INFLAMABLE', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.80 m', g: 'seg', draw(c) {
+      c.save(); c.lineJoin = 'round'; pol(c, [[0, -0.43], [0.46, 0.33], [-0.46, 0.33]], AMAR, NEGRO, 0.06); c.restore();
+      c.beginPath(); c.moveTo(0, 0.22); c.bezierCurveTo(-0.16, 0.2, -0.17, 0.02, -0.06, -0.08); c.bezierCurveTo(-0.05, 0.0, -0.02, 0.02, 0.0, 0.03); c.bezierCurveTo(-0.02, -0.08, 0.04, -0.18, 0.04, -0.24); c.bezierCurveTo(0.14, -0.14, 0.18, 0.02, 0.14, 0.12); c.bezierCurveTo(0.12, 0.18, 0.07, 0.22, 0, 0.22); c.fillStyle = NEGRO; c.fill();
+      txt(c, 'PELIGRO GAS', 0, 0.44, 0.075, NEGRO, 800, 0.9);
+    } },
+    { id: 'sn_glp', nombre: 'Balón de gas GLP', desc: 'UBICACIÓN DE BALÓN DE GAS GLP (ZONA VENTILADA)', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.80 m', g: 'seg', draw(c) {
+      rect(AMAR, NEGRO)(c);
+      caja(c, -0.38, -0.2, 0.22, 0.36, 0.08, ROJO, NEGRO, 0.02); caja(c, -0.32, -0.27, 0.1, 0.08, 0.02, NEGRO);
+      txt(c, 'GLP', 0.13, -0.08, 0.2, NEGRO, 900, 0.5); txt(c, 'BALÓN DE GAS', 0.13, 0.12, 0.08, NEGRO, 800, 0.5);
+    } },
+    { id: 'sn_noobstruir', nombre: 'No obstruir', desc: 'PROHIBIDO OBSTRUIR SALIDAS, PASADIZOS Y EQUIPOS', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.80 m', g: 'evac', draw(c) {
+      caja(c, -0.42, -0.46, 0.84, 0.92, 0.04, BL);
+      caja(c, -0.22, -0.16, 0.2, 0.2, 0.01, '#8A5A2B', NEGRO, 0.02); caja(c, 0.0, -0.08, 0.2, 0.12, 0.01, '#A9743F', NEGRO, 0.02); caja(c, -0.12, -0.32, 0.18, 0.16, 0.01, '#B8834D', NEGRO, 0.02);
+      prohibido(c, 0.36); txt(c, 'NO OBSTRUIR', 0, 0.42, 0.08, ROJO, 800, 0.8);
+    } },
+    { id: 'sn_telefonos', nombre: 'Teléfonos de emergencia', desc: 'CARTEL DE TELÉFONOS DE EMERGENCIA', mat: 'POLIESTIRENO', dim: '312 x 212 mm', alt: '1.50 m', g: 'seg', draw(c) {
+      rect(BL, ROJO)(c); caja(c, -0.5, -0.34, 1, 0.2, 0.03, ROJO);
+      txt(c, 'TELÉFONOS DE EMERGENCIA', 0, -0.24, 0.075, BL, 800, 0.92);
+      [['BOMBEROS', '116'], ['POLICÍA', '105'], ['SAMU', '106']].forEach(([a, n], i) => { txt(c, a, -0.2, -0.04 + i * 0.12, 0.07, NEGRO, 700, 0.4); txt(c, n, 0.25, -0.04 + i * 0.12, 0.09, ROJO, 900, 0.3); });
+    } },
+    // ruta de evacuación: se arrastra de punta a punta (como un muro); sus tramos se van uniendo
+    { id: 'sn_ruta', nombre: 'Ruta de evacuación', desc: 'RUTA DE EVACUACIÓN (SENTIDO DE SALIDA)', mat: '--', dim: '--', alt: 'EN PLANO', g: 'evac', ruta: true, draw(c) {
+      c.save(); c.setLineDash([0.12, 0.08]); lin(c, [[-0.45, 0.1], [0.3, 0.1]], VERDE, 0.07); c.restore(); pol(c, [[0.46, 0.1], [0.24, -0.04], [0.24, 0.24]], VERDE);
+      txt(c, 'RUTA', -0.05, -0.18, 0.16, VERDE, 900, 0.7);
+    } },
   ];
+  // grupo de cada señal: evacuación (plano de evacuación) o seguridad (equipos); los baños van en los dos
+  const G = { sn_salida: 'evac', sn_salida_izq: 'evac', sn_salida_der: 'evac', sn_escalera: 'evac', sn_zonasegura: 'evac', sn_luz: 'evac', sn_plano: 'evac', sn_aforo: 'evac', sn_ascensor: 'evac',
+    sn_banoh: 'gen', sn_banom: 'gen', sn_banod: 'gen' };
+  for (const x of lista) x.g = x.g || G[x.id] || 'seg';
   const de = id => lista.find(s => s.id === id);
 
   // dibuja una señal en (x,y) con «tam» píxeles de lado
@@ -195,16 +236,53 @@ const Senales = (() => {
       lineas.slice(0, 2).forEach((l, k, a) => t(l, x0 + 18 * mm, yc + (k - (a.length - 1) / 2) * 2.8 * mm, 2.1, 500, 'left'));
       let xc = x0 + (16 + 66) * mm; t(s.mat, xc + 12 * mm, yc, 2.1, 500); xc += 24 * mm;
       t(s.dim, xc + 13.5 * mm, yc - 1.4 * mm, 2.1, 500); t(s.alt, xc + 13.5 * mm, yc + 1.4 * mm, 2.1, 500); xc += 27 * mm;
-      if (conCant) t(String(f.n), xc + 5.5 * mm, yc, 2.4, 700);
+      if (conCant) t(s.ruta ? '—' : String(f.n), xc + 5.5 * mm, yc, 2.4, 700);
     });
     c.restore();
     return [W, H];
   }
   // leyenda sola como imagen (para Láminas): ids de las señales puestas (o todas si no hay ninguna)
-  function imagenLeyenda(ids, pxmm = 8) {
-    const todas = !ids || !ids.length, F0 = filas(todas ? lista.map(s => s.id) : ids), [W, H] = medidaLeyenda(F0.length, pxmm, !todas);
+  function imagenLeyenda(ids, pxmm = 8, grupo) {
+    const todas = !ids || !ids.length, ok = id => !grupo || (de(id) && (de(id).g === grupo || de(id).g === 'gen'));
+    const F0 = filas((todas ? lista.map(s => s.id) : ids).filter(ok)), [W, H] = medidaLeyenda(F0.length, pxmm, !todas);
     const cv = document.createElement('canvas'); cv.width = Math.ceil(W) + 2; cv.height = Math.ceil(H) + 2;
     leyenda(cv.getContext('2d'), 1, 1, pxmm, F0, { cant: !todas }); return cv;
+  }
+
+  // ---------------- CÁLCULO DE AFORO (tabla) ----------------
+  // datos = { piso, filas:[{n, area, uso, k, p}], otros:[{piso, area, total}], checks:[{t, ok}], nota }
+  function tablaAforo(c, x0, y0, mm, D, opc = {}) {
+    const cols = [['AMBIENTE', 30], ['ÁREA (m²)', 17], ['USO (RNE)', 44], ['m²/PERS.', 14], ['AFORO', 13]], fh = 5 * mm, W = cols.reduce((s, x) => s + x[1], 0) * mm;
+    const FI = D.filas || [], O = D.otros || [], K = D.checks || [], tinta = opc.color || NEGRO;
+    const area = FI.reduce((s, r) => s + r.area, 0), tot = FI.reduce((s, r) => s + r.p, 0), totL = tot + O.reduce((s, r) => s + r.total, 0);
+    const nF = FI.length + 3 + (O.length ? O.length + 2 : 0), H = fh * (nF + 1.2) + K.length * 4.2 * mm + (K.length ? 1.5 * mm : 0);
+    c.save(); c.textBaseline = 'middle'; c.fillStyle = opc.papel || BL; c.fillRect(x0, y0, W, H);
+    c.strokeStyle = c.fillStyle = tinta; c.lineWidth = Math.max(1, 0.2 * mm); c.strokeRect(x0, y0, W, H);
+    const fnt = (p, t) => { c.font = `${p} ${t * mm}px ${F}`; };
+    fnt(700, 2.8); c.textAlign = 'center'; c.fillText('CÁLCULO DE AFORO' + (D.piso ? ' · ' + D.piso.toUpperCase() : ''), x0 + W / 2, y0 + fh / 2);
+    const corta = (s, w) => { s = String(s); while (c.measureText(s).width > w - 1.5 * mm && s.length > 3) s = s.slice(0, -2) + '…'; return s; };
+    const fila = (vals, i, peso, rojo) => { let xx = x0; const y = y0 + fh * (i + 0.5); fnt(peso, 2.1); c.fillStyle = tinta; vals.forEach((v, j) => { c.fillText(corta(v, cols[j][1] * mm), xx + cols[j][1] * mm / 2, y); xx += cols[j][1] * mm; }); };
+    const raya = i => { c.beginPath(); c.moveTo(x0, y0 + fh * i); c.lineTo(x0 + W, y0 + fh * i); c.stroke(); };
+    const cols5 = (i0, i1) => { let xx = x0; c.beginPath(); for (let j = 0; j < cols.length - 1; j++) { xx += cols[j][1] * mm; c.moveTo(xx, y0 + fh * i0); c.lineTo(xx, y0 + fh * i1); } c.stroke(); };
+    c.lineWidth = Math.max(1, 0.15 * mm);
+    for (let i = 1; i <= FI.length + 2; i++) raya(i); cols5(1, FI.length + 3);
+    fila(cols.map(q => q[0]), 1, 700);
+    FI.forEach((r, i) => fila([r.n, r.area.toFixed(2), r.k ? r.uso : 'No se cuenta', r.k ? r.k.toFixed(1) : '—', r.k ? r.p : '—'], i + 2, 500));
+    fila(['TOTAL' + (O.length ? ' DEL PISO' : ''), area.toFixed(2), '', '', tot], FI.length + 2, 800);
+    let i = FI.length + 3;
+    if (O.length) { raya(i); fnt(700, 2.1); c.textAlign = 'left'; c.fillText('OTROS PISOS DEL LOCAL', x0 + 2 * mm, y0 + fh * (i + 0.5)); c.textAlign = 'center'; i++;
+      raya(i); O.forEach(r => { fila([r.piso || 'Piso', r.area.toFixed(2), '', '', r.total], i, 500); i++; raya(i); }); cols5(FI.length + 4, i); }
+    raya(i); fnt(700, 2.6); c.textAlign = 'left'; c.fillStyle = tinta;
+    c.fillText(`AFORO MÁXIMO${O.length ? ' DEL LOCAL' : ''}: ${totL} PERSONA${totL === 1 ? '' : 'S'}`, x0 + 2 * mm, y0 + fh * (i + 0.6));
+    fnt(500, 1.7); c.textAlign = 'right'; c.globalAlpha = 0.7; c.fillText(D.nota || 'Área ÷ coeficiente · RNE A.070 (RM 061-2021-VIVIENDA)', x0 + W - 2 * mm, y0 + fh * (i + 0.6)); c.globalAlpha = 1;
+    let yk = y0 + fh * (i + 1.2) + 1 * mm; c.textAlign = 'left';
+    for (const k of K) { fnt(600, 1.75); c.fillStyle = k.ok == null ? tinta : k.ok ? '#1C7C3A' : '#C62828'; c.fillText((k.ok == null ? '• ' : k.ok ? '✓ ' : '✗ ') + corta(k.t, W - 2.5 * mm), x0 + 2 * mm, yk + 1.6 * mm); yk += 4.2 * mm; }
+    c.restore();
+    return [W, H];
+  }
+  function imagenAforo(D, pxmm = 8) {
+    const c0 = document.createElement('canvas').getContext('2d'), [W, H] = tablaAforo(c0, 0, 0, pxmm, D);
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(W) + 4; cv.height = Math.ceil(H) + 4; tablaAforo(cv.getContext('2d'), 2, 2, pxmm, D); return cv;
   }
 
   // ---------------- DETALLES DE INSTALACIÓN (para Láminas) ----------------
@@ -246,7 +324,7 @@ const Senales = (() => {
       piso(x0 - 10, x0 + 70, yP);
       c.fillStyle = '#E3E3E3'; c.strokeStyle = NEGRO; c.lineWidth = 0.3; c.fillRect(x0 + 52, yP - 2.6 * k, anchoMuro, 2.6 * k); c.strokeRect(x0 + 52, yP - 2.6 * k, anchoMuro, 2.6 * k);
       persona(x0 + 12, yP, 1.7 * k);
-      const yS = yP - alt * k; dibujaSenal(x0 + 52, yS, k);
+      const yS = yP - alt * k; dibujaSenal(x0 + 52, yS, k, yP);
       cota(x0 + 48, yP, x0 + 48, yS, alt.toFixed(2) + ' m', -1);
       T('N.P.T. ±0.00', x0 + 52, yP - 2, 2, 400, 'right');
       if (notaArriba) { T(notaArriba[0], x0 + 46, yP - 2.45 * k, 2, 400, 'right'); if (notaArriba[1]) T(notaArriba[1], x0 + 46, yP - 2.45 * k + 2.6, 2, 400, 'right'); }
@@ -270,7 +348,7 @@ const Senales = (() => {
       T('Gabinete clase III: manguera 30 m,', 40, 75, 2.2); T('válvulas 1 1/2" y 2 1/2", puerta de vidrio', 40, 78, 2.2);
       c.fillStyle = '#DADADA'; c.fillRect(92, 30, 7, 75); c.strokeStyle = NEGRO; c.lineWidth = 0.3; c.strokeRect(92, 30, 7, 75); c.save(); c.translate(95.5, 35); c.rotate(Math.PI / 2); T('Muro', 0, 0, 2); c.restore();
       c.fillStyle = ROJO; c.fillRect(99, 40, 12, 36); c.strokeStyle = NEGRO; c.strokeRect(99, 40, 12, 36); cota(99, 36, 111, 36, '0.25 m');
-      elevacion(165, 1.7, (x, y, k) => { const s = 0.8 * k; c.fillStyle = '#EDEDED'; gab(x - s - 1, y - s / 2, s); const yp = yP - 1.4 * k; c.fillStyle = ROJO; c.fillRect(x - s - 6, yp - 1.2, 2.4, 2.4); T('Pulsador', x - s - 7, yp - 1.2, 1.8, 400, 'right'); T('h=1.40 m', x - s - 7, yp + 1.2, 1.8, 400, 'right'); }, null);
+      elevacion(165, 1.7, (x, y, k, yP) => { const s = 0.8 * k; c.fillStyle = '#EDEDED'; gab(x - s - 1, y - s / 2, s); const yp = yP - 1.4 * k; c.fillStyle = ROJO; c.fillRect(x - s - 6, yp - 1.2, 2.4, 2.4); T('Pulsador', x - s - 7, yp - 1.2, 1.8, 400, 'right'); T('h=1.40 m', x - s - 7, yp + 1.2, 1.8, 400, 'right'); }, null);
     } else if (id === 'plano') {
       titulo('VISTA FRONTAL', 'Esc. 1:10', 60); titulo('ELEVACIÓN DE INSTALACIÓN', 'Esc. 1:25', 200);
       const w = 60, h = 40, x = 30, y = 38; c.fillStyle = BL; c.fillRect(x, y, w, h); c.strokeStyle = NEGRO; c.lineWidth = 0.4; c.strokeRect(x, y, w, h);
@@ -290,11 +368,20 @@ const Senales = (() => {
     return cv;
   }
 
-  return { lista, de, icono, filas, leyenda, medidaLeyenda, imagenLeyenda, DETALLES, detalle };
+  return { lista, de, icono, filas, leyenda, medidaLeyenda, imagenLeyenda, tablaAforo, imagenAforo, DETALLES, detalle };
 })();
 
 // las señales también aparecen en la biblioteca de símbolos del boceto (categoría «Señalización»)
 if (typeof Simbolos !== 'undefined') {
-  for (const s of Senales.lista) Simbolos.lista.push({ id: s.id, nombre: s.nombre, cat: 'Señalización', tipo: 'papel', mm: 7, senal: true, caja: [-0.55, -0.55, 0.55, 0.55], draw(c, w, h, t) { c.save(); s.draw(c, t); c.restore(); } });
+  for (const s of Senales.lista) {
+    if (s.ruta) { Simbolos.lista.push({ id: s.id, nombre: s.nombre, cat: 'Señalización', tipo: 'abertura', libre: true, def: 3, senal: true, draw(c, w, h, t, k) {
+      // línea verde discontinua con flechas cada metro, en el sentido del arrastre (tamaño fijo en el papel)
+      const mmU = k ? (typeof doc !== 'undefined' && doc ? doc.pxmm : 6) / k : 0.02; // metros que mide 1 mm del papel
+      c.save(); c.strokeStyle = c.fillStyle = '#00843D'; c.lineWidth = 0.7 * mmU; c.setLineDash([3 * mmU, 2 * mmU]);
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.stroke(); c.setLineDash([]);
+      const paso = Math.max(4 * mmU, Math.min(w / 2, 1)); for (let x = Math.min(paso, w); x <= w + 1e-6; x += paso) { const a = 1.8 * mmU; c.beginPath(); c.moveTo(x, 0); c.lineTo(x - a * 1.4, -a); c.lineTo(x - a * 1.4, a); c.closePath(); c.fill(); }
+      c.restore(); } }); continue; }
+    Simbolos.lista.push({ id: s.id, nombre: s.nombre, cat: 'Señalización', tipo: 'papel', mm: 7, senal: true, caja: [-0.55, -0.55, 0.55, 0.55], draw(c, w, h, t) { c.save(); s.draw(c, t); c.restore(); } });
+  }
   if (!Simbolos.CATS.includes('Señalización')) Simbolos.CATS.push('Señalización');
 }

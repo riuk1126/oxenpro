@@ -57,7 +57,7 @@ function murosModelo() {
 function dxfTexto() {
   if (!aEscala()) return { error: 'El dibujo se pasa a CAD o al 3D desde hojas a escala (levantamiento, planta, corte)' };
   const X = px => +metros(px).toFixed(4), Y = py => +(-metros(py)).toFixed(4), out = [], cuenta = {};
-  const capas = { MUROS: 7, EJES: 8, VANOS: 4, COTAS: 2, ESTRUCTURA: 1, TEXTO: 7, AMBIENTES: 3, LINEAS: 7 };
+  const capas = { MUROS: 7, EJES: 8, VANOS: 4, COTAS: 2, ESTRUCTURA: 1, TEXTO: 7, AMBIENTES: 3, LINEAS: 7, SENALIZACION: 3, EVACUACION: 3 };
   const g = (...kv) => { for (let i = 0; i < kv.length; i += 2) out.push(String(kv[i]), String(kv[i + 1])); };
   const linea = (capa, a, b) => { if (Math.hypot(b.x - a.x, b.y - a.y) < 0.01) return; g(0, 'LINE', 8, capa, 10, X(a.x), 20, Y(a.y), 30, 0, 11, X(b.x), 21, Y(b.y), 31, 0); cuenta[capa] = (cuenta[capa] || 0) + 1; };
   const texto = (capa, p, txt, altoMm, ang) => { const h = +(altoMm * doc.escala / 1000).toFixed(4), x = X(p.x), y = Y(p.y);
@@ -108,6 +108,9 @@ function dxfTexto() {
     else if (o.tipo === 'ambiente') { const f = figuraEn(o); let y = o.y; if (o.nombre) { texto('AMBIENTES', { x: o.x, y }, o.nombre.toUpperCase(), 3.2, 0); y += 4.2 * doc.pxmm; } if (f && o.verArea !== false) texto('AMBIENTES', { x: o.x, y }, fmtArea(f.area), 2.6, 0); }
     else if (o.tipo === 'simbolo') {
       const sim = Simbolos.de(o.sid), w = o.w || sim.def, q = seccionSim(o);
+      // señales INDECI: recuadro del tamaño real en el papel + su nombre; la ruta de evacuación como línea con flecha
+      if (sim.senal && sim.libre) { linea('EVACUACION', T(o, 0, 0), T(o, w, 0)); const a = Math.min(0.4, w / 4); linea('EVACUACION', T(o, w, 0), T(o, w - a, -a * 0.6)); linea('EVACUACION', T(o, w, 0), T(o, w - a, a * 0.6)); continue; }
+      if (sim.senal) { const b = sim.caja, c = [T(o, b[0], b[1]), T(o, b[2], b[1]), T(o, b[2], b[3]), T(o, b[0], b[3])]; c.forEach((p, i) => linea('SENALIZACION', p, c[(i + 1) % 4])); texto('SENALIZACION', T(o, 0, b[3] + 0.35), sim.nombre.toUpperCase().slice(0, 22), 1.4, 0); continue; }
       if (o.sid === 'puerta') { linea('VANOS', T(o, 0, 0), T(o, 0, -w)); arco('VANOS', T(o, 0, 0), pxDeMetros(w), T(o, 0, -w), T(o, w, 0)); }
       else if (o.sid === 'puerta2') { const h = w / 2; linea('VANOS', T(o, 0, 0), T(o, 0, -h)); linea('VANOS', T(o, w, 0), T(o, w, -h)); arco('VANOS', T(o, 0, 0), pxDeMetros(h), T(o, 0, -h), T(o, h, 0)); arco('VANOS', T(o, w, 0), pxDeMetros(h), T(o, w, -h), T(o, h, 0)); }
       else if (o.sid === 'corrediza') { for (const [x0, y0, ww, hh] of [[0, -0.06, w * 0.55, 0.04], [w * 0.45, 0.02, w * 0.55, 0.04]]) { const c = [T(o, x0, y0), T(o, x0 + ww, y0), T(o, x0 + ww, y0 + hh), T(o, x0, y0 + hh)]; c.forEach((p, i) => linea('VANOS', p, c[(i + 1) % 4])); } }

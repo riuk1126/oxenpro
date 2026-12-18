@@ -43,7 +43,7 @@ function mezclar(h1, h2, t) { // color opaco entre papel y tinta
 }
 // aberturas (puertas, ventanas, vanos) que están sobre un muro: dónde cortarlo
 function muroDeAbertura(s, muros) {
-  const sim = Simbolos.de(s.sid); if (!sim || sim.tipo !== 'abertura' || sim.estructura || s.sid === 'muro' || s.sid === 'muro25') return null;
+  const sim = Simbolos.de(s.sid); if (!sim || sim.tipo !== 'abertura' || sim.estructura || sim.libre || s.sid === 'muro' || s.sid === 'muro25') return null;
   for (const m of muros) {
     const d = segDist(s, m.a, m.b), an = Math.atan2(m.b.y - m.a.y, m.b.x - m.a.x), da = Math.abs(Math.sin((s.ang || 0) - an));
     if (d.d < ePx(m) / 2 + 2 * doc.pxmm && da < 0.05) return m;
@@ -212,7 +212,7 @@ function dialogoMuro(o, nuevo, foco) {
 
 // puertas y ventanas: se pegan al muro más cercano (se alinean con él y lo cortan)
 function pegarAbertura(o) {
-  const sim = Simbolos.de(o.sid); if (!sim || sim.tipo !== 'abertura' || sim.estructura) return false;
+  const sim = Simbolos.de(o.sid); if (!sim || sim.tipo !== 'abertura' || sim.estructura || sim.libre) return false;
   const tol = 22 / escalaVista(); let mejor = null, dm = 1e9;
   for (const m of murosDoc()) { const s = segDist(o, m.a, m.b); if (s.d < ePx(m) / 2 + tol && s.d < dm) { dm = s.d; mejor = { m, s }; } }
   if (!mejor) return false;

@@ -1510,11 +1510,12 @@ function dibujarRotulo(c) {
 function renderObjetos(previa, previaSim) {
   if (!doc) return;
   if (anotCv.width !== doc.w || anotCv.height !== doc.h) { anotCv.width = doc.w; anotCv.height = doc.h; anotCv.style.width = doc.w + 'px'; anotCv.style.height = doc.h + 'px'; }
+  if (doc.senal && refrescarOtrosPisos.de !== doc.id) { refrescarOtrosPisos.de = doc.id; setTimeout(refrescarOtrosPisos, 300); }
   if (doc.senal) { if (!trazo) autoAmbientes(); else { clearTimeout(renderObjetos.tA); renderObjetos.tA = setTimeout(() => { if (!trazo && doc && doc.senal) renderObjetos(); }, 400); } } // las áreas salen solas al cerrar cada ambiente
   const c = anotCtx; c.clearRect(0, 0, doc.w, doc.h);
   if (doc.rotulo && !soloPlano) dibujarRotulo(c);
   dibujarMuros(c);
-  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') dibujarSim(c, o); else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (soloPlano) continue; else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); else if (o.tipo === 'leyendaSenal') dibujarLeyendaSenal(c, o); else if (o.tipo === 'cuadroAforo') dibujarCuadroAforo(c, o); }
+  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') { if (grupoPlano && Senales.de(o.sid) && !['gen', grupoPlano].includes(Senales.de(o.sid).g)) continue; dibujarSim(c, o); } else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (soloPlano) continue; else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); else if (o.tipo === 'leyendaSenal') dibujarLeyendaSenal(c, o); else if (o.tipo === 'cuadroAforo') dibujarCuadroAforo(c, o); }
   dibujarCodigosVanos(c);
   for (const o of doc.objetos) if (o.tipo === 'pin') dibujarPin(c, o); // las notas siempre encima
   if (previa) dibujarCota(c, previa, true);
@@ -2245,7 +2246,7 @@ function nuevoSim(t) {
   if (sim.tipo === 'abertura') {
     const exacto = sim.estructura && t.desdeCol && imanColumna(t.b) !== t.b; // de columna a columna: medida exacta
     w = arr ? (exacto ? metros(L) : Math.max(0.3, Math.round(metros(L) * 20) / 20)) : sim.def;
-    if (arr) avisarSuave((sim.estructura || sim.cat.startsWith('Corte') || sim.id === 'corte' ? 'Largo ' : 'Ancho ') + fmtM(w) + ' m');
+    if (arr) avisarSuave((sim.estructura || sim.libre || sim.cat.startsWith('Corte') || sim.id === 'corte' ? 'Largo ' : 'Ancho ') + fmtM(w) + ' m');
   }
   const o = { tipo: 'simbolo', sid: sim.id, x: t.a.x, y: t.a.y, ang, w, flip: false, color: aj.color };
   if (sim.tipo === 'papel' && aj.tamSim && aj.tamSim[sim.id]) o.tam = aj.tamSim[sim.id];

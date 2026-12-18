@@ -26,7 +26,7 @@ const USOS_AFORO = [
   { id: 'taller', n: 'Venta o lavado de vehículos / taller', k: 37.7, nor: 'A.070' },
   { id: 'oficina', n: 'Oficina', k: 9.5, nor: 'A.080' },
   { id: 'aula', n: 'Aula / academia', k: 1.5, nor: 'A.040' },
-  { id: 'bar', n: 'Bar, discoteca, karaoke (de pie)', k: 1.0, nor: 'A.100' },
+  { id: 'bar', n: 'Bar, discoteca, karaoke (de pie) · verificar A.100', k: 1.0, nor: 'A.100' },
   { id: 'nocuenta', n: 'No se cuenta (baño, pasillo, escalera)', k: 0, nor: '—' },
 ];
 const usoAforo = id => USOS_AFORO.find(u => u.id === id) || USOS_AFORO[0];
@@ -42,25 +42,55 @@ function filasAforo(o) {
 }
 const aforoTotal = () => { const o = doc && doc.objetos.find(x => x.tipo === 'cuadroAforo'); return o ? filasAforo(o).reduce((s, r) => s + r.p, 0) : null; };
 
+// ---- revisión de evacuación (A.130) y de extintores ----
+const SALIDAS = ['sn_salida', 'sn_salida_izq', 'sn_salida_der'], PUERTAS = ['puerta', 'puerta2', 'corrediza', 'vano'];
+const DIST_EXT = 22.9, AREA_EXT = { leve: 557, ordinario: 279 }; // NFPA 10 / NTP 350.043 (recorrido máx. clase A ≈ 75 pies)
+function salidasDoc() {
+  const sal = doc.objetos.filter(o => o.tipo === 'simbolo' && SALIDAS.includes(o.sid)), pu = doc.objetos.filter(o => o.tipo === 'simbolo' && PUERTAS.includes(o.sid));
+  const medio = o => { const w = pxDeMetros(o.w || Simbolos.de(o.sid).def) / 2; return { x: o.x + Math.cos(o.ang || 0) * w, y: o.y + Math.sin(o.ang || 0) * w }; };
+  const cerca = pu.filter(p => sal.some(s => Math.hypot(s.x - medio(p).x, s.y - medio(p).y) < pxDeMetros(2.5)));
+  return { marcadas: cerca.length > 0, puertas: cerca.length ? cerca : pu.slice().sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 1), medio };
+}
+function sinExtintor() { // puntos de los ambientes a más de 22.9 m (en línea recta) del extintor más cercano
+  const ex = doc.objetos.filter(o => o.tipo === 'simbolo' && o.sid === 'sn_extintor'), paso = pxDeMetros(1), lim = pxDeMetros(DIST_EXT), r = [];
+  if (!ex.length) return null;
+  for (const f of recintos()) { const P = f.f.pts; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; P.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
+    for (let x = x0 + paso / 2; x < x1; x += paso) for (let y = y0 + paso / 2; y < y1; y += paso) if (dentro({ x, y }, P) && !ex.some(e => Math.hypot(e.x - x, e.y - y) <= lim)) r.push({ x, y }); }
+  return r;
+}
+function datosAforo(o) {
+  const F = filasAforo(o), area = F.reduce((s, r) => s + r.area, 0), tot = F.reduce((s, r) => s + r.p, 0), O = (o.otros || []).filter(x => x.incluir !== false);
+  const totL = tot + O.reduce((s, r) => s + r.total, 0), K = [];
+  // A.130: ancho de puertas de evacuación = personas × 0.005 m (mín. 1.00 m)
+  const S = salidasDoc(), req = Math.max(1, tot * 0.005), tiene = S.puertas.reduce((s, p) => s + (p.w || Simbolos.de(p.sid).def), 0);
+  if (S.puertas.length) K.push({ t: `Salida (A.130): ${tot} pers. × 0.005 m → mín. ${req.toFixed(2)} m · ${S.marcadas ? 'tiene' : 'puerta mayor'} ${tiene.toFixed(2)} m${S.marcadas ? '' : ' (pon la señal SALIDA junto a la puerta)'}`, ok: tiene + 1e-6 >= req });
+  else K.push({ t: `Salida (A.130): falta la puerta de salida · mín. ${req.toFixed(2)} m`, ok: false });
+  if (O.length || doc.objetos.some(x => x.sid === 'sn_escalera')) { const sup = O.reduce((s, r) => s + r.total, 0) || tot; K.push({ t: `Escalera (A.130): ${sup} pers. × 0.008 = ${(sup * 0.008).toFixed(2)} m, sin bajar del mínimo de la A.010`, ok: null }); }
+  // extintores: cantidad por área y distancia
+  const nEx = doc.objetos.filter(x => x.sid === 'sn_extintor').length, rq = Math.max(1, Math.ceil(area / AREA_EXT[o.riesgo || 'leve'])), lejos = sinExtintor();
+  K.push({ t: `Extintores: ${nEx} puesto${nEx === 1 ? '' : 's'} · mín. ${rq} (riesgo ${o.riesgo === 'ordinario' ? 'ordinario' : 'leve'}: 1 por ${AREA_EXT[o.riesgo || 'leve']} m², al menos 1 por piso)`, ok: nEx >= rq });
+  if (lejos) K.push({ t: lejos.length ? `Zonas a más de ${DIST_EXT} m de un extintor (en rojo en el plano): agrega uno` : `Todo queda a menos de ${DIST_EXT} m de un extintor (en línea recta)`, ok: !lejos.length });
+  return { piso: o.piso || '', filas: F.map(r => ({ n: r.n, area: r.area, uso: r.u.n, k: r.u.k, p: r.p })), otros: O.map(r => ({ piso: r.piso, area: r.area, total: r.total })), checks: K, total: tot, area, totalLocal: totL,
+    nota: 'Área ÷ coeficiente · RNE A.070 (RM 061-2021-VIVIENDA)' + (F.some(r => r.u.nor === 'A.100') ? ' · bares: verificar A.100' : '') };
+}
 function dibujarCuadroAforo(c, o) {
-  const mm = doc.pxmm, F = filasAforo(o), cols = [['AMBIENTE', 30], ['ÁREA (m²)', 17], ['USO (RNE)', 44], ['m²/PERS.', 14], ['AFORO', 13]], fh = 5 * mm, W = cols.reduce((s, x) => s + x[1], 0) * mm;
-  const H = fh * (F.length + 4.2), tinta = o.color || '#1d1d1f', area = F.reduce((s, r) => s + r.area, 0), tot = F.reduce((s, r) => s + r.p, 0);
-  c.save(); c.textBaseline = 'middle'; c.fillStyle = papelDe(doc.papel).color; c.fillRect(o.x, o.y, W, H);
-  c.strokeStyle = c.fillStyle = tinta; c.lineWidth = Math.max(1, 0.2 * mm); c.strokeRect(o.x, o.y, W, H);
-  c.font = `700 ${2.8 * mm}px -apple-system,Roboto,sans-serif`; c.textAlign = 'center'; c.fillText('CÁLCULO DE AFORO', o.x + W / 2, o.y + fh / 2);
-  c.beginPath(); for (let i = 1; i <= F.length + 2; i++) { c.moveTo(o.x, o.y + fh * i); c.lineTo(o.x + W, o.y + fh * i); }
-  let x = o.x; for (let i = 0; i < cols.length - 1; i++) { x += cols[i][1] * mm; c.moveTo(x, o.y + fh); c.lineTo(x, o.y + fh * (F.length + 3)); } c.stroke();
-  const corta = (s, w) => { s = String(s); while (c.measureText(s).width > w - 1.5 * mm && s.length > 3) s = s.slice(0, -2) + '…'; return s; };
-  const fila = (vals, y, peso) => { let xx = o.x; c.font = `${peso} ${2.1 * mm}px -apple-system,Roboto,sans-serif`; vals.forEach((v, i) => { c.fillText(corta(v, cols[i][1] * mm), xx + cols[i][1] * mm / 2, y); xx += cols[i][1] * mm; }); };
-  fila(cols.map(q => q[0]), o.y + fh * 1.5, 700);
-  F.forEach((r, i) => fila([r.n, r.area.toFixed(2), r.u.k ? r.u.n : 'No se cuenta', r.u.k ? r.u.k.toFixed(1) : '—', r.u.k ? r.p : '—'], o.y + fh * (i + 2.5), 500));
-  fila(['TOTAL', area.toFixed(2), '', '', tot], o.y + fh * (F.length + 2.5), 800);
-  c.font = `700 ${2.6 * mm}px -apple-system,Roboto,sans-serif`; c.textAlign = 'left';
-  c.fillText(`AFORO MÁXIMO: ${tot} PERSONA${tot === 1 ? '' : 'S'}`, o.x + 2 * mm, o.y + fh * (F.length + 3.6));
-  c.font = `500 ${1.7 * mm}px -apple-system,Roboto,sans-serif`; c.textAlign = 'right'; c.globalAlpha = 0.7;
-  c.fillText('Área ÷ coeficiente · RNE A.070 (RM 061-2021-VIVIENDA)', o.x + W - 2 * mm, o.y + fh * (F.length + 3.6));
+  const D = datosAforo(o), [W, H] = Senales.tablaAforo(c, o.x, o.y, doc.pxmm, D, { color: o.color || '#1d1d1f', papel: papelDe(doc.papel).color });
   o._bb = [o.x, o.y, o.x + W, o.y + H];
-  c.restore();
+  // se guarda con la hoja para otros pisos y para las láminas
+  const cache = { piso: D.piso, area: D.area, total: D.total, datos: D };
+  if (JSON.stringify(doc.info.aforoCache) !== JSON.stringify(cache)) { doc.info.aforoCache = cache; doc.cambio = true; if (typeof marcarCambio === 'function' && !soloPlano) marcarCambio(); }
+  if (!soloPlano) { const L = sinExtintor(); if (L && L.length) { c.save(); c.fillStyle = 'rgba(198,40,40,.22)'; const r = pxDeMetros(0.5); for (const p of L) c.fillRect(p.x - r, p.y - r, 2 * r, 2 * r); c.restore(); } }
+}
+// otros pisos del mismo local: hojas de señalización guardadas con su aforo
+async function cargarOtrosPisos(o) {
+  let L = []; try { L = (await dbTodos()).filter(r => r.senal && r.id !== doc.id && r.info && r.info.aforoCache); } catch (e) {}
+  const prev = new Map((o.otros || []).map(x => [x.id, x]));
+  return L.map(r => ({ id: r.id, nombre: r.nombre, piso: r.info.aforoCache.piso || r.nombre, area: r.info.aforoCache.area || 0, total: r.info.aforoCache.total || 0, incluir: prev.has(r.id) ? prev.get(r.id).incluir !== false : false }));
+}
+async function refrescarOtrosPisos() {
+  const o = doc && doc.objetos.find(x => x.tipo === 'cuadroAforo'); if (!o || !(o.otros || []).length) return;
+  const L = await cargarOtrosPisos(o), nuevos = L.filter(x => (o.otros || []).some(y => y.id === x.id && y.incluir !== false)).map(x => Object.assign(x, { incluir: true }));
+  if (JSON.stringify(nuevos) !== JSON.stringify(o.otros.filter(x => x.incluir !== false))) { o.otros = nuevos; renderObjetos(); marcarCambio(); }
 }
 function dibujarLeyendaSenal(c, o) {
   const mm = doc.pxmm, F = Senales.filas(doc.objetos.filter(x => x.tipo === 'simbolo' && Senales.de(x.sid)).map(x => x.sid));
@@ -85,20 +115,26 @@ function dialogoAforo(o, nuevo) {
   const opc = sel => USOS_AFORO.map(u => `<option value="${u.id}" ${u.id === sel ? 'selected' : ''}>${escapar(u.n)}${u.k ? ' — ' + u.k + ' m²/pers.' : ''}</option>`).join('');
   modal(`<h3>Cálculo de aforo</h3>
     <p>Aforo = área ÷ coeficiente de la Norma A.070 según el tipo de negocio. Se actualiza solo si cambias muros o áreas.</p>
+    <div class="etq">Piso de esta hoja</div><input type="text" id="afPiso" value="${escapar(o.piso || '')}" placeholder="Ej.: 1.er piso">
     <div class="etq">Tipo de negocio</div><select id="afUso" class="af-sel">${opc(o.uso)}</select>
+    <div class="etq">Riesgo (para extintores)</div><select id="afRiesgo" class="af-sel"><option value="leve" ${o.riesgo !== 'ordinario' ? 'selected' : ''}>Leve: tiendas, oficinas, boticas (1 cada 557 m²)</option><option value="ordinario" ${o.riesgo === 'ordinario' ? 'selected' : ''}>Ordinario: restaurantes, talleres, depósitos (1 cada 279 m²)</option></select>
+    <div class="etq">Otros pisos del local</div><div id="afOtros" class="af-otros"><small>Buscando otras hojas de señalización…</small></div>
     ${amb.length ? `<label class="interruptor"><input type="checkbox" id="afMan" ${o.manual ? 'checked' : ''}><span></span>Escribir el área a mano (no usar los ambientes del plano)</label>` : ''}
     <div id="afArea" class="${amb.length && !o.manual ? 'oculto' : ''}"><div class="etq">Área útil (m²)</div><input type="text" id="afA" inputmode="decimal" value="${o.area ? o.area : ''}" placeholder="Ej.: 45.60"></div>
     <div id="afAmb" class="${amb.length && !o.manual ? '' : 'oculto'}"><div class="etq">Uso de cada ambiente</div>${amb.map((a, i) => `<div class="af-fila"><b>${escapar(a.nombre || 'Ambiente ' + (i + 1))}</b><small>${fmtArea(figuraEn(a).area)}</small><select data-a="${a.id}" class="af-sel"><option value="">Igual al negocio</option>${opc((o.usos || {})[a.id] || (NO_CUENTA.test(a.nombre || '') ? 'nocuenta' : ''))}</select></div>`).join('')}</div>
     <div class="af-res" id="afRes"></div>
     <div class="modal-btns">${nuevo ? '' : '<button class="rojo" id="afBor">Quitar</button>'}<span style="flex:1"></span><button id="mNo">Cancelar</button><button class="ok" id="mSi">${nuevo ? 'Poner en el plano' : 'Listo'}</button></div>`, cerrar => {
-    const leer = () => { const x = JSON.parse(JSON.stringify(o)); x.uso = $('afUso').value; x.manual = !!($('afMan') && $('afMan').checked); x.area = parseFloat(String($('afA').value).replace(',', '.')) || 0; x.usos = {};
+    let otros = (o.otros || []).slice();
+    cargarOtrosPisos(o).then(L => { otros = L; $('afOtros').innerHTML = L.length ? L.map((r, i) => `<label class="interruptor"><input type="checkbox" data-o="${i}" ${r.incluir ? 'checked' : ''}><span></span>${escapar(r.piso)} · ${r.area.toFixed(2)} m² · ${r.total} pers.</label>`).join('') : '<small>No hay otras hojas de señalización con aforo. Haz una hoja por piso y ponle su piso aquí para sumarlas.</small>';
+      document.querySelectorAll('#afOtros input').forEach(el => el.onchange = () => { otros[+el.dataset.o].incluir = el.checked; res(); }); res(); });
+    const leer = () => { const x = JSON.parse(JSON.stringify(o)); x.uso = $('afUso').value; x.piso = $('afPiso').value.trim(); x.riesgo = $('afRiesgo').value; x.otros = otros.filter(r => r.incluir); x.manual = !!($('afMan') && $('afMan').checked); x.area = parseFloat(String($('afA').value).replace(',', '.')) || 0; x.usos = {};
       document.querySelectorAll('#afAmb select').forEach(s => { if (s.value) x.usos[s.dataset.a] = s.value; }); return x; };
     const res = () => { const x = leer(); $('afArea').classList.toggle('oculto', !!amb.length && !x.manual); $('afAmb').classList.toggle('oculto', !amb.length || x.manual);
-      const F = filasAforo(x), t = F.reduce((s, r) => s + r.p, 0), a = F.reduce((s, r) => s + r.area, 0); $('afRes').innerHTML = `Área <b>${a.toFixed(2)} m²</b> · Aforo <b>${t} persona${t === 1 ? '' : 's'}</b>`; };
-    document.querySelectorAll('.af-sel, #afA, #afMan').forEach(el => { el.oninput = res; el.onchange = res; }); res();
+      const F = filasAforo(x), t = F.reduce((s, r) => s + r.p, 0), a = F.reduce((s, r) => s + r.area, 0), tl = t + x.otros.reduce((s, r) => s + r.total, 0); $('afRes').innerHTML = `Área <b>${a.toFixed(2)} m²</b> · Aforo <b>${t} persona${t === 1 ? '' : 's'}</b>${x.otros.length ? ` · Todo el local <b>${tl}</b>` : ''}`; };
+    document.querySelectorAll('.af-sel, #afA, #afMan, #afPiso').forEach(el => { el.oninput = res; el.onchange = res; }); res();
     $('mNo').onclick = cerrar;
     if ($('afBor')) $('afBor').onclick = () => { cerrar(); const antes = snapObj(); doc.objetos.splice(doc.objetos.indexOf(o), 1); histObj(antes); };
-    $('mSi').onclick = () => { const x = leer(); cerrar(); const antes = snapObj(); Object.assign(o, { uso: x.uso, manual: x.manual, area: x.area, usos: x.usos }); aj.usoAforo = x.uso; guardarAjustes();
+    $('mSi').onclick = () => { const x = leer(); cerrar(); const antes = snapObj(); Object.assign(o, { uso: x.uso, manual: x.manual, area: x.area, usos: x.usos, piso: x.piso, riesgo: x.riesgo, otros: x.otros }); aj.usoAforo = x.uso; guardarAjustes();
       if (nuevo) doc.objetos.push(o); histObj(antes); avisar('Aforo: ' + aforoTotal() + ' personas · el cartel de aforo del plano muestra este número'); };
   });
 }
@@ -144,10 +180,16 @@ function autoAmbientes() {
 }
 
 // ---- para Láminas: solo el plano (sin leyenda, aforo, cuadro de vanos ni rótulo) y la caja de lo dibujado ----
-let soloPlano = false;
-function componerPlano(k) {
-  const g = doc.grano, pa = doc.papel; soloPlano = true; doc.grano = false; doc.papel = 'blanco'; renderObjetos(); // papel blanco y liso, como en una lámina
-  try { return componer(k); } finally { soloPlano = false; doc.grano = g; doc.papel = pa; renderObjetos(); }
+let soloPlano = false, grupoPlano = null; // grupoPlano: 'evac' (plano de evacuación), 'seg' (plano de seguridad) o null (todo)
+function componerPlano(k, grupo) {
+  const g = doc.grano, pa = doc.papel; soloPlano = true; grupoPlano = grupo || null; doc.grano = false; doc.papel = 'blanco'; renderObjetos(); // papel blanco y liso, como en una lámina
+  try { // como componer(), pero sobre blanco puro (la lámina es blanca)
+    const cv = document.createElement('canvas'); cv.width = Math.round(doc.w * k); cv.height = Math.round(doc.h * k);
+    const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    for (const l of doc.capas) if (l.visible) { c.globalAlpha = l.op; c.globalCompositeOperation = l.mezcla === 'multiply' ? 'multiply' : 'source-over'; c.drawImage(l.cv, 0, 0, cv.width, cv.height); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(anotCv, 0, 0, cv.width, cv.height);
+    return cv;
+  } finally { soloPlano = false; grupoPlano = null; doc.grano = g; doc.papel = pa; renderObjetos(); }
 }
 function cajaPlano() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const P = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };

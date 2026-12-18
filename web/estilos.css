@@ -477,3 +477,5 @@ body > #aviso{position:fixed;z-index:210;pointer-events:none}
 .af-fila small{opacity:.7}.af-fila select{grid-column:1/-1;margin:0}
 #afAmb{max-height:38vh;overflow:auto}
 .af-res{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(138,207,0,.12);font-size:14px}
+.af-otros{max-height:24vh;overflow:auto;margin-bottom:6px}.af-otros small{opacity:.7}
+#afPiso{margin-bottom:6px}
