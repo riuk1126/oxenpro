@@ -68,7 +68,7 @@ function dxfTexto() {
     g(0, 'ARC', 8, capa, 10, X(c.x), 20, Y(c.y), 30, 0, 40, +metros(r).toFixed(4), 50, +a1.toFixed(3), 51, +a2.toFixed(3)); cuenta[capa] = (cuenta[capa] || 0) + 1; };
   const circulo = (capa, c, r) => { g(0, 'CIRCLE', 8, capa, 10, X(c.x), 20, Y(c.y), 30, 0, 40, +metros(r).toFixed(4)); cuenta[capa] = (cuenta[capa] || 0) + 1; };
   // un símbolo: de sus coordenadas locales (metros) a la hoja
-  const T = (o, lx, ly) => { const k = kSim(Simbolos.de(o.sid)), c = Math.cos(o.ang || 0), s = Math.sin(o.ang || 0), yy = o.flip ? -ly : ly; return { x: o.x + (lx * c - yy * s) * k, y: o.y + (lx * s + yy * c) * k }; };
+  const T = (o, lx, ly) => { const k = kSim(Simbolos.de(o.sid), o), c = Math.cos(o.ang || 0), s = Math.sin(o.ang || 0), yy = o.flip ? -ly : ly; return { x: o.x + (lx * c - yy * s) * k, y: o.y + (lx * s + yy * c) * k }; };
   const cota = (o, capa) => { // como en la hoja: línea, extensiones, marcas a 45° y el texto
     const gc = geomCota(o), mm = doc.pxmm, s = Math.sign(o.off || 0);
     if (o.off) { linea(capa, { x: o.a.x + gc.nx * s * 0.8 * mm, y: o.a.y + gc.ny * s * 0.8 * mm }, { x: gc.a2.x + gc.nx * s * 1.2 * mm, y: gc.a2.y + gc.ny * s * 1.2 * mm });

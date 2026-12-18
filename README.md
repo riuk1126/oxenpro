@@ -26,9 +26,9 @@ App aparte de modelado 3D con la misma cuenta RAIKI: ver [modelo3d/README.md](mo
 
 ## ArkiPro · Levantamiento de señalización (INDECI)
 - **Nuevo boceto → Levantamiento de señalización (INDECI)**: hoja a escala con muros editables, leyenda de señalización y cálculo de aforo ya puestos.
-- **Símbolos → Señalización**: 22 señales a color. La **leyenda** se llena sola con las señales puestas (con cantidad); arrástrala para moverla.
+- **Símbolos → Señalización**: 22 señales a color; elige una y usa **＋ Tamaño / － Tamaño** para agrandarla (el tamaño queda para las siguientes). Cada ambiente cerrado muestra **su área sola** y se actualiza al mover muros. La **leyenda** se llena sola con las señales puestas (con cantidad); arrástrala para moverla.
 - **Aforo** (menú ⋯ → Cálculo de aforo): tipo de negocio + área de cada ambiente → aforo (RNE A.070, RM 061-2021-VIVIENDA; oficinas A.080, aulas A.040, bares A.100). El cartel de aforo muestra el número.
-- **Láminas**: *Señalización INDECI* pone la leyenda, el aforo y cada detalle de instalación en su propio recuadro; los recuadros se pueden mover y estirar; el contenido se puede girar 0/90/180/270°.
+- **Láminas**: *Señalización INDECI → Armar lámina* crea una lámina con el plano grande (solo el plano, sin cuadros), a un costado el aforo y la leyenda, y abajo los detalles que marques. También pone la leyenda, el aforo y cada detalle de instalación en su propio recuadro; los recuadros se pueden mover y estirar; el contenido se puede girar 0/90/180/270°.
 - Código: `web/senales.js` y `web/indeci.js`.
 
 ## ArkiPro · Levantamiento de escaleras (modo **Escalera**)

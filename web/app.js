@@ -1510,10 +1510,11 @@ function dibujarRotulo(c) {
 function renderObjetos(previa, previaSim) {
   if (!doc) return;
   if (anotCv.width !== doc.w || anotCv.height !== doc.h) { anotCv.width = doc.w; anotCv.height = doc.h; anotCv.style.width = doc.w + 'px'; anotCv.style.height = doc.h + 'px'; }
+  if (doc.senal) { if (!trazo) autoAmbientes(); else { clearTimeout(renderObjetos.tA); renderObjetos.tA = setTimeout(() => { if (!trazo && doc && doc.senal) renderObjetos(); }, 400); } } // las áreas salen solas al cerrar cada ambiente
   const c = anotCtx; c.clearRect(0, 0, doc.w, doc.h);
-  if (doc.rotulo) dibujarRotulo(c);
+  if (doc.rotulo && !soloPlano) dibujarRotulo(c);
   dibujarMuros(c);
-  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') dibujarSim(c, o); else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); else if (o.tipo === 'leyendaSenal') dibujarLeyendaSenal(c, o); else if (o.tipo === 'cuadroAforo') dibujarCuadroAforo(c, o); }
+  for (const o of doc.objetos) { if (o.tipo === 'cota') dibujarCota(c, o); else if (o.tipo === 'texto') dibujarTexto(c, o); else if (o.tipo === 'simbolo') dibujarSim(c, o); else if (o.tipo === 'angulo') dibujarAngulo(c, o); else if (o.tipo === 'ambiente') dibujarAmbiente(c, o); else if (soloPlano) continue; else if (o.tipo === 'cuadroVanos') dibujarCuadroVanos(c, o); else if (o.tipo === 'leyendaSenal') dibujarLeyendaSenal(c, o); else if (o.tipo === 'cuadroAforo') dibujarCuadroAforo(c, o); }
   dibujarCodigosVanos(c);
   for (const o of doc.objetos) if (o.tipo === 'pin') dibujarPin(c, o); // las notas siempre encima
   if (previa) dibujarCota(c, previa, true);
@@ -1992,7 +1993,7 @@ function sobreSimbolo(e) { // ¿el toque cae sobre un símbolo o sobre la manija
   if (!doc) return false; const d = aDoc(e.clientX, e.clientY), h = selSim && doc.objetos.includes(selSim) && manijaGiro(selSim);
   return !!(h && Math.hypot(h.x - d.x, h.y - d.y) * escalaVista() < 30 || simEn(d));
 }
-function kSim(sim) { return sim.tipo === 'papel' ? sim.mm * doc.pxmm : pxDeMetros(1); }
+function kSim(sim, o) { return sim.tipo === 'papel' ? sim.mm * doc.pxmm * (o && o.tam || 1) : pxDeMetros(1); } // los símbolos de papel (señales, norte…) se pueden agrandar
 const f2 = v => v.toFixed(2).replace(/^0\./, '.');
 function seccionSim(o) { const sim = Simbolos.de(o.sid); return { sw: o.sw || sim.sw, sh: o.sh != null ? o.sh : sim.sh }; }
 function textoSim(o) {
@@ -2029,13 +2030,13 @@ function dialogoNivel(o) {
 }
 function dibujarSim(c, o) {
   const sim = Simbolos.de(o.sid);
-  Simbolos.dibujar(c, sim, o.x, o.y, o.ang, kSim(sim), o.w, o.color || '#1d1d1f', Math.max(1, 0.25 * doc.pxmm), textoSim(o), o.flip, Object.assign(seccionSim(o), { pxmm: doc.pxmm }));
+  Simbolos.dibujar(c, sim, o.x, o.y, o.ang, kSim(sim, o), o.w, o.color || '#1d1d1f', Math.max(1, 0.25 * doc.pxmm), textoSim(o), o.flip, Object.assign(seccionSim(o), { pxmm: doc.pxmm }));
   if (CON_COTAS.includes(o.sid) && doc.cotasCol !== false) cotasColumna(c, o);
 }
 // ---- columnas y zapatas acotadas en el plano (lado X abajo, lado Y a la izquierda) ----
 const CON_COTAS = ['columna', 'columnaC', 'zapata'];
 function cotasColumna(c, o) {
-  const sim = Simbolos.de(o.sid), q = seccionSim(o), k = kSim(sim), mm = doc.pxmm, circ = sim.circular;
+  const sim = Simbolos.de(o.sid), q = seccionSim(o), k = kSim(sim, o), mm = doc.pxmm, circ = sim.circular;
   const hw = q.sw * k / 2, hh = (circ ? q.sw : q.sh) * k / 2, sep = 2.2 * mm, tk = 0.9 * mm, fs = 2.1 * mm;
   c.save(); c.translate(o.x, o.y); c.rotate(o.ang || 0); if (o.flip) c.scale(1, -1);
   c.strokeStyle = c.fillStyle = o.color || '#1d1d1f'; c.lineWidth = Math.max(1, 0.15 * mm); c.lineCap = 'round';
@@ -2064,7 +2065,7 @@ function cotasColumna(c, o) {
 // ---- al mover una columna o zapata, una de sus esquinas se pega a un punto cercano ----
 let imanSim = null; // punto donde se pegó (para marcarlo en pantalla)
 function esquinasSim(o) {
-  const sim = Simbolos.de(o.sid), q = seccionSim(o), k = kSim(sim), a = q.sw / 2, b = (sim.circular ? q.sw : q.sh) / 2, cs = Math.cos(o.ang || 0), sn = Math.sin(o.ang || 0);
+  const sim = Simbolos.de(o.sid), q = seccionSim(o), k = kSim(sim, o), a = q.sw / 2, b = (sim.circular ? q.sw : q.sh) / 2, cs = Math.cos(o.ang || 0), sn = Math.sin(o.ang || 0);
   const loc = sim.circular ? [[0, 0], [a, 0], [-a, 0], [0, b], [0, -b]] : [[0, 0], [-a, -b], [a, -b], [a, b], [-a, b]];
   return loc.map(([lx, ly]) => { const yy = o.flip ? -ly : ly; return { x: o.x + (lx * cs - yy * sn) * k, y: o.y + (lx * sn + yy * cs) * k }; });
 }
@@ -2110,15 +2111,15 @@ function cajaSim(o) { // caja en unidades locales del símbolo
   if (sim.base) return [-sim.w / 2 - m, -sim.h - m, sim.w / 2 + m, m];
   return [-sim.w / 2 - m, -sim.h / 2 - m, sim.w / 2 + m, sim.h / 2 + m];
 }
-function localSim(o, d) { const k = kSim(Simbolos.de(o.sid)), dx = d.x - o.x, dy = d.y - o.y, c = Math.cos(-o.ang), s = Math.sin(-o.ang); const x = (dx * c - dy * s) / k, y = (dx * s + dy * c) / k; return { x, y: o.flip ? -y : y }; }
+function localSim(o, d) { const k = kSim(Simbolos.de(o.sid), o), dx = d.x - o.x, dy = d.y - o.y, c = Math.cos(-o.ang), s = Math.sin(-o.ang); const x = (dx * c - dy * s) / k, y = (dx * s + dy * c) / k; return { x, y: o.flip ? -y : y }; }
 function simEn(d, filtro) {
   for (let i = doc.objetos.length - 1; i >= 0; i--) { const o = doc.objetos[i]; if (o.tipo !== 'simbolo' || filtro && !filtro(o)) continue;
-    const l = localSim(o, d), b = cajaSim(o), tol = 12 / escalaVista() / kSim(Simbolos.de(o.sid));
+    const l = localSim(o, d), b = cajaSim(o), tol = 12 / escalaVista() / kSim(Simbolos.de(o.sid), o);
     if (l.x > b[0] - tol && l.x < b[2] + tol && l.y > b[1] - tol && l.y < b[3] + tol) return o; }
   return null;
 }
 function manijaGiro(o) { // punto de la manija de giro, en el documento
-  const b = cajaSim(o), k = kSim(Simbolos.de(o.sid)), lx = (b[0] + b[2]) / 2, ly = b[1] - 30 / escalaVista() / k;
+  const b = cajaSim(o), k = kSim(Simbolos.de(o.sid), o), lx = (b[0] + b[2]) / 2, ly = b[1] - 30 / escalaVista() / k;
   const yy = o.flip ? -ly : ly, c = Math.cos(o.ang), s = Math.sin(o.ang);
   return { x: o.x + (lx * c - yy * s) * k, y: o.y + (lx * s + yy * c) * k };
 }
@@ -2126,7 +2127,7 @@ function seleccionar(o) { selSim = o; pedirSup(); ponerBarraSel(); }
 function ponerBarraSel() {
   const bar = $('selBar');
   if (!selSim || !doc || herramienta !== 'simbolo' || !doc.objetos.includes(selSim)) { bar.classList.add('oculto'); if (selSim && !doc.objetos.includes(selSim)) selSim = null; return; }
-  const sim = Simbolos.de(selSim.sid), b = cajaSim(selSim), k = kSim(sim);
+  const sim = Simbolos.de(selSim.sid), b = cajaSim(selSim), k = kSim(sim, selSim);
   // la barra va debajo del símbolo, en pantalla
   let maxY = -1e9, cx = 0, n = 0;
   for (const [lx, ly] of [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]]) {
@@ -2139,6 +2140,7 @@ function ponerBarraSel() {
   $('selTexto').textContent = sim.estructura ? 'Nombre…' : 'Texto…';
   $('selSeccion').classList.toggle('oculto', !sim.estructura);
   $('selAlto').classList.toggle('oculto', !TIPO_VANO[selSim.sid]);
+  $('selMenos').classList.toggle('oculto', sim.tipo !== 'papel'); $('selMas').classList.toggle('oculto', sim.tipo !== 'papel');
   if (sim.estructura) { const q = seccionSim(selSim); $('selSeccion').textContent = 'Medidas ' + (sim.circular ? 'Ø' + fmtM(q.sw) : sim.id === 'placa' ? fmtM(q.sw) : fmtM(q.sw) + '×' + fmtM(q.sh)); }
   $('selAncho').textContent = sim.estructura ? 'Largo…' : 'Ancho…';
   const w = bar.offsetWidth; bar.style.left = clamp(cx / n - w / 2, 8, innerWidth - w - 8) + 'px'; bar.style.top = clamp(maxY + 14, 60, innerHeight - 60) + 'px';
@@ -2146,6 +2148,9 @@ function ponerBarraSel() {
 function cambiarSel(fn) { if (!selSim) return; const antes = snapObj(); fn(selSim); histObj(antes); ponerBarraSel(); }
 $('selGirar').onclick = () => cambiarSel(o => { o.ang = (Math.round(o.ang / (Math.PI / 2)) + 1) * (Math.PI / 2); });
 $('selGirar15').onclick = () => cambiarSel(o => { o.ang += Math.PI / 12; });
+// agrandar o achicar señales y símbolos de papel; el tamaño queda para los siguientes del mismo tipo
+const tamSim = f => cambiarSel(o => { o.tam = Math.round(Math.min(8, Math.max(0.4, (o.tam || 1) * f)) * 100) / 100; aj.tamSim = Object.assign({}, aj.tamSim, { [o.sid]: o.tam }); guardarAjustes(); avisarSuave('Tamaño ' + Math.round(o.tam * 100) + ' %'); });
+$('selMas').onclick = () => tamSim(1.25); $('selMenos').onclick = () => tamSim(0.8);
 $('selVoltear').onclick = () => cambiarSel(o => { o.flip = !o.flip; });
 $('selDup').onclick = () => { if (!selSim) return; const antes = snapObj(), c = Object.assign({}, selSim, { x: selSim.x + 6 * doc.pxmm, y: selSim.y + 6 * doc.pxmm }); delete c._bb; doc.objetos.push(c); selSim = c; histObj(antes); ponerBarraSel(); };
 $('selBorrar').onclick = () => { if (!selSim) return; const antes = snapObj(); doc.objetos.splice(doc.objetos.indexOf(selSim), 1); selSim = null; histObj(antes); ponerBarraSel(); pedirSup(); };
@@ -2243,6 +2248,7 @@ function nuevoSim(t) {
     if (arr) avisarSuave((sim.estructura || sim.cat.startsWith('Corte') || sim.id === 'corte' ? 'Largo ' : 'Ancho ') + fmtM(w) + ' m');
   }
   const o = { tipo: 'simbolo', sid: sim.id, x: t.a.x, y: t.a.y, ang, w, flip: false, color: aj.color };
+  if (sim.tipo === 'papel' && aj.tamSim && aj.tamSim[sim.id]) o.tam = aj.tamSim[sim.id];
   if (sim.id === 'nivel') { o.pref = 'NPT'; if (doc.nivel0 == null) { doc.nivel0 = t.a.y; avisar('Este es el nivel ±0.00'); } }
   if (sim.estructura) { const u = aj.secciones && aj.secciones[sim.id]; o.sw = u ? u.sw : sim.sw; o.sh = u ? u.sh : sim.sh; }
   if (sim.tipo === 'abertura' && !sim.estructura) pegarAbertura(o);
@@ -2536,7 +2542,7 @@ function dibujarSup() {
     c.beginPath(); c.arc(p.x, p.y, 4, 0, 6.2832); c.fillStyle = '#8ACF00'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#0b0b0c'; c.stroke();
   }
   if (selSim && herramienta === 'simbolo' && doc.objetos.includes(selSim)) {
-    const o = selSim, b = cajaSim(o), k = kSim(Simbolos.de(o.sid)), cs = Math.cos(o.ang), sn = Math.sin(o.ang);
+    const o = selSim, b = cajaSim(o), k = kSim(Simbolos.de(o.sid), o), cs = Math.cos(o.ang), sn = Math.sin(o.ang);
     const P = (lx, ly) => { const yy = o.flip ? -ly : ly; return mApl(M, o.x + (lx * cs - yy * sn) * k, o.y + (lx * sn + yy * cs) * k); };
     const q = [P(b[0], b[1]), P(b[2], b[1]), P(b[2], b[3]), P(b[0], b[3])];
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeStyle = '#8ACF00';

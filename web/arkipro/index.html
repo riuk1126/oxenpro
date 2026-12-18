@@ -451,7 +451,7 @@ setTimeout(function(){i.classList.add('fuera')},1750);setTimeout(function(){i.re
 (function(){
 'use strict';
 const A = window.OxenAuth, $ = id => document.getElementById(id);
-const VER = '0.13.0';
+const VER = '0.13.1';
 function aviso(t){ document.querySelectorAll('.aviso').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='aviso'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
 
 /* =====================================================================
@@ -909,7 +909,7 @@ async function elegirBoceto(){
   const velo = document.createElement('div'); velo.className = 'velo';
   velo.innerHTML = `<div class="dlgm elige" role="dialog" aria-labelledby="ebT"><h3 id="ebT">¿Qué boceto pasas al 3D?</h3>
     <p>Plantas y levantamientos de tu Boceto. Los muros se levantan a la altura que escribas.</p>
-    <div class="ebLista">${L.map((r, i) => { let u = ''; try { if (r.thumb) { u = w.URL.createObjectURL(r.thumb); urls.push(u); } } catch (e) {} return `<button class="ebI" data-i="${i}">${u ? `<img src="${u}" alt="">` : '<span class="ebSin"></span>'}<b>${esc(r.nombre || 'Boceto')}</b><small>${TIPO[r.tipo] || ''} · ${new Date(r.fecha || Date.now()).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}</small></button>`; }).join('')}</div>
+    <div class="ebLista">${L.map((r, i) => { let u = ''; try { if (r.thumb) { u = w.URL.createObjectURL(r.thumb); urls.push(u); } } catch (e) {} return `<button class="ebI" data-i="${i}">${u ? `<img src="${u}" alt="">` : '<span class="ebSin"></span>'}<b>${esc(r.nombre || 'Boceto')}</b><small>${r.senal ? 'Señalización INDECI' : TIPO[r.tipo] || ''} · ${new Date(r.fecha || Date.now()).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })}</small></button>`; }).join('')}</div>
     <div class="fila"><button class="btn" id="ebNo">Cancelar</button></div></div>`;
   document.body.appendChild(velo);
   const r = await new Promise(res => {
@@ -1140,7 +1140,7 @@ const DISTS = { 1: [[0, 0, 1, 1]], 2: [[0, 0, .5, 1], [.5, 0, .5, 1]], 3: [[0, 0
 const ESCALAS = [20, 25, 50, 75, 100, 125, 200, 250, 500, 1000];
 let LAM = [], actual = null, vpSel = 0;
 const vpVacio = () => ({ img: null, tit: '', esc: 'auto', mPorPx: null, caja: null, cotas: true, fuente: null });
-const nueva = n => ({ id: 'L' + Date.now(), num: 'A-' + String(n).padStart(2, '0'), proy: '', cont: '', autor: '', logo: null, formato: 'A3', dist: '3', vps: [vpVacio(), vpVacio(), vpVacio(), vpVacio()], creado: Date.now() });
+const nueva = n => ({ id: 'L' + Date.now(), num: 'A-' + String(n).padStart(2, '0'), proy: '', cont: '', autor: '', logo: null, formato: 'A3', dist: '3', libre: true, vps: [vpVacio(), vpVacio(), vpVacio(), vpVacio()], creado: Date.now() });
 // láminas de la versión anterior (planta, 3D y corte fijos)
 function migrar(l){
   if (l.vps) return l;
@@ -1173,7 +1173,7 @@ function proyAuto(L){
   } catch (e) {}
 }
 const rotulo = L => {
-  const d = rotDef(), tits = [...new Set(L.vps.slice(0, (DISTS[L.dist] || DISTS[3]).length).filter(v => v.img && v.tit).map(v => v.tit.trim()))];
+  const d = rotDef(), tits = [...new Set(L.vps.slice(0, marcoLamina(L).rects.length).filter(v => v.img && v.tit).map(v => v.tit.trim()))];
   return { proy: L.proy || L.proyAuto || '', cont: L.cont || tits.join(', '), autor: L.autor || d.autor || '', logo: L.logo || d.logo || null };
 };
 const imgCache = new Map();
@@ -1185,6 +1185,7 @@ function marcoLamina(L){
   const X0 = mg, Y0 = mg, AW = W - 2 * mg, AH = H - 2 * mg - rot, g = 3;
   let rects = (DISTS[L.dist] || DISTS[3]).map(([fx, fy, fw, fh]) => [X0 + fx * AW + g, Y0 + fy * AH + g, fw * AW - 2 * g, fh * AH - 2 * g]);
   // lámina libre: cada recuadro donde lo dejaste (se mueve y cambia de tamaño en la lámina)
+  if (L.libre && Array.isArray(L.cajas) && L.cajas.length > rects.length) rects = L.cajas.map((q, i) => q || rects[i] || [X0 + g, Y0 + g, 60, 40]); // lámina armada con más recuadros
   if (L.libre && Array.isArray(L.cajas)) rects = rects.map((r, i) => { const q = L.cajas[i]; if (!q) return r; const w = Math.min(Math.max(12, q[2]), AW), h = Math.min(Math.max(12, q[3]), AH); return [Math.min(Math.max(X0, q[0]), X0 + AW - w), Math.min(Math.max(Y0, q[1]), Y0 + AH - h), w, h]; });
   return { W, H, mg, rot, X0, Y0, AW, AH, rects };
 }
@@ -1283,7 +1284,7 @@ function cotasGenerales(x, v, u, s){
 let rectsPx = [];
 async function pintarLamina(){
   await cargarLaminas();
-  if (vpSel >= (DISTS[actual.dist] || DISTS[3]).length) vpSel = 0;
+  if (vpSel >= marcoLamina(actual).rects.length) vpSel = 0;
   $('pags').innerHTML = LAM.map(l => `<button class="pag${l.id === actual.id ? ' on' : ''}" data-id="${l.id}">${l.num}</button>`).join('') + '<button class="pag mas" id="pagMas" aria-label="Nueva lámina">+</button>';
   $('pags').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { actual = LAM.find(l => l.id === b.dataset.id); vpSel = 0; pintarLamina(); });
   $('pagMas').onclick = async () => { const l = nueva(LAM.length + 1); Object.assign(l, { proy: actual.proy, logo: actual.logo, autor: actual.autor, formato: actual.formato }); LAM.push(l); actual = l; vpSel = 0; await guardarLamina(); pintarLamina(); };
@@ -1345,7 +1346,7 @@ async function pintarPanelVp(){
   $('tEscenas').querySelectorAll('[data-esc]').forEach(b => b.onclick = () => tomar3d(+b.dataset.esc, b.querySelector('b').textContent));
 }
 document.querySelectorAll('#segFormato button').forEach(b => b.onclick = async () => { actual.formato = b.dataset.v; await guardarLamina(); pintarLamina(); });
-document.querySelectorAll('#segDist button').forEach(b => b.onclick = async () => { actual.dist = b.dataset.v; if (actual.libre) { const viejas = actual.cajas || []; actual.cajas = marcoLamina(Object.assign({}, actual, { libre: false })).rects.map((r, i) => viejas[i] || r); } while (actual.vps.length < (DISTS[actual.dist] || DISTS[3]).length) actual.vps.push(vpVacio()); await guardarLamina(); pintarLamina(); });
+document.querySelectorAll('#segDist button').forEach(b => b.onclick = async () => { actual.dist = b.dataset.v; if (actual.libre) { const viejas = actual.cajas || []; actual.cajas = marcoLamina(Object.assign({}, actual, { libre: false })).rects.map((r, i) => viejas[i] || r); actual.vps = actual.vps.slice(0, Math.max(actual.cajas.length, 4)); } while (actual.vps.length < (DISTS[actual.dist] || DISTS[3]).length) actual.vps.push(vpVacio()); await guardarLamina(); pintarLamina(); });
 const vpAct = () => actual.vps[vpSel] || (actual.vps[vpSel] = vpVacio());
 $('vTit').oninput = () => { vpAct().tit = $('vTit').value; clearTimeout($('vTit')._t); $('vTit')._t = setTimeout(() => { guardarLamina(); pintarHoja(); }, 250); };
 $('vEsc').onchange = async () => { vpAct().esc = $('vEsc').value; await guardarLamina(); pintarHoja(); };
@@ -1368,10 +1369,11 @@ $('tBoceto').onclick = async () => {
   try {
     const w = winDe('oxen');
     if (!w || !enEditor('oxen')) { aviso('Primero abre un boceto en Boceto'); return ir('oxen'); }
-    const k = w.eval('Math.min(2, 3000 / Math.max(doc.w, doc.h))'), cv = w.eval(`componer(${k})`);
+    const senal = w.eval('!!(doc && doc.senal) && typeof componerPlano === "function"'), k = w.eval('Math.min(2, 3000 / Math.max(doc.w, doc.h))');
+    const cv = w.eval(senal ? `componerPlano(${k})` : `componer(${k})`), cj = senal ? w.eval('cajaPlano()') : null;
     const escala = w.eval('typeof aEscala==="function"&&aEscala()'), pm = escala ? w.eval('pxDeMetros(1)') : null;
     const v = vpAct();
-    Object.assign(v, { img: cv.toDataURL('image/jpeg', .92), mPorPx: pm ? 1 / (pm * k) : null, caja: null, cotas: false, fuente: 'boceto', tit: v.tit || w.eval('doc.nombre') || 'Planta' });
+    Object.assign(v, { img: cv.toDataURL('image/jpeg', .92), mPorPx: pm ? 1 / (pm * k) : null, caja: cj ? cj.map(q => q * k) : null, cotas: false, fuente: 'boceto', tit: v.tit || (senal ? 'Plano de señalización' : w.eval('doc.nombre')) || 'Planta' });
     if (pm) { const e = w.eval('doc.escala'); v.esc = e ? '1:' + e : 'auto'; } else v.esc = '';
     if (v.esc && v.esc !== 'auto') { const im = await leerImg(v.img), u = ubicar(v, marcoLamina(actual).rects[vpSel], im); if (u.grande) v.esc = 'auto'; } // si no entra a su escala, la mayor que entre
     await guardarLamina(); pintarLamina(); aviso('Boceto puesto en el recuadro ' + (vpSel + 1));
@@ -1405,12 +1407,34 @@ function aforoDelBoceto(w){
   try { return w.eval(`(()=>{const o=doc.objetos.find(x=>x.tipo==='cuadroAforo'); if(!o) return null; const k=8/doc.pxmm, o2=Object.assign({},o,{x:0,y:0}), c0=document.createElement('canvas').getContext('2d'); dibujarCuadroAforo(c0,o2);
     const cv=document.createElement('canvas'); cv.width=Math.ceil(o2._bb[2]*k)+4; cv.height=Math.ceil(o2._bb[3]*k)+4; const x=cv.getContext('2d'); x.translate(2,2); x.scale(k,k); dibujarCuadroAforo(x,o2); return cv;})()`); } catch (e) { console.error(e); return null; }
 }
+// lámina típica de señalización: el plano grande, a un costado aforo y leyenda, y abajo los detalles elegidos
+async function armarLaminaSenal(dets){
+  const w = winDe('oxen');
+  if (!w || !enEditor('oxen') || !w.eval('!!(doc && doc.senal) && typeof componerPlano === "function"')) { aviso('Primero abre en Boceto tu levantamiento de señalización'); return ir('oxen'); }
+  const k = w.eval('Math.min(2, 3000 / Math.max(doc.w, doc.h))'), cv = w.eval(`componerPlano(${k})`), cj = w.eval('cajaPlano()'), pm = w.eval('pxDeMetros(1)');
+  const ids = senalesDelBoceto().ids, af = aforoDelBoceto(w), items = [];
+  items.push({ img: cv.toDataURL('image/jpeg', .92), mPorPx: 1 / (pm * k), caja: cj ? cj.map(q => q * k) : null, esc: 'auto', tit: 'Plano de señalización', fuente: 'boceto' });
+  if (af) items.push({ img: af.toDataURL('image/png'), esc: '', tit: 'Cálculo de aforo', fuente: { foto: true, senal: 'aforo' } });
+  items.push({ img: Senales.imagenLeyenda(ids, 10).toDataURL('image/png'), esc: '', tit: 'Leyenda de señalización', fuente: { foto: true, senal: 'leyenda' } });
+  dets.forEach(id => { const n = Senales.DETALLES.findIndex(d => d.id === id) + 1; items.push({ img: Senales.detalle(id, 12, n).toDataURL('image/png'), esc: '', tit: 'Detalle ' + n, fuente: { foto: true, senal: 'det:' + id } }); });
+  const l = nueva(LAM.length + 1); Object.assign(l, { proy: actual.proy, logo: actual.logo, autor: actual.autor, formato: actual.formato || 'A2', libre: true });
+  const M = marcoLamina(Object.assign({}, l, { libre: false, dist: '1' })), g = 3, X = M.X0, Y = M.Y0, AW = M.AW, AH = M.AH, lw = AW * 0.62, nd = dets.length, planH = nd ? AH * 0.64 : AH;
+  const cajas = [[X + g, Y + g, lw - 2 * g, planH - 2 * g]];
+  const rH = af ? [AH * 0.3, AH * 0.7] : [AH]; let yy = Y; rH.forEach(h => { cajas.push([X + lw + g, yy + g, AW - lw - 2 * g, h - 2 * g]); yy += h; });
+  dets.forEach((_, i) => cajas.push([X + i * lw / nd + g, Y + planH + g, lw / nd - 2 * g, AH - planH - 2 * g]));
+  l.vps = items.map(it => Object.assign(vpVacio(), it, { cotas: false, giro: 0 })); l.cajas = cajas; l.dist = String(Math.min(8, cajas.length));
+  LAM.push(l); actual = l; vpSel = 0; await guardarLamina(); pintarLamina();
+  aviso('Lámina ' + l.num + ' armada · toca un recuadro y arrástralo para moverlo; la esquina azul cambia su tamaño');
+}
 $('tSenal').onclick = () => {
   if (typeof Senales === 'undefined') { aviso('Actualizando ArkiPro…'); return setTimeout(() => location.reload(), 800); }
   const B = senalesDelBoceto(), hayAf = !!aforoDelBoceto(B.w);
   const velo = document.createElement('div'); velo.className = 'velo';
   velo.innerHTML = `<div class="dlgm" role="dialog" style="width:min(460px,100%)"><h3>Señalización · recuadro ${vpSel + 1}</h3><p>Cada cosa va en su propio recuadro: pon solo lo que el local necesita. Después arrastra los recuadros para acomodarlos.</p>
     <div class="escl" style="max-height:58vh">
+      <div class="it"><b>Armar la lámina completa</b><span>En una lámina nueva: el plano grande y, a un costado, el cálculo de aforo y la leyenda; abajo los detalles que marques.</span>
+        ${Senales.DETALLES.map((d, i) => `<label class="chk2"><input type="checkbox" data-det="${d.id}" ${i === 0 || d.id === 'aforo' ? 'checked' : ''}> ${i + 1}. ${esc(d.n.replace(/^Detalle (general – |de )/i, ''))}</label>`).join('')}
+        <div class="bt"><button data-k="armar">Armar lámina</button></div></div>
       <div class="it"><b>Leyenda de señalización</b><span>${B.ids.length ? B.ids.length + ' señales de tu boceto abierto, con su cantidad' : 'Abre tu boceto de señalización para traer solo las señales que pusiste (si no, salen todas)'}</span><div class="bt"><button data-k="leyenda">Poner</button></div></div>
       <div class="it"><b>Cálculo de aforo</b><span>${hayAf ? 'El cuadro de aforo de tu boceto abierto' : 'Primero pon el cálculo de aforo en tu boceto (menú ⋯ → Cálculo de aforo)'}</span><div class="bt"><button data-k="aforo" ${hayAf ? '' : 'disabled'}>Poner</button></div></div>
       ${Senales.DETALLES.map((d, i) => `<div class="it"><b>${i + 1}. ${esc(d.n)}</b><span>${esc(d.d)}</span><div class="bt"><button data-k="det:${d.id}:${i + 1}">Poner</button></div></div>`).join('')}
@@ -1419,8 +1443,9 @@ $('tSenal').onclick = () => {
   const fin = () => velo.remove();
   velo.addEventListener('pointerdown', e => { if (e.target === velo) fin(); });
   velo.querySelector('#snNo').onclick = fin;
-  velo.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { fin(); const k = b.dataset.k;
+  velo.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { const dets = [...velo.querySelectorAll('[data-det]:checked')].map(x => x.dataset.det); fin(); const k = b.dataset.k;
     try {
+      if (k === 'armar') return armarLaminaSenal(dets);
       if (k === 'leyenda') { const B2 = senalesDelBoceto(); await ponerSenal(Senales.imagenLeyenda(B2.ids, 10).toDataURL('image/png'), 'Señalización: leyenda', 'leyenda'); }
       else if (k === 'aforo') { const cv = aforoDelBoceto(senalesDelBoceto().w); if (!cv) return aviso('Abre el boceto que tiene el cálculo de aforo'); await ponerSenal(cv.toDataURL('image/png'), 'Cálculo de aforo', 'aforo'); }
       else { const [, id, n] = k.split(':'), d = Senales.DETALLES.find(x => x.id === id); await ponerSenal(Senales.detalle(id, 12, n).toDataURL('image/png'), 'Detalle ' + n, 'det:' + id); void d; }

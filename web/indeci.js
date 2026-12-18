@@ -114,3 +114,47 @@ function prepararHojaSenal() {
   doc.cambio = true; renderObjetos();
   avisar('Dibuja los muros · luego, en Símbolos → Señalización, pon extintores, salidas, aforo… · la leyenda se llena sola');
 }
+
+// ---- áreas automáticas: en la hoja de señalización cada recinto cerrado muestra su área apenas se cierra ----
+function recintos() {
+  const F = caras().map(f => ({ f, A: Math.abs(areaSigno(f.pts)) })).filter(x => x.A > 1).sort((a, b) => a.A - b.A), vistos = new Set(), r = [];
+  const clave = f => f.pts.map(p => Math.round(p.x) + ',' + Math.round(p.y)).sort().join(';');
+  const punto = p => { // un punto dentro del polígono (centroide, o junto a un lado si es una L)
+    let cx = 0, cy = 0, a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length], k = p[i].x * q.y - q.x * p[i].y; a += k; cx += (p[i].x + q.x) * k; cy += (p[i].y + q.y) * k; }
+    const c = a ? { x: cx / (3 * a), y: cy / (3 * a) } : p[0]; if (dentro(c, p)) return c;
+    for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length], m = { x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }, L = Math.hypot(q.x - p[i].x, q.y - p[i].y) || 1;
+      for (const s of [1, -1]) { const t = { x: m.x - s * (q.y - p[i].y) / L * pxDeMetros(0.4), y: m.y + s * (q.x - p[i].x) / L * pxDeMetros(0.4) }; if (dentro(t, p)) return t; } }
+    return c; };
+  for (const x of F) { const k = clave(x.f); if (vistos.has(k)) continue; vistos.add(k); x.pt = punto(x.f.pts);
+    // la cara de afuera encierra a otras y su área es la suma de ellas: no es un ambiente
+    const adentro = r.filter(y => dentro(y.pt, x.f.pts)).reduce((s, y) => s + y.A, 0);
+    if (adentro > x.A * 0.97) continue; r.push(x); }
+  return r;
+}
+let firmaMuros = '';
+function autoAmbientes() {
+  if (!doc || !doc.senal) return;
+  const firma = doc.objetos.filter(o => o.tipo === 'muro' || (o.tipo === 'cota' && (o.auto || o.lid != null || o.borde))).map(o => [o.a.x, o.a.y, o.b.x, o.b.y, o.e].map(v => Math.round(v || 0)).join(',')).join('|');
+  if (firma === firmaMuros) return; firmaMuros = firma;
+  const R0 = recintos(); let cambio = false;
+  for (const r of R0) if (!doc.objetos.some(a => a.tipo === 'ambiente' && dentro(a, r.f.pts))) { doc.objetos.push({ tipo: 'ambiente', x: r.pt.x, y: r.pt.y, nombre: '', auto: true, id: Date.now() + Math.random(), color: '#1d1d1f' }); cambio = true; }
+  // un área automática sin nombre cuyo recinto ya no existe se quita sola
+  for (let i = doc.objetos.length - 1; i >= 0; i--) { const a = doc.objetos[i]; if (a.tipo === 'ambiente' && a.auto && !a.nombre && !R0.some(r => dentro(a, r.f.pts))) { doc.objetos.splice(i, 1); cambio = true; } }
+  if (cambio) { doc.cambio = true; if (typeof marcarCambio === 'function') marcarCambio(); }
+}
+
+// ---- para Láminas: solo el plano (sin leyenda, aforo, cuadro de vanos ni rótulo) y la caja de lo dibujado ----
+let soloPlano = false;
+function componerPlano(k) {
+  const g = doc.grano, pa = doc.papel; soloPlano = true; doc.grano = false; doc.papel = 'blanco'; renderObjetos(); // papel blanco y liso, como en una lámina
+  try { return componer(k); } finally { soloPlano = false; doc.grano = g; doc.papel = pa; renderObjetos(); }
+}
+function cajaPlano() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const P = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+  for (const o of doc.objetos) {
+    if (o.tipo === 'muro' || o.tipo === 'cota') { P(o.a.x, o.a.y); P(o.b.x, o.b.y); }
+    else if (o.tipo === 'simbolo' || o.tipo === 'ambiente' || o.tipo === 'texto') P(o.x, o.y);
+  }
+  if (!isFinite(x0)) return null;
+  const m = pxDeMetros(1.2); return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(doc.w, x1 + m), Math.min(doc.h, y1 + m)];
+}
