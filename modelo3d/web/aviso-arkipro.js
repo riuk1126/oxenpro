@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const FIN = new Date('2027-03-11T23:59:59-05:00');
-  const APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.1.0/ArkiPro.apk';
+  const APK = 'https://github.com/riuk1126/oxenpro/releases/download/arkipro-v0.2.0/ArkiPro.apk';
   const WEB = 'https://riuk1126.github.io/oxenpro/arkipro/';
   const ICONO = 'https://riuk1126.github.io/oxenpro/arkipro/icono-192.png?v=2';
   try { if (window.top !== window) return; } catch (e) { return; }   // dentro de ArkiPro
@@ -22,7 +22,7 @@
 #avArk .c{background:#fff;border-radius:22px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:26px 24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 #avArk .cab{display:flex;align-items:center;gap:14px;margin-bottom:14px}#avArk .cab img{width:56px;height:56px;border-radius:14px;flex:none}
 #avArk h2{margin:0;font-size:21px;line-height:1.2}#avArk .tag{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:700;color:#b42318;background:#fdecea;border-radius:999px;padding:3px 10px}
-#avArk p{margin:0 0 12px;font-size:15px;line-height:1.45}#avArk ul{margin:0 0 14px;padding-left:20px;font-size:14.5px;line-height:1.5}
+#avArk p{margin:0 0 12px;font-size:15px;line-height:1.45}#avArk ol,#avArk ul{margin:0 0 14px;padding-left:20px;font-size:14.5px;line-height:1.5}
 #avArk .nota{font-size:13px;opacity:.7}#avArk .bs{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 #avArk button,#avArk a{border:0;border-radius:12px;padding:13px 16px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
 #avArk .p{background:#162EEA;color:#fff}#avArk .s{background:#f1f1f3;color:#1d1d1f}#avArk .l{background:none;color:#1d1d1f;opacity:.6;padding:8px}
@@ -33,8 +33,8 @@
       <div class="cab"><img src="${ICONO}" alt="" onerror="this.style.display='none'"><div><h2>${APP} ahora es ArkiPro</h2><span class="tag">${dias > 0 ? 'Quedan ' + dias + ' día' + (dias === 1 ? '' : 's') : 'Último aviso'}</span></div></div>
       <p>El <b>${fecha}</b> OXEN PRO y Flexio dejarán de funcionar. Todo sigue en <b>ArkiPro</b>, una sola app con todo lo que ya usas y más:</p>
       <ul><li><b>Boceto</b>: todo OXEN PRO, con tus lápices, texturas y levantamientos.</li><li><b>Modelo 3D</b>: todo Flexio.</li><li><b>Láminas</b> para armar tus presentaciones y <b>levantamiento de escaleras</b>.</li></ul>
-      <p>Entras con tu <b>misma cuenta RAIKI</b>, y tus bocetos y modelos guardados en la nube te aparecen ahí.</p>
-      <p class="nota">Antes de cambiarte, abre la nube ☁ y revisa que todo esté subido.</p>
+      <p>Cámbiate en tres pasos:</p>
+      <ol><li>Abre la nube ☁ y revisa que <b>todo esté subido</b>. Lo que no subas se pierde al desinstalar.</li><li>Instala <b>ArkiPro</b> y entra con tu <b>misma cuenta RAIKI</b>. Tus trabajos de la nube aparecen ahí.</li><li>Cuando los veas en ArkiPro, <b>desinstala ${APP}</b>.</li></ol>
       <div class="bs">${ANDROID ? '<button class="p" id="avArkIns">Instalar ArkiPro</button>' : `<a class="p" href="${WEB}" target="_blank" rel="noopener">Abrir ArkiPro</a><a class="s" href="${APK}" target="_blank" rel="noopener">Descargar ArkiPro para Android</a>`}
         <button class="l" id="avArkNo">Seguir en ${APP} por ahora</button></div></div>`;
     document.body.appendChild(d);
